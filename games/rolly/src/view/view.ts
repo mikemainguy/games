@@ -10,6 +10,7 @@ import {
   VertexBuffer,
 } from "@babylonjs/core";
 import type { World } from "../sim/world";
+import { ballColors } from "./ballLook";
 import { terrainColors } from "./colors";
 import { type InspectMode, nextInspectMode, normalColors } from "./inspect";
 import { coinSpin } from "./spin";
@@ -52,7 +53,7 @@ export function createView(scene: Scene): View {
 
   // Matte: highlights on the rounded lips made the island look plastic. The colour comes from the vertices.
   const terrain = material(scene, "terrain", Color3.White(), { shine: 0 });
-  const ball = material(scene, "ball", Color3.FromHexString("#f5f0e1"), { glow: 0.15 });
+  const ball = material(scene, "ball", Color3.White(), { glow: 0.15 }); // the colour, with its patches, comes from the vertices
   const coin = material(scene, "coin", Color3.FromHexString("#ffd23f"), { glow: 0.45 });
   // The normals view: vertex colours as they are, unlit.
   const unlit = material(scene, "terrain-normals", Color3.White(), { shine: 0 });
@@ -76,6 +77,7 @@ export function createView(scene: Scene): View {
     },
     dress(world) {
       showTerrain(world);
+      world.ball.setVerticesData(VertexBuffer.ColorKind, ballColors(world.ball.getVerticesData(VertexBuffer.PositionKind)!));
       world.ball.material = ball;
       for (const { mesh } of world.coins) mesh.material = coin;
       camera.lockedTarget = world.ball;
