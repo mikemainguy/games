@@ -4,7 +4,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 import { noPackageEscape } from "./rules/no-package-escape.js";
 
-/** Default location of sim code inside a game or template package (dec-8ca6akc). */
+/** Default location of sim code inside a game or template package (dec-92zry1n). */
 export const SIM_FILES = ["src/sim/**"];
 
 const gamePackages = {
@@ -12,16 +12,68 @@ const gamePackages = {
   message: "Games are not importable. Move shared code into a framework package in packages/ (dec-2749wtf).",
 };
 
-const babylon = {
-  group: ["@babylonjs/*", "babylonjs", "babylonjs-*"],
-  message: "Sim code must not depend on Babylon: keep rendering in src/view (dec-8ca6akc).",
+const noRendering = "Sim code is headless: keep rendering in src/view (dec-92zry1n).";
+
+/** Whole packages that only exist to render or load visuals. */
+const renderingPackages = {
+  group: [
+    "@babylonjs/gui",
+    "@babylonjs/gui/**",
+    "@babylonjs/loaders",
+    "@babylonjs/loaders/**",
+    "@babylonjs/materials",
+    "@babylonjs/materials/**",
+    "@babylonjs/inspector",
+    "@babylonjs/inspector/**",
+    "@babylonjs/post-processes",
+    "@babylonjs/post-processes/**",
+    "@babylonjs/procedural-textures",
+    "@babylonjs/procedural-textures/**",
+    "babylonjs",
+    "babylonjs-*",
+  ],
+  message: noRendering,
+};
+
+/** Deep imports into the rendering parts of @babylonjs/core. */
+const renderingDeepImports = {
+  group: [
+    "@babylonjs/core/Materials/**",
+    "@babylonjs/core/Cameras/**",
+    "@babylonjs/core/Lights/**",
+    "@babylonjs/core/PostProcesses/**",
+    "@babylonjs/core/Rendering/**",
+    "@babylonjs/core/Layers/**",
+    "@babylonjs/core/Particles/**",
+    "@babylonjs/core/Loading/**",
+    "@babylonjs/core/Engines/engine*",
+    "@babylonjs/core/Engines/thinEngine*",
+    "@babylonjs/core/Engines/webgpuEngine*",
+  ],
+  message: noRendering,
+};
+
+/**
+ * Rendering names imported from the @babylonjs/core barrel. Matched by name
+ * shape so new Babylon classes are covered without a list to maintain.
+ * PhysicsMaterial is physics, not rendering, and stays allowed.
+ */
+const renderingNames = {
+  // regex, not group: a group would also match every deep path, double-reporting them.
+  regex: "^@babylonjs/core$",
+  importNamePattern: [
+    "^(Engine|ThinEngine|WebGPUEngine|SceneLoader|ImportMeshAsync|LoadAssetContainerAsync|AppendSceneAsync)$",
+    "|^(?!Physics).*Material$",
+    "|Texture$|Camera$|Light$|Layer$|Renderer$|Pipeline$|PostProcess$|ParticleSystem$|^ShadowGenerator$",
+  ].join(""),
+  message: noRendering,
 };
 
 const nondeterministic = "Sim code must be deterministic (pri-t6n2ecr):";
 
 /**
- * Boundary rules for sim code: no Babylon imports and nothing that reads
- * wall-clock time, unseeded randomness or frame timing.
+ * Boundary rules for sim code: headless Babylon only (no rendering) and nothing
+ * that reads wall-clock time, unseeded randomness or frame timing.
  *
  * @param {string[]} files globs, relative to the package, that hold sim code
  * @returns {import("eslint").Linter.Config}
@@ -32,7 +84,10 @@ export function simBoundary(files) {
     files,
     rules: {
       // Repeats the game-package group: a later no-restricted-imports entry replaces earlier options.
-      "no-restricted-imports": ["error", { patterns: [gamePackages, babylon] }],
+      "no-restricted-imports": [
+        "error",
+        { patterns: [gamePackages, renderingPackages, renderingDeepImports, renderingNames] },
+      ],
       "no-restricted-properties": [
         "error",
         { object: "Math", property: "random", message: `${nondeterministic} use the seeded RNG passed into the sim.` },

@@ -1,6 +1,6 @@
 # @g/core
 
-Deterministic foundations for sim code. No Babylon, no wall clock, no `Math.random`: lint enforces this in core and in every game's `src/sim/`.
+Deterministic foundations for sim code: no wall clock and no `Math.random`, which lint enforces in core and in every game's `src/sim/`. Core itself uses no Babylon at all. Game sim code may use headless Babylon (scenes, nodes, maths, physics) but not rendering (dec-92zry1n).
 
 ```ts
 import { createRng, createFixedStepper, createStateMachine, createEventBus } from "@g/core";

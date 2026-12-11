@@ -20,35 +20,102 @@ const game = "games/alpha";
 const sim = "src/sim/world.ts";
 const view = "src/view/scene.ts";
 
-describe("sim code may not depend on Babylon (dec-8ca6akc)", () => {
-  const importBabylon = 'import { Vector3 } from "@babylonjs/core";\nexport const v = new Vector3();\n';
+/** Code that imports `name` from `source` and uses it, so only the import rule can fire. */
+const uses = (name: string, source = "@babylonjs/core") => `import { ${name} } from "${source}";\nexport const x = ${name};\n`;
 
-  it("rejects a Babylon import in a game's src/sim", async () => {
-    expect(await lint(game, sim, importBabylon)).toEqual(["no-restricted-imports"]);
+describe("sim code may use headless Babylon but not rendering (dec-92zry1n)", () => {
+  it.each([
+    "Scene",
+    "NullEngine",
+    "TransformNode",
+    "Mesh",
+    "MeshBuilder",
+    "Vector3",
+    "Quaternion",
+    "Matrix",
+    "Color3",
+    "PhysicsAggregate",
+    "PhysicsBody",
+    "PhysicsShapeBox",
+    "PhysicsShapeType",
+    "PhysicsMotionType",
+    "PhysicsMaterial",
+    "Observable",
+  ])("allows %s from @babylonjs/core in src/sim", async (name) => {
+    expect(await lint(game, sim, uses(name))).toEqual([]);
   });
 
-  it("rejects a type-only Babylon import in src/sim", async () => {
-    const code = 'import type { Vector3 } from "@babylonjs/core";\nexport type V = Vector3;\n';
+  it("allows headless deep imports and the physics plugin in src/sim", async () => {
+    expect(await lint(game, sim, uses("TransformNode", "@babylonjs/core/Meshes/transformNode"))).toEqual([]);
+    expect(await lint(game, sim, uses("RapierPlugin", "@rapierphysicsplugin/client"))).toEqual([]);
+  });
+
+  it.each([
+    "Engine",
+    "ThinEngine",
+    "WebGPUEngine",
+    "StandardMaterial",
+    "PBRMaterial",
+    "ShaderMaterial",
+    "Texture",
+    "DynamicTexture",
+    "ArcRotateCamera",
+    "FreeCamera",
+    "HemisphericLight",
+    "DirectionalLight",
+    "ShadowGenerator",
+    "GlowLayer",
+    "BoundingBoxRenderer",
+    "DefaultRenderingPipeline",
+    "BlurPostProcess",
+    "ParticleSystem",
+    "SceneLoader",
+    "ImportMeshAsync",
+    "LoadAssetContainerAsync",
+    "AppendSceneAsync",
+  ])("rejects %s from @babylonjs/core in src/sim", async (name) => {
+    expect(await lint(game, sim, uses(name))).toEqual(["no-restricted-imports"]);
+  });
+
+  it("rejects a type-only rendering import in src/sim", async () => {
+    const code = 'import type { Camera } from "@babylonjs/core";\nexport type C = Camera;\n';
     expect(await lint(game, sim, code)).toEqual(["no-restricted-imports"]);
   });
 
-  it("rejects the legacy babylonjs package in src/sim", async () => {
-    const code = 'import * as B from "babylonjs";\nexport const b = B;\n';
+  it("rejects a namespace import of @babylonjs/core in src/sim, which would pull in rendering names", async () => {
+    const code = 'import * as BABYLON from "@babylonjs/core";\nexport const b = BABYLON;\n';
     expect(await lint(game, sim, code)).toEqual(["no-restricted-imports"]);
   });
 
-  it("allows Babylon in src/view", async () => {
-    expect(await lint(game, view, importBabylon)).toEqual([]);
+  it.each([
+    ["StandardMaterial", "@babylonjs/core/Materials/standardMaterial"],
+    ["Texture", "@babylonjs/core/Materials/Textures/texture"],
+    ["FreeCamera", "@babylonjs/core/Cameras/freeCamera"],
+    ["PointLight", "@babylonjs/core/Lights/pointLight"],
+    ["Engine", "@babylonjs/core/Engines/engine"],
+    ["WebGPUEngine", "@babylonjs/core/Engines/webgpuEngine"],
+    ["GlowLayer", "@babylonjs/core/Layers/glowLayer"],
+    ["ParticleSystem", "@babylonjs/core/Particles/particleSystem"],
+    ["SceneLoader", "@babylonjs/core/Loading/sceneLoader"],
+    ["AdvancedDynamicTexture", "@babylonjs/gui"],
+    ["Button", "@babylonjs/gui/2D/controls/button"],
+    ["GLTFFileLoader", "@babylonjs/loaders"],
+    ["GridMaterial", "@babylonjs/materials"],
+    ["Inspector", "@babylonjs/inspector"],
+    ["Vector3", "babylonjs"],
+  ])("rejects %s from %s in src/sim", async (name, source) => {
+    expect(await lint(game, sim, uses(name, source))).toEqual(["no-restricted-imports"]);
   });
 
-  it("allows Rapier in src/sim", async () => {
-    const code = 'import RAPIER from "@dimforge/rapier3d-compat";\nexport const r = RAPIER;\n';
-    expect(await lint(game, sim, code)).toEqual([]);
+  it("allows rendering in src/view", async () => {
+    expect(await lint(game, view, uses("StandardMaterial"))).toEqual([]);
+    expect(await lint(game, view, uses("AdvancedDynamicTexture", "@babylonjs/gui"))).toEqual([]);
   });
 
-  it("rejects Babylon anywhere in src/ of a pure-sim package like core or physics", async () => {
+  it("rejects rendering anywhere in src/ of a pure-sim package like core or physics", async () => {
     const pure = [simBoundary(["src/**"])];
-    expect(await lint("packages/core", "src/loop.ts", importBabylon, pure)).toEqual(["no-restricted-imports"]);
+    expect(await lint("packages/core", "src/loop.ts", uses("ArcRotateCamera"), pure)).toEqual(["no-restricted-imports"]);
+    expect(await lint("packages/core", "src/loop.ts", uses("NullEngine"), pure)).toEqual([]);
   });
 });
 
