@@ -220,5 +220,5 @@ describe("smoke: the whole game renders headless", () => {
     expect(view.camera.fovMode).toBe(0);
     world.dispose();
     dispose();
-  }, 30_000); // builds two levels' terrain and runs real frames: well over 5 s on CI's slower runners
+  });
 });
