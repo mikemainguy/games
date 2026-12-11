@@ -22,7 +22,7 @@ Vrek is the source of truth for goals, principles, decisions, the plan and the w
 ## Commands
 
 - `pnpm check`: lint, typecheck and test everything, including that the Vrek snapshots match `.vrek/log.ndjson`. Run it before every commit.
-- `pnpm check:affected`: only what a change touches.
+- `pnpm check:affected`: only packages a change touches. It skips root files such as `docs/vrek/`, so use `pnpm check` before committing.
 - `pnpm vrek:snapshot`: export the Vrek log and regenerate `docs/vrek/` (needs Vrek running).
 - `pnpm --filter <name> <script>`: one package.
 - Never run the `dev` task.

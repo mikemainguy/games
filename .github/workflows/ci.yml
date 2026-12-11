@@ -1,0 +1,38 @@
+# Lint, typecheck, test (with the 90% coverage gate) and build. Vrek: iss-7hwt65g.
+# Every run checks everything, so every shipped game is proven green (pri-jjea527).
+# Not --affected yet: it skips root-file checks such as the docs/vrek snapshot
+# test, and a full run takes seconds. Revisit past ~3 minutes (dec in Vrek).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from packageManager)
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint, typecheck, test and build everything
+        run: pnpm turbo run lint typecheck test build
