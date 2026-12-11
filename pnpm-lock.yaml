@@ -218,6 +218,31 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2))
 
+  tools/new-game:
+    dependencies:
+      '@g/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@tools/vrek-snapshot':
+        specifier: workspace:*
+        version: link:../vrek-snapshot
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
+      '@vitest/coverage-v8':
+        specifier: ^5.1.2
+        version: 5.1.2(vitest@5.1.2)
+      eslint:
+        specifier: ^10.16.0
+        version: 10.16.0
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2))
+
   tools/vrek-snapshot:
     devDependencies:
       '@g/config':

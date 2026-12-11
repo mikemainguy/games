@@ -1,0 +1,23 @@
+{
+  "name": "@tools/new-game",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "pnpm new-game <slug>: scaffolds games/<slug> from templates/game, with its spec, Vrek issue and portal entry.",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@g/config": "workspace:*",
+    "@tools/vrek-snapshot": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

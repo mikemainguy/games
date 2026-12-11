@@ -14,6 +14,13 @@ describe("createVrekClient", () => {
     expect(JSON.parse(String(init.body))).toMatchObject({ method: "tools/call", params: { name: "vrek_list", arguments: { kind: "doc" } } });
   });
 
+  it("attributes writes to the given actor", async () => {
+    const fetchFn = vi.fn(async () => reply({ result: { structuredContent: { result: {} } } }));
+    await createVrekClient("http://vrek.test/mcp", fetchFn as unknown as typeof fetch, "new-game")("x", {});
+    const [, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect((init.headers as Record<string, string>)["X-Vrek-Actor"]).toBe("new-game");
+  });
+
   it.each([
     ["an HTTP error", reply({}, 500), /HTTP 500/],
     ["a JSON-RPC error", reply({ error: { message: "bad" } }), /failed: bad/],

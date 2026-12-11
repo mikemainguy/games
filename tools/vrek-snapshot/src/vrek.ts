@@ -23,7 +23,10 @@ export interface RenderedDoc {
 
 export type CallTool = <T>(name: string, args: Record<string, unknown>) => Promise<T>;
 
-export function createVrekClient(url = DEFAULT_VREK_URL, fetchFn: typeof fetch = fetch): CallTool {
+/**
+ * @param actor Who the writes are attributed to in Vrek's log, e.g. "new-game". Use one name per tool.
+ */
+export function createVrekClient(url = DEFAULT_VREK_URL, fetchFn: typeof fetch = fetch, actor = "vrek-snapshot"): CallTool {
   let nextId = 1;
   return async <T>(name: string, args: Record<string, unknown>): Promise<T> => {
     let response: Response;
@@ -33,7 +36,7 @@ export function createVrekClient(url = DEFAULT_VREK_URL, fetchFn: typeof fetch =
         headers: {
           "content-type": "application/json",
           accept: "application/json, text/event-stream",
-          "X-Vrek-Actor": "vrek-snapshot",
+          "X-Vrek-Actor": actor,
           "X-Vrek-Actor-Kind": "agent",
         },
         body: JSON.stringify({ jsonrpc: "2.0", id: nextId++, method: "tools/call", params: { name, arguments: args } }),

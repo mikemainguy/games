@@ -3,7 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Exports the Vrek log and renders Vrek docs to docs/vrek/*.md, the fallback for agents without Vrek.",
+  "description": "Exports the Vrek log and renders Vrek docs to docs/vrek/*.md, the fallback for agents without Vrek. Also exports the Vrek client other tools use.",
+  "exports": {
+    "./client": "./src/vrek.ts"
+  },
   "scripts": {
     "snapshot": "node src/cli.ts",
     "lint": "eslint .",

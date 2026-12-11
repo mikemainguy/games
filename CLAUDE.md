@@ -24,5 +24,6 @@ Vrek is the source of truth for goals, principles, decisions, the plan and the w
 - `pnpm check`: lint, typecheck and test everything, including that the Vrek snapshots match `.vrek/log.ndjson`. Run it before every commit.
 - `pnpm check:affected`: only packages a change touches. It skips root files such as `docs/vrek/`, so use `pnpm check` before committing.
 - `pnpm vrek:snapshot`: export the Vrek log and regenerate `docs/vrek/` (needs Vrek running).
+- `pnpm new-game <slug>`: start a new game from the template (see `docs/framework/README.md`).
 - `pnpm --filter <name> <script>`: one package.
 - Never run the `dev` task.

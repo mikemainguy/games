@@ -4,7 +4,7 @@ Read this first when building or changing a game. Every game is a Babylon.js sce
 
 ## Building a new game
 
-1. `pnpm new-game <slug>` copies `templates/game` to `games/<slug>` and creates `SPEC.md` from `specs/_TEMPLATE.md`.
+1. `pnpm new-game <slug> [--title "Title"] [--issue iss-xxxxxxx]` copies `templates/game` to `games/<slug>`, renames it, writes `SPEC.md` from `specs/_TEMPLATE.md`, opens the game's Vrek issue (or links `--issue`), adds the game to the portal as a draft, and runs `pnpm install`. Needs Vrek running unless `--issue` is given.
 2. Fill in the spec (it must fit one week), or build from the spec you were given.
 3. Replace the template's sim and view with the game's, keeping the same shape. `templates/game` is the working example of everything below. Read its `CLAUDE.md`.
 4. Write the tests from the spec's test plan, then `pnpm check`.
