@@ -95,6 +95,37 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@22.20.8))
 
+  packages/render:
+    dependencies:
+      '@g/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@babylonjs/core':
+        specifier: ^9.39.0
+        version: 9.39.0
+      '@g/config':
+        specifier: workspace:*
+        version: link:../config
+      '@g/physics':
+        specifier: workspace:*
+        version: link:../physics
+      '@g/testing':
+        specifier: workspace:*
+        version: link:../testing
+      '@vitest/coverage-v8':
+        specifier: ^5.1.2
+        version: 5.1.2(vitest@5.1.2)
+      eslint:
+        specifier: ^10.16.0
+        version: 10.16.0
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@22.20.8))
+
   packages/testing:
     dependencies:
       '@g/physics':

@@ -1,0 +1,31 @@
+{
+  "name": "@g/render",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "View-side game loop: real time feeds the fixed sim stepper, then the scene renders.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@g/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@babylonjs/core": "^9.39.0",
+    "@g/config": "workspace:*",
+    "@g/physics": "workspace:*",
+    "@g/testing": "workspace:*",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@babylonjs/core": "^9.39.0"
+  }
+}
