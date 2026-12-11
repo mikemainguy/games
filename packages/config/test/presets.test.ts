@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { defineEslintConfig } from "../eslint.js";
 import { defineGameViteConfig } from "../vite.js";
 import { COVERAGE_THRESHOLD, defineVitestConfig } from "../vitest.js";
@@ -22,22 +22,16 @@ describe("defineVitestConfig", () => {
 });
 
 describe("defineGameViteConfig", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
+  it("serves the game from the portal at /games/<slug>/", () => {
+    expect(defineGameViteConfig({ slug: "roll-to-the-pad" }).base).toBe("/games/roll-to-the-pad/");
   });
 
-  it("defaults the base path to / for a game's own subdomain", () => {
-    vi.stubEnv("GAME_BASE_PATH", undefined);
-    expect(defineGameViteConfig().base).toBe("/");
-  });
-
-  it("takes the base path from GAME_BASE_PATH for the portal build", () => {
-    vi.stubEnv("GAME_BASE_PATH", "/games/demo/");
-    expect(defineGameViteConfig().base).toBe("/games/demo/");
+  it.each(["", "Roll", "a b", "-x", "x-", "a--b", "../x"])("rejects the slug %j", (slug) => {
+    expect(() => defineGameViteConfig({ slug })).toThrow(/Invalid game slug/);
   });
 
   it("merges overrides over the preset", () => {
-    const config = defineGameViteConfig({ build: { sourcemap: false } });
+    const config = defineGameViteConfig({ slug: "demo" }, { build: { sourcemap: false } });
     expect(config.build?.sourcemap).toBe(false);
     expect(config.build?.target).toBe("es2022");
   });

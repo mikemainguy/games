@@ -17,7 +17,7 @@ Vrek is the source of truth for goals, principles, decisions, the plan and the w
 
 ## Layout
 
-`packages/*` (framework, `@g/*`) · `games/<slug>` (`@game/<slug>`) · `templates/game` · `specs/` · `docs/framework/` · `docs/vrek/` (generated) · `tools/` · `apps/` (portal, later)
+`packages/*` (framework, `@g/*`) · `games/<slug>` (`@game/<slug>`) · `templates/game` · `specs/` · `docs/framework/` · `docs/vrek/` (generated) · `tools/` · `apps/portal` (the launcher)
 
 ## Commands
 

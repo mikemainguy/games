@@ -18,6 +18,10 @@
     "./vite": {
       "types": "./vite.d.ts",
       "default": "./vite.js"
+    },
+    "./slug": {
+      "types": "./slug.d.ts",
+      "default": "./slug.js"
     }
   },
   "scripts": {

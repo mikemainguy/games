@@ -1,0 +1,44 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { assemblePortal } from "../src/assemble.ts";
+import { REPO, builtGame, gameJson, repo } from "./fixtures.ts";
+
+const site = (root: string) => join(root, "site");
+
+describe("assemblePortal", () => {
+  it("copies each built game to /games/<slug>/ and writes the launcher", () => {
+    const root = repo({
+      ...builtGame("alpha"),
+      "games/alpha/thumbnail.png": Buffer.alloc(8),
+      ...builtGame("template", { status: "draft", released: null }, "templates"),
+    });
+    const games = assemblePortal({ root, outDir: site(root), includeDrafts: true, repoUrl: REPO });
+    expect(games.map((g) => g.slug)).toEqual(["alpha", "template"]);
+    expect(readFileSync(join(site(root), "games/alpha/index.html"), "utf8")).toBe("<html>alpha</html>");
+    expect(existsSync(join(site(root), "games/alpha/assets/app.js"))).toBe(true);
+    expect(existsSync(join(site(root), "games/alpha/thumbnail.png"))).toBe(true);
+    expect(existsSync(join(site(root), "games/template/index.html"))).toBe(true);
+    expect(readFileSync(join(site(root), "index.html"), "utf8")).toContain('href="/games/alpha/"');
+  });
+
+  it("leaves drafts and the template out of production, and clears old output", () => {
+    const root = repo({
+      ...builtGame("alpha"),
+      ...builtGame("template", { status: "draft", released: null }, "templates"),
+      "site/stale.txt": "old",
+    });
+    assemblePortal({ root, outDir: site(root), includeDrafts: false, repoUrl: REPO });
+    expect(existsSync(join(site(root), "games/template"))).toBe(false);
+    expect(existsSync(join(site(root), "stale.txt"))).toBe(false);
+    expect(readFileSync(join(site(root), "index.html"), "utf8")).not.toContain("TEMPLATE");
+  });
+
+  it("fails clearly, before touching output, when a game isn't built", () => {
+    const root = repo({ "games/demo/game.json": gameJson(), "site/keep.txt": "keep" });
+    expect(() => assemblePortal({ root, outDir: site(root), includeDrafts: true, repoUrl: REPO })).toThrow(
+      /not built yet: games\/demo/,
+    );
+    expect(existsSync(join(site(root), "keep.txt"))).toBe(true);
+  });
+});

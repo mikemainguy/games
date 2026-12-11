@@ -1,5 +1,0 @@
-# Cloudflare Pages project for this game's own subdomain (dec-ych9z9b).
-# pnpm new-game sets the name; CI deploys dist/ after tests pass.
-name = "game-template"
-pages_build_output_dir = "dist"
-compatibility_date = "2026-12-01"

@@ -8,6 +8,7 @@ Read this first when building or changing a game. Every game is a Babylon.js sce
 2. Fill in the spec (it must fit one week), or build from the spec you were given.
 3. Replace the template's sim and view with the game's, keeping the same shape. `templates/game` is the working example of everything below. Read its `CLAUDE.md`.
 4. Write the tests from the spec's test plan, then `pnpm check`.
+5. When it ships, set `status: "live"` and `released` in `game.json` (see [portal.md](portal.md)).
 
 ## Packages
 
@@ -17,6 +18,7 @@ Read this first when building or changing a game. Every game is a Babylon.js sce
 | `@g/physics` | sim | `initPhysics()`, `enablePhysics(scene, rapier, { stepMs })` → `physics.step()` | [physics.md](physics.md) |
 | `@g/render` | view | `createGameLoop({ scene, stepper, step })`: real time → ticks → render | [render.md](render.md) |
 | `@g/testing` | tests | `createHeadlessScene`, `runTicks`, `scriptInputs`, `poseOf`, `assertDeterministic` | [testing.md](testing.md) |
+| `apps/portal` | site | The launcher: game cards, each game served at `/games/<slug>/` | [portal.md](portal.md) |
 | `@g/config` | tooling | Shared tsconfig, ESLint (boundary rules), Vitest (90% coverage), Vite | [README](../../packages/config/README.md) |
 
 Everything else is **standard Babylon** (pri-1frjy3q): `MeshBuilder`, `PhysicsAggregate`, `ArcRotateCamera`, `StandardMaterial` and so on. Babylon's own docs and the plugin's USAGE.md (it's a Havok drop-in) apply unchanged.

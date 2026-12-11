@@ -1,0 +1,22 @@
+{
+  "name": "@app/portal",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The launcher: one static page listing every game, with each game served at /games/<slug>/.",
+  "scripts": {
+    "build": "node src/cli.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@g/config": "workspace:*",
+    "@game/template": "workspace:*",
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

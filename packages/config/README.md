@@ -40,4 +40,4 @@ Use the seeded RNG and tick counter passed into the sim instead of the banned gl
 
 ## Vite
 
-`defineGameViteConfig(overrides)` reads its base path from `GAME_BASE_PATH`: `/` for a game's own subdomain, `/games/<slug>/` for the portal (dec-ych9z9b).
+`defineGameViteConfig({ slug }, overrides)` builds the game for `/games/<slug>/`, where the portal serves it (dec-qakw8pj). Slugs are lowercase letters, digits and single hyphens.

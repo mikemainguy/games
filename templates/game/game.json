@@ -1,5 +1,11 @@
 {
   "slug": "template",
   "title": "Roll to the Pad",
-  "description": "Push the ball across the platform onto the green pad without falling off."
+  "description": "Push the ball across the platform onto the green pad without falling off.",
+  "status": "draft",
+  "released": null,
+  "platforms": ["desktop"],
+  "controls": "Arrows or WASD to push, R to restart",
+  "color": "#f05a33",
+  "vrekIssue": "iss-bwn2d15"
 }

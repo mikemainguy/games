@@ -1,0 +1,37 @@
+# Portal (apps/portal)
+
+The launcher is a single static page of game cards. Every game is served from it at `/games/<slug>/`, and the whole site is one Cloudflare Pages project (dec-qakw8pj, dec-c5b23ar).
+
+## How a game gets on it
+
+1. The game has a valid `game.json` (below). An invalid one fails the build and lists every problem.
+2. The game is a dependency of `@app/portal` (`"@game/<slug>": "workspace:*"` in `apps/portal/package.json`). That's how Turbo knows to build the game first. `pnpm new-game` adds it.
+3. Its Vite config is `defineGameViteConfig(game)`, so it builds for `/games/<slug>/`.
+4. Set `"status": "live"` and a `"released"` date to show it in production. Drafts, including the template, appear only in non-production builds, with a draft badge.
+
+## game.json
+
+| Field | Rule |
+|---|---|
+| `slug` | Lowercase letters, digits, single hyphens. Must equal the folder name under `games/`. |
+| `title`, `description`, `controls` | Non-empty text. Escaped on the page. |
+| `status` | `"draft"` or `"live"`. Templates are always drafts. |
+| `released` | `"YYYY-MM-DD"`, or `null` while a draft. A live game needs one. |
+| `platforms` | Any of `"desktop"`, `"mobile"`, `"xr"`; at least one. |
+| `color` | `#rrggbb`: the card's accent and generated title card. |
+| `vrekIssue` | The Vrek issue the game was built under. The card's history link searches commits for it. |
+
+**Thumbnail:** optional `thumbnail.png` in the game folder, at most 100 KB. It's committed, as a thumbnail-only exception to assets-in-R2. Without one, the card shows a generated title card.
+
+## Each card
+
+The card shows the title (linking to the game), description, platforms, release date and controls. It also has "How it was made" links: the game's `SPEC.md`, its source folder, and the commits that cite its Vrek issue (gol-w7gjc1s).
+
+## Building
+
+```sh
+pnpm turbo run build --filter @app/portal       # builds the games, then the portal, into apps/portal/dist
+PORTAL_ENV=production pnpm --filter @app/portal build   # live games only (games must already be built)
+```
+
+The portal's code is small, pure modules: `catalog.ts` (find and validate games), `page.ts` (HTML), `assemble.ts` (copy builds, write the page) and `cli.ts`.

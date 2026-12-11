@@ -1,4 +1,5 @@
 import { defineGameViteConfig } from "@g/config/vite";
+import game from "./game.json" with { type: "json" };
 
-// Base path from GAME_BASE_PATH: "/" on the game's own subdomain, "/games/<slug>/" in the portal.
-export default defineGameViteConfig();
+// The portal serves this game at /games/<slug>/ (dec-qakw8pj).
+export default defineGameViteConfig(game);
