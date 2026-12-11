@@ -1,0 +1,20 @@
+node_modules/
+dist/
+coverage/
+.turbo/
+*.tsbuildinfo
+.DS_Store
+
+# local env and secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+.wrangler/
+
+# asset cache (assets live in R2, see dec-d1w07s3)
+.asset-cache/
+
+# local tool state
+.claude/settings.local.json
+.vrek/
