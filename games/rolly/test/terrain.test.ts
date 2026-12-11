@@ -8,7 +8,7 @@ import { PROFILE } from "../src/sim/patches";
 import { cellCenter, parseLevel } from "../src/sim/level";
 import { LEVELS } from "../src/sim/levels";
 import { BALL_RADIUS } from "../src/sim/rules";
-import { createTerrain } from "../src/sim/terrain";
+import { buildTerrain, createTerrain } from "../src/sim/terrain";
 import { terrainColors } from "../src/view/colors";
 
 /** A row of three blocks, west to east: tiers 1, 0, 0, so the first block has a drop on its east side. */
@@ -283,6 +283,26 @@ describe("geometry", () => {
     expect(terrainColors([1], [-2, 0.7, 0], new Set())).toEqual(terrainColors([1], [-2, 1, 0], new Set())); // a lip keeps its tier's colour
     terrain.dispose();
     expect(scene.meshes).toHaveLength(0);
+    dispose();
+  });
+});
+
+describe("terrain cache", () => {
+  it("builds a level's terrain once per corner radius, and gives each mesh its own copy", async () => {
+    const level = parseLevel("cached", ["10", "01"], { col: 0, row: 0 });
+    const first = buildTerrain(level);
+    expect(buildTerrain(level)).toBe(first);
+    expect(buildTerrain(level, 0.5)).not.toBe(first);
+    expect(buildTerrain(parseLevel("cached", ["10", "01"], { col: 0, row: 0 }))).not.toBe(first); // keyed by the level itself, not its name
+
+    const { scene, dispose } = await createHeadlessScene();
+    const a = createTerrain(scene, level);
+    const b = createTerrain(scene, level);
+    const positions = a.mesh.getVerticesData(VertexBuffer.PositionKind)!;
+    expect(Array.from(b.mesh.getVerticesData(VertexBuffer.PositionKind)!)).toEqual(Array.from(positions));
+    expect(positions).not.toBe(first.geometry.positions);
+    a.dispose();
+    b.dispose();
     dispose();
   });
 });

@@ -31,7 +31,11 @@ export const PROFILE = Array.from({ length: PROFILE_STEPS + 1 }, (_, k) => ROUND
 /** Rays per corner square: 7.5° apart. */
 export const RAYS = 12;
 
-const key = (p: Point) => `${p.x.toFixed(6)},${p.z.toFixed(6)}`;
+/**
+ * A number that identifies a point to 1e-5 units: equal for the same point however it was
+ * computed, and quick to use as a map key (formatting strings was most of the mesh's build time).
+ */
+export const pointKey = (p: Point) => Math.round(p.x * 1e5) * 1e7 + Math.round(p.z * 1e5);
 
 /**
  * The quads of one quadrant, in world coordinates. (vx, vz) is the grid corner, (sx, sz) the
@@ -43,7 +47,7 @@ export function quadrantQuads(vx: number, vz: number, sx: number, sz: number, co
   const quads: Quad[] = [];
   // A piece's tier is read at the average of its corners: inside it, as pieces are convex.
   const add = (corners: Point[]) => {
-    const distinct = corners.filter((p, n) => key(p) !== key(corners[(n + 1) % corners.length]!));
+    const distinct = corners.filter((p, n) => pointKey(p) !== pointKey(corners[(n + 1) % corners.length]!));
     if (distinct.length < 3) return;
     const sample = { x: distinct.reduce((s, p) => s + p.x, 0) / distinct.length, z: distinct.reduce((s, p) => s + p.z, 0) / distinct.length };
     quads.push({ corners: distinct, sample });

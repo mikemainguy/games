@@ -35,6 +35,8 @@ export interface Outline {
   inside(t: number, x: number, z: number): boolean;
   /** The rounded tier at a point (on a boundary, the higher side), or -1 over a pit. */
   tierAt(x: number, z: number): number;
+  /** The same, for a point known not to lie on a boundary: a quarter of the work. */
+  tierInside(x: number, z: number): number;
   /** Distance from (x, z) to the outline of "tier t or higher"; anything past ROUND + 1 may read as Infinity. */
   distance(t: number, x: number, z: number): number;
   /** The height of tier m's surface at a point: lips at its own outline, fillets at the outline above. */
@@ -183,6 +185,10 @@ export function createOutline(level: Level, wanted = CORNER): Outline {
     blockTier,
     inside,
     tierAt,
+    tierInside(x, z) {
+      for (let t = top; t >= 0; t--) if (inside(t, x, z)) return t;
+      return -1;
+    },
     distance,
     height,
     normal,

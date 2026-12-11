@@ -4,7 +4,7 @@
  */
 import { CELL } from "./level";
 import { BASE_Y, type HeightGrid } from "./heights";
-import { type Point, type Quad, quadrantQuads } from "./patches";
+import { type Point, type Quad, pointKey, quadrantQuads } from "./patches";
 
 export interface Geometry {
   positions: number[];
@@ -20,7 +20,6 @@ export interface Geometry {
   walls: Set<number>;
 }
 
-const key = (p: Point) => `${p.x.toFixed(6)},${p.z.toFixed(6)}`;
 
 /**
  * Every outline runs along lines of the layout, so each quad lies on one tier: it gets that
@@ -35,9 +34,11 @@ export function terrainGeometry(grid: HeightGrid): Geometry {
   const tiers: number[] = [];
   const normals: number[] = [];
   const wallNormals = new Map<number, [number, number, number]>();
-  const ids = new Map<string, number>();
+  const ids = new Map<number, number>();
 
-  const vertex = (id: string, p: Point, tier: number, y: () => number, normal: () => [number, number, number]) => {
+  /** A vertex per point, tier and kind (0 surface, 1 wall top, 2 wall bottom). */
+  const vertex = (kind: number, p: Point, tier: number, y: () => number, normal: () => [number, number, number]) => {
+    const id = pointKey(p) * 32 + tier * 3 + kind;
     let v = ids.get(id);
     if (v === undefined) {
       v = positions.length / 3;
@@ -50,11 +51,11 @@ export function terrainGeometry(grid: HeightGrid): Geometry {
   };
   const level0 = (): [number, number, number] => [0, 0, 0]; // walls: filled in at the end
   const onSurface = (p: Point, m: number) =>
-    vertex(`${key(p)}#${m}`, p, m, () => outline.height(m, p.x, p.z), () => outline.normal(m, p.x, p.z));
+    vertex(0, p, m, () => outline.height(m, p.x, p.z), () => outline.normal(m, p.x, p.z));
   // Walls get their own vertices: shared with the lip, they took its uneven normals and showed streaks.
-  const wallTop = (p: Point, k: number) => vertex(`${key(p)}^${k}`, p, k, () => outline.height(k, p.x, p.z), level0);
+  const wallTop = (p: Point, k: number) => vertex(1, p, k, () => outline.height(k, p.x, p.z), level0);
   const underWall = (p: Point, k: number) =>
-    vertex(`${key(p)}_${k}`, p, k, () => (k === 0 ? BASE_Y : outline.height(k - 1, p.x, p.z)), level0);
+    vertex(2, p, k, () => (k === 0 ? BASE_Y : outline.height(k - 1, p.x, p.z)), level0);
 
   // Babylon's computed normal points along -(e1 × e2) for a triangle's edges e1, e2 (tested: tops face up).
   const surface = (poly: Point[], m: number) => {
@@ -83,7 +84,15 @@ export function terrainGeometry(grid: HeightGrid): Geometry {
   // Every quadrant of every block, and of the pit blocks around the island (for the walls at its edge).
   const level = { cols: (grid.sizeX - 2 * CELL) / CELL, rows: (grid.sizeZ - 2 * CELL) / CELL };
   const half = CELL / 2;
-  const sides = new Map<string, { tier: number; a: Point; b: Point; sample: Point }[]>();
+  // Each side of each piece, by edge: a small number per distinct point, and one number per edge from the two.
+  const sides = new Map<number, { tier: number; a: Point; b: Point; sample: Point }[]>();
+  const points = new Map<number, number>();
+  const pointIndex = (p: Point) => {
+    const k = pointKey(p);
+    let n = points.get(k);
+    if (n === undefined) points.set(k, (n = points.size));
+    return n;
+  };
   for (let b = 0; b <= level.rows; b++) {
     for (let a = 0; a <= level.cols; a++) {
       const vx = a * CELL - (level.cols * CELL) / 2;
@@ -97,12 +106,16 @@ export function terrainGeometry(grid: HeightGrid): Geometry {
     }
   }
   function place({ corners, sample }: Quad) {
-    const tier = outline.tierAt(sample.x, sample.z);
+    const tier = outline.tierInside(sample.x, sample.z); // a piece's average point is never on an edge
     if (tier >= 0) surface(corners, tier);
     corners.forEach((p, n) => {
       const q = corners[(n + 1) % corners.length]!;
-      const id = [key(p), key(q)].sort().join("|");
-      sides.set(id, [...(sides.get(id) ?? []), { tier, a: p, b: q, sample }]);
+      const [np, nq] = [pointIndex(p), pointIndex(q)];
+      const id = np < nq ? np * 2 ** 22 + nq : nq * 2 ** 22 + np;
+      const side = { tier, a: p, b: q, sample };
+      const known = sides.get(id);
+      if (known) known.push(side);
+      else sides.set(id, [side]);
     });
   }
   for (const [first, second] of sides.values()) {

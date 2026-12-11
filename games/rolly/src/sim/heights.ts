@@ -3,7 +3,7 @@
  * Pure numbers, no Babylon.
  */
 import { CELL, type Level } from "./level";
-import { CORNER, type Outline, createOutline } from "./outline";
+import { CORNER, type Outline, PIT, createOutline } from "./outline";
 
 export { CORNER, PIT, ROUND } from "./outline";
 /** Height samples per cell along each axis: 0.1 units apart. */
@@ -44,7 +44,14 @@ export function sampleLevel(level: Level, { perCell = SAMPLES_PER_CELL, corner =
   const x = (i: number) => -sizeX / 2 + i * step;
   const z = (j: number) => -sizeZ / 2 + j * step;
   const heights = new Float32Array(numX * numZ);
-  for (let j = 0; j < numZ; j++) for (let i = 0; i < numX; i++) heights[j * numX + i] = outline.surfaceAt(x(i), z(j));
+  for (let j = 0; j < numZ; j++) {
+    for (let i = 0; i < numX; i++) {
+      // Only samples on a block-edge line need the careful lookup (the higher side wins there).
+      const onEdge = i % perCell === 0 || j % perCell === 0;
+      const tier = onEdge ? outline.tierAt(x(i), z(j)) : outline.tierInside(x(i), z(j));
+      heights[j * numX + i] = tier < 0 ? PIT : outline.height(tier, x(i), z(j));
+    }
+  }
   return { numX, numZ, sizeX, sizeZ, step, x, z, heights, outline };
 }
 
