@@ -12,6 +12,7 @@
   },
   "devDependencies": {
     "@g/config": "workspace:*",
+    "@game/rolly": "workspace:*",
     "@game/template": "workspace:*",
     "@types/node": "^22.20.8",
     "@vitest/coverage-v8": "^5.1.2",

@@ -1,0 +1,100 @@
+# Rolly
+
+- **Slug:** `rolly`
+- **Spec written:** 2026-12-11
+- **Target ship date:** 2026-12-18
+- **Platforms:** desktop
+- **Multiplayer:** none
+
+## Pitch
+
+Roll a ball around floating islands of stepped block terraces, jumping up tiers and over gaps to grab every coin. Three handmade levels, each a race against your own best time.
+
+## Core loop
+
+1. Spot the nearest coin from the isometric view.
+2. Roll to it, jumping up a tier or across a gap on the way.
+3. Overshoot an edge and you drop back to the last block you stood on, losing 3 seconds.
+4. Take the last coin to stop the clock; beat your best time, or go on to the next level.
+
+## Controls
+
+The camera is a fixed isometric view, so the view turns screen directions into world directions: up pushes away from the camera, right pushes to screen-right.
+
+| Action | Keyboard | Touch | XR |
+|---|---|---|---|
+| Roll | Arrows or WASD | – | – |
+| Jump | Space | – | – |
+| Restart the level | R | – | – |
+| Next level (after a win) | Enter | – | – |
+| Pick an unlocked level | 1–3 | – | – |
+
+**Input:** `{ x: -1..1, z: -1..1, jump: boolean }`, in world axes.
+
+## Win and lose
+
+- **Win:** every coin collected. The run time (ticks played plus penalties) is final, and saved if it beats the browser's best.
+- **Lose:** none. Falling below y = -4 respawns the ball on the last block it stood on and adds a 3 s penalty.
+- **Restart:** R restarts the level. Finishing a level unlocks the next; Enter goes on, and 1–3 replay any unlocked level.
+
+The clock starts at the player's first input, not when the page loads.
+
+## Entities
+
+| Entity | Physics body | Behaviour |
+|---|---|---|
+| Block column | static box, 2 × (height + 1) × 2 | One per grid cell. Its top is at y = tier (0–3); a tier is 1 unit, so one jump climbs one tier, not two |
+| Ball | dynamic sphere, diameter 0.8, mass 1 | Pushed by an impulse each tick (less in the air); jumps with an upward impulse when grounded |
+| Coin | none (cylinder mesh) | Placed by the level's layout. Collected when the ball's centre is within 1 unit; checked by rules.ts |
+
+## Scoring
+
+Run time in ticks (60 per second) plus 180 ticks per fall. The best time per level and the furthest level unlocked are kept in the browser (localStorage); no leaderboard (que-x7kzdgr).
+
+## Levels and randomness
+
+Three handmade levels in src/sim/levels.ts, coins included, each harder than the last (dec-egqw12v, replacing the seeded coins of que-jjm304e after play testing):
+
+1. **Steps:** 6 × 6, tiers 0–1, 7 coins. Learn to roll and climb.
+2. **Gaps:** 7 × 7, tiers 0–2, 8 coins. Holes split the island, so you must leap them.
+3. **Summit:** 8 × 8, tiers 0–3, 14 coins.
+
+Nothing is random, so best times are comparable. The ball can roll to a block at most one tier up, or leap a one-block hole to a block no higher; a test checks every coin can be reached with those moves.
+
+## Scope
+
+### Must have (ships this week)
+
+Built and tested headless on 2026-12-11; ticked once played in a browser.
+
+- [ ] Terraced level, isometric camera following the ball
+- [ ] Roll, jump (one tier), coins, respawn with penalty
+- [ ] Timer, coins left, best time per level and progress in localStorage
+- [ ] Three levels with fixed coins; restart, next level, pick an unlocked level
+
+### Cut if late
+
+- [ ] Touch controls
+- [ ] Coin spin and pickup effect
+- [ ] Sounds
+
+### Later (backlog, not this week)
+
+- More levels, a level select screen; an online leaderboard once apps/api exists (dec-fyxzczm)
+
+## Assets
+
+None: primitives and standard materials only.
+
+## Test plan
+
+- [x] A scripted player that **wins** every level: plans a path over the grid and steers along it, jumping up tiers and leaping holes
+- [x] A scripted player that **loses**: there is no loss, so it falls off instead and is respawned with the penalty
+- [x] `assertDeterministic` over a full scripted run
+- [x] Pure rules tested on plain numbers: ground height, grounded, coin pickup, timer formatting, screen-to-world input
+- [x] View smoke test: dress the world and run frames through `createGameLoop` on NullEngine
+- [x] Game-specific: every coin is reachable on every level; one jump climbs one tier but not two; the clock waits for the first input; best times are only saved when beaten; levels unlock in order
+
+## Open questions
+
+None. Answered: que-w1mvq22 (terraces, free rolling), que-9x6hcjw (respawn with penalty), que-jjm304e (one handmade level, then replaced by dec-egqw12v: three fixed levels), que-x7kzdgr (best time in the browser).

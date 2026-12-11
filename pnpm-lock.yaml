@@ -20,6 +20,9 @@ importers:
       '@g/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@game/rolly':
+        specifier: workspace:*
+        version: link:../../games/rolly
       '@game/template':
         specifier: workspace:*
         version: link:../../templates/game
@@ -41,6 +44,43 @@ importers:
       wrangler:
         specifier: 4.173.1
         version: 4.173.1(@types/node@22.20.8)(vitest@5.1.2)
+
+  games/rolly:
+    dependencies:
+      '@babylonjs/core':
+        specifier: ^9.39.0
+        version: 9.39.0
+      '@g/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@g/physics':
+        specifier: workspace:*
+        version: link:../../packages/physics
+      '@g/render':
+        specifier: workspace:*
+        version: link:../../packages/render
+    devDependencies:
+      '@g/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@g/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@vitest/coverage-v8':
+        specifier: ^5.1.2
+        version: 5.1.2(vitest@5.1.2)
+      eslint:
+        specifier: ^10.16.0
+        version: 10.16.0
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2))
 
   packages/config:
     dependencies:

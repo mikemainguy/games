@@ -1,0 +1,13 @@
+{
+  "slug": "rolly",
+  "title": "Rolly",
+  "description": "Roll a ball over floating block terraces, jumping up tiers and over gaps to grab every coin. Three levels, against the clock.",
+  "status": "draft",
+  "released": null,
+  "platforms": [
+    "desktop"
+  ],
+  "controls": "Arrows or WASD to roll, Space to jump, R to restart, Enter for the next level",
+  "color": "#e6aa68",
+  "vrekIssue": "iss-xm5qcny"
+}
