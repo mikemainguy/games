@@ -1,7 +1,7 @@
-# Lint, typecheck, test (with the 90% coverage gate) and build. Vrek: iss-7hwt65g.
+# Lint, typecheck, test (with the 90% coverage gate) and build, then deploy. Vrek: iss-7hwt65g, iss-fbj9zed.
 # Every run checks everything, so every shipped game is proven green (pri-jjea527).
 # Not --affected yet: it skips root-file checks such as the docs/vrek snapshot
-# test, and a full run takes seconds. Revisit past ~3 minutes (dec in Vrek).
+# test, and a full run takes seconds. Revisit past ~3 minutes (dec-v60f52a).
 name: CI
 
 on:
@@ -14,14 +14,17 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Superseded PR runs are cancelled; a deploy on main never is.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  WRANGLER_SEND_METRICS: false
 
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      TURBO_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -36,3 +39,66 @@ jobs:
 
       - name: Lint, typecheck, test and build everything
         run: pnpm turbo run lint typecheck test build
+
+  # Deploys the portal (every live game at /games/<slug>/) to Cloudflare Pages (dec-qakw8pj).
+  # Skipped until the repo variable CLOUDFLARE_PAGES_PROJECT is set; needs the secrets
+  # CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and CLOUDFLARE_ACCOUNT_ID.
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_PAGES_PROJECT != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the portal for production (live games only)
+        run: pnpm turbo run build --filter @app/portal
+        env:
+          PORTAL_ENV: production
+
+      - name: Refuse to publish drafts
+        run: |
+          if grep -q 'badge draft' apps/portal/dist/index.html; then
+            echo "::error::The production build contains draft games"; exit 1
+          fi
+
+      - name: Deploy to Cloudflare Pages
+        id: deploy
+        working-directory: apps/portal
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+        run: |
+          pnpm exec wrangler pages deploy dist --project-name "$PROJECT" --branch main \
+            --commit-hash "$GITHUB_SHA" --commit-dirty=false | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.pages\.dev' deploy.log | tail -1)
+          test -n "$url" || { echo "::error::No deployment URL in wrangler's output"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke-test the deployment
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS "$URL/" -o page.html && grep -q '<title>Games</title>' page.html; then
+              echo "✓ $URL serves the launcher"; exit 0
+            fi
+            echo "Not ready yet (attempt $attempt), retrying in 10 s"; sleep 10
+          done
+          echo "::error::$URL did not serve the launcher"; exit 1

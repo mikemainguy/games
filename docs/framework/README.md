@@ -19,6 +19,7 @@ Read this first when building or changing a game. Every game is a Babylon.js sce
 | `@g/render` | view | `createGameLoop({ scene, stepper, step })`: real time → ticks → render | [render.md](render.md) |
 | `@g/testing` | tests | `createHeadlessScene`, `runTicks`, `scriptInputs`, `poseOf`, `assertDeterministic` | [testing.md](testing.md) |
 | `apps/portal` | site | The launcher: game cards, each game served at `/games/<slug>/` | [portal.md](portal.md) |
+| CI deploy | ops | Every green push to main deploys the portal to Cloudflare Pages | [deploy.md](deploy.md) |
 | `@g/config` | tooling | Shared tsconfig, ESLint (boundary rules), Vitest (90% coverage), Vite | [README](../../packages/config/README.md) |
 
 Everything else is **standard Babylon** (pri-1frjy3q): `MeshBuilder`, `PhysicsAggregate`, `ArcRotateCamera`, `StandardMaterial` and so on. Babylon's own docs and the plugin's USAGE.md (it's a Havok drop-in) apply unchanged.

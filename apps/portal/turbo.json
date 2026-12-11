@@ -1,11 +1,26 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "extends": ["//"],
+  "extends": [
+    "//"
+  ],
   "tasks": {
     "build": {
-      "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/games/*/game.json", "$TURBO_ROOT$/games/*/thumbnail.png", "$TURBO_ROOT$/templates/*/game.json", "$TURBO_ROOT$/templates/*/thumbnail.png"],
-      "outputs": ["dist/**"]
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/games/*/game.json",
+        "$TURBO_ROOT$/games/*/thumbnail.png",
+        "$TURBO_ROOT$/templates/*/game.json",
+        "$TURBO_ROOT$/templates/*/thumbnail.png"
+      ],
+      "outputs": [
+        "dist/**"
+      ],
+      "env": [
+        "PORTAL_ENV"
+      ]
     }
   }
 }
