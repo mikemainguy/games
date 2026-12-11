@@ -6,21 +6,26 @@
     <title>Rolly</title>
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1219; }
+      [hidden] { display: none !important; } /* the stylesheet sets display on these, which would beat the hidden attribute */
       #game { width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
       #status, #stats { position: fixed; left: 0; right: 0; text-align: center;
         font: 600 18px system-ui, sans-serif; color: #e8ecf4; pointer-events: none; }
-      #status { top: 12px; }
+      #status { top: 12px; padding: 0 70px; }
       #stats { bottom: 14px; font-weight: 500; font-variant-numeric: tabular-nums; color: #b8c0d0; }
-      @media (max-width: 600px) { #status, #stats { font-size: 14px; padding: 0 8px; } }
-      /* Phones only (iss-agpghyn): the tap-to-start overlay and the touch buttons. */
-      #start { position: fixed; inset: 0; display: none; place-items: center; text-align: center; padding: 24px;
-        background: rgba(15, 18, 25, 0.88); color: #e8ecf4; font: 600 20px system-ui, sans-serif; }
-      #start p { font-weight: 400; font-size: 16px; color: #b8c0d0; max-width: 22em; }
-      #buttons { position: fixed; top: 44px; right: 10px; display: none; flex-direction: column; gap: 8px; }
-      #buttons button { font: 600 15px system-ui, sans-serif; color: #e8ecf4; background: rgba(60, 70, 90, 0.8);
-        border: 1px solid #6a7590; border-radius: 8px; padding: 8px 12px; }
-      .phone #start, .phone #buttons { display: flex; }
-      .phone #start.hidden { display: none; }
+      @media (max-width: 600px) { #status, #stats { font-size: 14px; } }
+      button { font: 600 16px system-ui, sans-serif; color: #e8ecf4; background: rgba(60, 70, 90, 0.85);
+        border: 1px solid #6a7590; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+      button.primary { background: #c8802e; border-color: #e6aa68; }
+      #buttons { position: fixed; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 8px; }
+      #calibrate { display: none; }
+      .phone #calibrate { display: block; }
+      /* Overlays (iss-c3v3dft): exactly one shows at a time, chosen by screens.ts. */
+      .overlay { position: fixed; inset: 0; display: none; place-items: center; padding: 24px;
+        background: rgba(15, 18, 25, 0.82); color: #e8ecf4; font: 16px system-ui, sans-serif; text-align: center; }
+      .overlay.shown { display: grid; }
+      .overlay h2 { margin: 0 0 12px; font-size: 26px; }
+      .overlay p { margin: 6px 0; color: #c8cfdc; max-width: 24em; }
+      .overlay .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
     </style>
   </head>
   <body>
@@ -28,14 +33,35 @@
     <div id="status"></div>
     <div id="stats"></div>
     <div id="buttons">
+      <button id="pause" type="button" aria-label="Pause">❚❚</button>
       <button id="calibrate" type="button">Level</button>
-      <button id="retry" type="button">Retry</button>
-      <button id="next" type="button" hidden>Next</button>
     </div>
-    <div id="start">
+
+    <div id="overlay-start" class="overlay">
       <div>
-        Tap to start
-        <p>Hold the phone the way you like: that angle counts as level. Tilt to roll. Lift the phone, or tap, to jump. "Level" resets the angle.</p>
+        <h2>Tap to start</h2>
+        <p id="start-text">Hold the phone the way you like: that angle counts as level. Tilt to roll. Lift the phone, or tap, to jump. "Level" resets the angle.</p>
+      </div>
+    </div>
+    <div id="overlay-paused" class="overlay">
+      <div>
+        <h2>Paused</h2>
+        <div class="actions">
+          <button id="resume" type="button" class="primary">Resume</button>
+          <button id="restart" type="button">Restart level</button>
+          <button class="exit" type="button">Exit</button>
+        </div>
+      </div>
+    </div>
+    <div id="overlay-complete" class="overlay">
+      <div>
+        <h2 id="complete-title"></h2>
+        <div id="complete-lines"></div>
+        <div class="actions">
+          <button id="next" type="button" class="primary">Next level</button>
+          <button id="retry" type="button">Retry</button>
+          <button class="exit" type="button">Exit</button>
+        </div>
       </div>
     </div>
     <script type="module" src="/src/view/main.ts"></script>

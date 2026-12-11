@@ -31,6 +31,7 @@ On a phone (iss-agpghyn), tilting shifts gravity: the ball rolls downhill, up to
 | Next level (after a win) | Enter | Next button | – |
 | Pick an unlocked level | 1–3 | – | – |
 | Level the tilt | – | Level button | – |
+| Pause (Resume, Restart level, Exit) | Esc or P | Pause button | – |
 
 **Input:** `{ x: -1..1, z: -1..1, jump: boolean, tilt?: { x, z } }`, in world axes. `tilt` is the sine of the tilt angle (≤ 0.5) and pulls the ball at g × tilt.
 
@@ -38,6 +39,8 @@ On a phone (iss-agpghyn), tilting shifts gravity: the ball rolls downhill, up to
 
 - **Win:** every coin collected. The run time (ticks played plus penalties) is final, and saved if it beats the browser's best.
 - **Lose:** none. Falling below y = -4 respawns the ball on the last block it stood on and adds a 3 s penalty.
+- **Level complete:** the game stops and an overlay shows the time, falls, best time, and Next level, Retry and Exit (iss-c3v3dft). Exit goes back to the portal.
+- **Pause:** the Pause button, Esc or P stops the ball and the clock. The game also pauses itself when the tab or app is hidden. On a phone, Resume recalibrates the tilt.
 - **Restart:** R restarts the level. Finishing a level unlocks the next; Enter goes on, and 1–3 replay any unlocked level.
 
 The clock starts at the player's first input, not when the page loads.
@@ -77,6 +80,7 @@ Built, tested headless and play tested in a browser on 2026-12-11.
 
 ### Cut if late
 
+- [x] Level-complete overlay; pause with Resume, Restart and Exit (iss-c3v3dft)
 - [x] Phone controls: tilt to roll, lift or tap to jump (iss-agpghyn; play test on a phone pending)
 - [ ] Coin spin and pickup effect
 - [ ] Sounds

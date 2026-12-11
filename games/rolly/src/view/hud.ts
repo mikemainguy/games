@@ -18,19 +18,13 @@ export interface HudState {
   coinCount: number;
   timeTicks: number;
   best: number | undefined;
-  /** This run set a new best. */
-  newBest: boolean;
   /** Which controls to describe: keys on a desktop, tilt on a phone. */
   controls: "keys" | "tilt";
 }
 
 const HOW = {
-  keys: "Arrows/WASD to roll, Space to jump",
+  keys: "Arrows/WASD to roll, Space to jump, Esc to pause",
   tilt: "Tilt to roll, lift the phone or tap to jump",
-};
-const NEXT = {
-  keys: (more: boolean, count: number) => (more ? "Enter for the next level, R to retry" : `That's every level! R to retry, 1–${count} to pick a level`),
-  tilt: (more: boolean) => (more ? "Next for the next level" : "That's every level! Retry to go again"),
 };
 
 /** The two HUD lines: the status, then the level, coins, time and best. */
@@ -42,10 +36,7 @@ export function hudText(s: HudState): [string, string] {
       return [`Level ${s.level + 1}: ${s.levelName}. Collect every coin! ${HOW[s.controls]}`, stats];
     case "playing":
       return ["", stats];
-    case "won": {
-      const result = `${s.newBest ? "New best! " : ""}All coins in ${formatTime(s.timeTicks)}.`;
-      const next = NEXT[s.controls](s.level + 1 < s.levelCount, s.levelCount);
-      return [`${result} ${next}`, stats];
-    }
+    case "won":
+      return ["", stats]; // the level-complete overlay says the rest (screens.ts)
   }
 }

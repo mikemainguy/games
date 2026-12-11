@@ -82,22 +82,15 @@ describe("hud", () => {
     expect(formatTime(60 * 62.35)).toBe("1:02.35");
   });
 
-  it("shows the level, coins, time and best, and a message for each phase", () => {
-    const base = { level: 0, levelName: "Steps", levelCount: 3, coinsLeft: 4, coinCount: 12, timeTicks: 600, best: undefined, newBest: false, controls: "keys" as const };
+  it("shows the level, coins, time and best, with help before the first move", () => {
+    const base = { level: 0, levelName: "Steps", levelCount: 3, coinsLeft: 4, coinCount: 12, timeTicks: 600, best: undefined, controls: "keys" as const };
     expect(hudText({ ...base, phase: "ready" })).toEqual([
-      expect.stringMatching(/^Level 1: Steps\..*Space to jump/),
+      "Level 1: Steps. Collect every coin! Arrows/WASD to roll, Space to jump, Esc to pause",
       "Level 1/3 Steps · coins 8/12 · 10.00 · best –",
     ]);
     expect(hudText({ ...base, phase: "playing", best: 1200 })).toEqual(["", "Level 1/3 Steps · coins 8/12 · 10.00 · best 20.00"]);
-    expect(hudText({ ...base, phase: "won", newBest: true })[0]).toBe("New best! All coins in 10.00. Enter for the next level, R to retry");
-    expect(hudText({ ...base, phase: "won", level: 2 })[0]).toBe("All coins in 10.00. That's every level! R to retry, 1–3 to pick a level");
-  });
-
-  it("describes tilt controls on a phone", () => {
-    const base = { level: 0, levelName: "Steps", levelCount: 3, coinsLeft: 4, coinCount: 12, timeTicks: 600, best: undefined, newBest: false, controls: "tilt" as const };
-    expect(hudText({ ...base, phase: "ready" })[0]).toMatch(/Tilt to roll, lift the phone or tap to jump$/);
-    expect(hudText({ ...base, phase: "won" })[0]).toMatch(/Next for the next level$/);
-    expect(hudText({ ...base, phase: "won", level: 2 })[0]).toMatch(/Retry to go again$/);
+    expect(hudText({ ...base, phase: "won" })[0]).toBe("");
+    expect(hudText({ ...base, phase: "ready", controls: "tilt" })[0]).toMatch(/Tilt to roll, lift the phone or tap to jump$/);
   });
 });
 

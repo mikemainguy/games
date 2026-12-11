@@ -61,6 +61,26 @@ describe("Rolly", () => {
     expect(result.phase).toBe("playing");
   });
 
+  it("stops once won: the ball freezes and the clock and events stop", async () => {
+    const { scene, physics, dispose } = await createHeadlessScene();
+    const world = createWorld(scene, physics, { level: STEPS });
+    const player = collector(STEPS);
+    let tick = 0;
+    while (world.phase !== "won" && tick < 60 * 60) world.step(tick, player(tick++, world));
+    expect(world.phase).toBe("won");
+    const time = world.timeTicks;
+    const at = poseOf([world.ball]);
+    const events: string[] = [];
+    world.events.on("coin", () => events.push("coin"));
+    world.events.on("fell", () => events.push("fell"));
+    runTicks(120, (t) => world.step(tick + t, { x: 1, z: 1, jump: true }));
+    expect(world.timeTicks).toBe(time);
+    expect(poseOf([world.ball])).toEqual(at);
+    expect(events).toEqual([]);
+    world.dispose();
+    dispose();
+  });
+
   it("respawns a ball that rolls off, with the time penalty, and never ends the run", async () => {
     const result = await play(SUMMIT, rollOff(), 300);
     expect(result.phase).toBe("playing");

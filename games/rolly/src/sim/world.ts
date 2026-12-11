@@ -39,7 +39,7 @@ export interface World {
   readonly timeTicks: number;
   readonly falls: number;
   readonly events: EventBus<WorldEvents>;
-  /** One sim tick: apply input, step physics, then apply the rules. */
+  /** One sim tick: apply input, step physics, then apply the rules. Does nothing once the level is won: the game stops. */
   step(tick: number, input: Input): void;
   /** Removes this world's meshes and bodies from the scene, e.g. before a restart. */
   dispose(): void;
@@ -104,6 +104,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { level, co
       return falls;
     },
     step(tick, rawInput) {
+      if (phase.state === "won") return; // the level is over: freeze everything (iss-c3v3dft)
       currentTick = tick;
       const input = clampInput(rawInput);
       if (phase.state === "ready" && !isIdle(input)) phase.send("start");
@@ -117,7 +118,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { level, co
         respawning = false;
       }
       ball.observe();
-      if (phase.state !== "playing") return;
+      if (phase.state === "ready") return;
       if (hasFallen(ball.mesh.position.y)) {
         falls++;
         timeTicks += FALL_PENALTY_TICKS;
