@@ -1,0 +1,35 @@
+# Game: Roll to the Pad (template)
+
+This folder is a complete small game and the starting point for every new one. Read `docs/framework/` for the packages it uses.
+
+## Layout
+
+| Path | What goes there | Rules |
+|---|---|---|
+| `src/sim/` | Game state, rules, physics bodies, win/lose | Headless and deterministic: no rendering, no real time, no `Math.random`, no imports from `src/view` (lint enforces). Babylon nodes, `MeshBuilder` and `PhysicsAggregate` are fine. |
+| `src/sim/rules.ts` | Pure decisions over plain numbers | No Babylon, so they test in isolation |
+| `src/sim/input.ts` | The per-tick `Input` type | The sim only ever sees this, never devices |
+| `src/view/` | Camera, lights, materials, keyboard/touch → `Input`, HUD | Standard Babylon only (`ArcRotateCamera`, `StandardMaterial`…); no game rules |
+| `src/view/main.ts` | Browser wiring only | Excluded from coverage, so keep logic out of it |
+| `test/` | Vitest, headless | Sim tests via `@g/testing`; coverage ≥90% |
+| `game.json` | Slug, title, description for the portal | |
+| `wrangler.toml` | This game's Cloudflare Pages project | |
+| `assets.manifest.json` | Assets in R2 | Empty until the game uses assets |
+
+## How a tick works
+
+`createGameLoop` (`@g/render`) turns real time into fixed ticks. Each tick, `world.step(tick, input)` applies input, calls `physics.step()` once, then applies the rules. Randomness comes only from `createRng(seed)`.
+
+## Testing
+
+- Play the sim with scripted players: see `test/world.test.ts`. Every game needs a test that wins, one that loses, and `assertDeterministic`.
+- Keep scripted players stateful-per-run (a factory), and guard that something moved.
+- `test/view.test.ts` is the smoke test: it dresses the world and runs frames through the real game loop on `NullEngine`.
+
+## Commands
+
+`pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build` (from this folder), or `pnpm check` from the repo root.
+
+## Keep files small
+
+Each file has one job and stays well under 200 lines (pri-9t8ezmh). Split a file before it grows past that.
