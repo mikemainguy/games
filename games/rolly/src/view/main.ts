@@ -8,10 +8,13 @@ import { type World, createWorld } from "../sim/world";
 import { combineInput } from "./controls";
 import { hudText } from "./hud";
 import { createKeyboardInput } from "./keyboard";
+import { isInspectKey } from "./inspect";
 import { levelForKey } from "./levelKeys";
+import { zoomByKey, zoomByWheel } from "./zoom";
 import { createMotionInput, requestMotionPermission } from "./motion";
 import { createProgress } from "./progress";
 import { type Session, canTogglePause, completeSummary, isPauseKey, isRunning, overlayFor } from "./screens";
+import { cornerFromUrl } from "./tuning";
 import { CAMERA_ALPHA, createView } from "./view";
 
 const STEP_MS = 1000 / 60;
@@ -49,7 +52,7 @@ const load = (index: number) => {
   level = index;
   newBest = false;
   session.paused = false;
-  world = createWorld(scene, physics, { level: LEVELS[level]! });
+  world = createWorld(scene, physics, { level: LEVELS[level]!, corner: cornerFromUrl(location.search) });
   world.events.on("won", ({ timeTicks }) => {
     newBest = progress.finish(level, timeTicks);
   });
@@ -71,8 +74,19 @@ const exit = () => location.assign("/");
 
 window.addEventListener("keydown", (event) => {
   if (isPauseKey(event.key)) setPaused(!session.paused);
+  else if (isInspectKey(event.key)) view.inspect(world);
+  else if (zoomByKey(view.camera.radius, event.key) !== undefined) view.zoomTo(zoomByKey(view.camera.radius, event.key)!);
   else choose(event.key);
 });
+// Zoom: the wheel, or a trackpad pinch (which arrives as a wheel event), without scrolling the page.
+canvas.addEventListener(
+  "wheel",
+  (event) => {
+    event.preventDefault();
+    view.zoomTo(zoomByWheel(view.camera.radius, event.deltaY));
+  },
+  { passive: false },
+);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) setPaused(true);
 });

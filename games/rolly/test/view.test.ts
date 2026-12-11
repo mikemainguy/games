@@ -178,8 +178,29 @@ describe("smoke: the whole game renders headless", () => {
     view.dress(world);
     expect(world.ball.material?.name).toBe("ball");
     expect(world.coins[0]!.mesh.material?.name).toBe("coin");
-    expect(new Set(world.blocks.map((b) => b.mesh.material?.name)).size).toBeGreaterThan(2);
+    expect(world.terrain.material?.name).toBe("terrain");
+    expect((world.terrain.material as unknown as { specularColor: { r: number } }).specularColor.r).toBe(0); // matte
+    expect(world.terrain.getVerticesData("color")).toHaveLength((world.terrain.getTotalVertices()) * 4);
     expect(view.camera.lockedTarget).toBe(world.ball);
+    view.zoomTo(6);
+    expect(view.camera.radius).toBe(6);
+
+    // M cycles the developer view of the mesh, and a restart keeps it.
+    const colorsOf = (w: typeof world) => Array.from(w.terrain.getVerticesData("color")!.slice(0, 8));
+    const played = colorsOf(world);
+    expect(view.inspect(world)).toBe("wireframe");
+    expect(world.terrain.material?.wireframe).toBe(true);
+    expect(view.inspect(world)).toBe("normals");
+    expect(world.terrain.material?.name).toBe("terrain-normals");
+    expect(colorsOf(world)).not.toEqual(played);
+    const again = createWorld(scene, physics, { level: LEVELS[0]! });
+    view.dress(again);
+    expect(again.terrain.material?.name).toBe("terrain-normals");
+    again.dispose();
+    expect(view.inspect(world)).toBe("off");
+    expect(world.terrain.material?.name).toBe("terrain");
+    expect(world.terrain.material?.wireframe).toBe(false);
+    expect(colorsOf(world)).toEqual(played);
 
     const startZ = world.ball.position.z;
     const loop = createGameLoop({

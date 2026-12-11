@@ -49,7 +49,7 @@ The clock starts at the player's first input, not when the page loads.
 
 | Entity | Physics body | Behaviour |
 |---|---|---|
-| Block column | static box, 2 × (height + 1) × 2 | One per grid cell. Its top is at y = tier (0–3); a tier is 1 unit, so one jump climbs one tier, not two |
+| Terrain | one static heightfield for the whole level (dec-qna9g6a) | Each grid cell is a 2 × 2 block whose top is at y = tier (0–3); a tier is 1 unit, so one jump climbs one tier, not two. Rounded for looks and physics: seen from above, tier outlines have rounded corners (radius 0.9, 45% of a block; outer corners cut, inner corners filled; try others from 0.3 to 0.95 with `?corner=0.6`); horizontal edges are rounded with radius 0.3 (lips over drops, fillets at wall bases). Holes are pits |
 | Ball | dynamic sphere, diameter 0.8, mass 1 | Pushed by an impulse each tick (less in the air); jumps with an upward impulse when grounded |
 | Coin | none (cylinder mesh) | Placed by the level's layout. Collected when the ball's centre is within 1 unit; checked by rules.ts |
 
@@ -80,14 +80,16 @@ Built, tested headless and play tested in a browser on 2026-12-11.
 
 ### Cut if late
 
+- [x] Rounded terrain: one heightfield for looks and physics (iss-2b919jp; play test pending)
 - [x] Level-complete overlay; pause with Resume, Restart and Exit (iss-c3v3dft)
 - [x] Phone controls: tilt to roll, lift or tap to jump (iss-agpghyn; play test on a phone pending)
-- [ ] Coin spin and pickup effect
+- [x] Coins spin at different speeds, in both directions
+- [ ] Coin pickup effect
 - [ ] Sounds
 
 ### Later (backlog, not this week)
 
-- More levels, a level select screen; an online leaderboard once apps/api exists (dec-fyxzczm)
+- More levels, a level select screen; bridges or overhangs once the physics plugin builds triangle meshes with internal-edge fixing (iss-g0hez5s); an online leaderboard once apps/api exists (dec-fyxzczm)
 
 ## Assets
 

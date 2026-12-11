@@ -1,36 +1,65 @@
-import { type Mesh, MeshBuilder, PhysicsAggregate, PhysicsShapeType, type Scene } from "@babylonjs/core";
-import { CELL, type Cell, type Level, cellCenter } from "./level";
-
-/** How far below tier 0 every column reaches, so the island looks solid. */
-const BASE_Y = -1;
-
-export interface Block {
-  cell: Cell;
-  mesh: Mesh;
-}
+import {
+  Mesh,
+  PhysicsBody,
+  PhysicsMotionType,
+  PhysicsShape,
+  PhysicsShapeType,
+  type Scene,
+  VertexData,
+} from "@babylonjs/core";
+import { terrainGeometry } from "./geometry";
+import { type HeightGrid, babylonHeightFieldData, sampleLevel } from "./heights";
+import type { Level } from "./level";
 
 export interface Terrain {
-  blocks: Block[];
+  /** The whole island as one mesh. The view colours it by tier. */
+  mesh: Mesh;
+  /** The samples the heightfield was built from, and the exact shape behind them. */
+  grid: HeightGrid;
+  /** Per mesh vertex: the tier whose colour it takes. */
+  tiers: number[];
+  /** The mesh vertices that belong to walls. */
+  walls: Set<number>;
   dispose(): void;
 }
 
-/** One static box per solid cell, from BASE_Y up to its tier, created in level order. */
-export function createTerrain(scene: Scene, level: Level): Terrain {
-  const blocks: Block[] = [];
-  const bodies: PhysicsAggregate[] = [];
-  for (const cell of level.cells) {
-    const height = cell.height - BASE_Y;
-    const mesh = MeshBuilder.CreateBox(`block-${cell.col}-${cell.row}`, { width: CELL, height, depth: CELL }, scene);
-    const { x, z } = cellCenter(level, cell);
-    mesh.position.set(x, BASE_Y + height / 2, z);
-    bodies.push(new PhysicsAggregate(mesh, PhysicsShapeType.BOX, { mass: 0, friction: 0.9 }, scene));
-    blocks.push({ cell, mesh });
-  }
+/** One heightfield body and one mesh for the whole level, both from the same exact shape (dec-qna9g6a). `corner`: see outline.ts. */
+export function createTerrain(scene: Scene, level: Level, corner?: number): Terrain {
+  const grid = sampleLevel(level, { corner });
+  const { positions, indices, tiers, normals, walls } = terrainGeometry(grid);
+  const mesh = new Mesh("terrain", scene);
+  const data = new VertexData();
+  data.positions = positions;
+  data.indices = indices;
+  data.normals = normals; // exact, from the shape: not averaged from the triangles
+  data.applyToMesh(mesh);
+
+  const shape = new PhysicsShape(
+    {
+      type: PhysicsShapeType.HEIGHTFIELD,
+      parameters: {
+        heightFieldSizeX: grid.sizeX,
+        heightFieldSizeZ: grid.sizeZ,
+        numHeightFieldSamplesX: grid.numX,
+        numHeightFieldSamplesZ: grid.numZ,
+        heightFieldData: babylonHeightFieldData(grid),
+      },
+    },
+    scene,
+  );
+  shape.material = { friction: 0.9, restitution: 0 };
+  const body = new PhysicsBody(mesh, PhysicsMotionType.STATIC, false, scene);
+  body.shape = shape;
+
   return {
-    blocks,
+    mesh,
+    grid,
+    tiers,
+    walls,
     dispose() {
-      for (const body of bodies) body.dispose();
-      for (const { mesh } of blocks) mesh.dispose();
+      body.dispose();
+      shape.dispose();
+      mesh.dispose();
     },
   };
 }

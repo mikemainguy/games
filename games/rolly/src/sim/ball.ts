@@ -33,7 +33,8 @@ export interface Ball {
 }
 
 /** `stepMs` is the sim tick, for turning tilt (an acceleration) into an impulse per tick. */
-export function createBall(scene: Scene, level: Level, stepMs: number): Ball {
+/** `groundAt` is the terrain's surface height at a point, rounded edges included (dec-qna9g6a). */
+export function createBall(scene: Scene, level: Level, stepMs: number, groundAt: (x: number, z: number) => number): Ball {
   const mesh = MeshBuilder.CreateSphere("ball", { diameter: BALL_RADIUS * 2 }, scene);
   const placeOn = (cell: Cell) => {
     const { x, z } = cellCenter(level, cell);
@@ -81,8 +82,9 @@ export function createBall(scene: Scene, level: Level, stepMs: number): Ball {
       }
     },
     observe() {
-      const cell = cellAt(level, mesh.position.x, mesh.position.z);
-      grounded = isGrounded(mesh.position.y, cell?.height);
+      const { x, y, z } = mesh.position;
+      const cell = cellAt(level, x, z);
+      grounded = cell !== undefined && isGrounded(y, groundAt(x, z));
       if (grounded && cell) lastSafe = cell;
     },
     respawn(cell) {

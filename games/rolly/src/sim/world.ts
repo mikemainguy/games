@@ -5,7 +5,7 @@ import { type Ball, createBall } from "./ball";
 import { type Input, clampInput, isIdle } from "./input";
 import { type Cell, type Level, cellCenter } from "./level";
 import { FALL_PENALTY_TICKS, hasFallen, touchesCoin } from "./rules";
-import { type Block, createTerrain } from "./terrain";
+import { createTerrain } from "./terrain";
 
 /** ready: waiting for the first input, clock stopped. playing: clock running. won: every coin taken. */
 export type Phase = "ready" | "playing" | "won";
@@ -22,6 +22,8 @@ export interface WorldOptions {
   level: Level;
   /** Put coins on these blocks instead of the level's. Tests use it. */
   coinCells?: readonly Cell[];
+  /** Radius of the terrain's vertical edges (corners seen from above); defaults to CORNER. */
+  corner?: number;
 }
 
 export interface Coin {
@@ -31,7 +33,13 @@ export interface Coin {
 
 export interface World {
   readonly ball: Mesh;
-  readonly blocks: readonly Block[];
+  /** The island: one mesh (and one heightfield body) for the whole level. */
+  readonly terrain: Mesh;
+  /** Per terrain vertex: the tier whose colour it takes. */
+  readonly terrainTiers: readonly number[];
+  /** The terrain vertices that belong to walls: the view shades them darker. */
+  readonly terrainWalls: ReadonlySet<number>;
+  readonly level: Level;
   readonly coins: readonly Coin[];
   readonly coinsLeft: number;
   readonly phase: Phase;
@@ -49,9 +57,9 @@ export interface World {
 const COIN_LIFT = 0.6;
 
 /** Builds a level: its blocks, the ball on its start block, and its coins. Nothing is random. */
-export function createWorld(scene: Scene, physics: FixedStepPhysics, { level, coinCells }: WorldOptions): World {
-  const terrain = createTerrain(scene, level);
-  const ball: Ball = createBall(scene, level, physics.stepMs);
+export function createWorld(scene: Scene, physics: FixedStepPhysics, { level, coinCells, corner }: WorldOptions): World {
+  const terrain = createTerrain(scene, level, corner);
+  const ball: Ball = createBall(scene, level, physics.stepMs, (x, z) => terrain.grid.outline.surfaceAt(x, z));
   const cells = coinCells ?? level.coins;
   const coins: Coin[] = cells.map((cell) => {
     const mesh = MeshBuilder.CreateCylinder(`coin-${cell.col}-${cell.row}`, { diameter: 0.7, height: 0.12 }, scene);
@@ -88,7 +96,10 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { level, co
 
   return {
     ball: ball.mesh,
-    blocks: terrain.blocks,
+    terrain: terrain.mesh,
+    terrainTiers: terrain.tiers,
+    terrainWalls: terrain.walls,
+    level,
     coins,
     events,
     get coinsLeft() {
