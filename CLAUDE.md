@@ -1,0 +1,28 @@
+# Games monorepo
+
+One original browser game per week, built with Babylon.js and rapierphysicsplugin, deployed to Cloudflare, on a shared framework.
+
+## Plans and guidance live in Vrek
+
+Vrek is the source of truth for goals, principles, decisions, the plan and the working rules. Repo Markdown is a fallback.
+
+- **With Vrek tools:** start with `vrek_ready`. Read `vrek_render_doc doc-048zs11` (Framework guide) before designing, and `doc-ncy1dg6` (Plan) for status. Record decisions, issues and evidence in Vrek. After changing Vrek, run `pnpm vrek:snapshot` before committing.
+- **Without Vrek tools:** read `docs/vrek/framework-guide.md` and `docs/vrek/plan.md`. These are generated snapshots: never edit them. Write anything you would have recorded in Vrek to `docs/vrek/INBOX.md`.
+
+## Code docs (in the repo, next to the code)
+
+- **Start here:** `docs/framework/README.md`, covering the packages and how to build a game.
+- **Working example:** `templates/game` (its `CLAUDE.md` and `SPEC.md`).
+- **Specs:** `specs/_TEMPLATE.md`; each game has its own `SPEC.md`.
+
+## Layout
+
+`packages/*` (framework, `@g/*`) · `games/<slug>` (`@game/<slug>`) · `templates/game` · `specs/` · `docs/framework/` · `docs/vrek/` (generated) · `tools/` · `apps/` (portal, later)
+
+## Commands
+
+- `pnpm check`: lint, typecheck and test everything, including that the Vrek snapshots match `.vrek/log.ndjson`. Run it before every commit.
+- `pnpm check:affected`: only what a change touches.
+- `pnpm vrek:snapshot`: export the Vrek log and regenerate `docs/vrek/` (needs Vrek running).
+- `pnpm --filter <name> <script>`: one package.
+- Never run the `dev` task.

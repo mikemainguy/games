@@ -1,0 +1,30 @@
+# Framework: start here
+
+Read this first when building or changing a game. Every game is a Babylon.js scene with physics from rapierphysicsplugin, split into a headless **sim** and a **view**. It's tested in Node and deployed to Cloudflare Pages.
+
+## Building a new game
+
+1. `pnpm new-game <slug>` copies `templates/game` to `games/<slug>` and creates `SPEC.md` from `specs/_TEMPLATE.md`.
+2. Fill in the spec (it must fit one week), or build from the spec you were given.
+3. Replace the template's sim and view with the game's, keeping the same shape. `templates/game` is the working example of everything below. Read its `CLAUDE.md`.
+4. Write the tests from the spec's test plan, then `pnpm check`.
+
+## Packages
+
+| Package | Side | What it gives you | Doc |
+|---|---|---|---|
+| `@g/core` | sim | `createRng(seed)`, `createFixedStepper`, `createStateMachine`, `createEventBus` | [core.md](core.md) |
+| `@g/physics` | sim | `initPhysics()`, `enablePhysics(scene, rapier, { stepMs })` → `physics.step()` | [physics.md](physics.md) |
+| `@g/render` | view | `createGameLoop({ scene, stepper, step })`: real time → ticks → render | [render.md](render.md) |
+| `@g/testing` | tests | `createHeadlessScene`, `runTicks`, `scriptInputs`, `poseOf`, `assertDeterministic` | [testing.md](testing.md) |
+| `@g/config` | tooling | Shared tsconfig, ESLint (boundary rules), Vitest (90% coverage), Vite | [README](../../packages/config/README.md) |
+
+Everything else is **standard Babylon** (pri-1frjy3q): `MeshBuilder`, `PhysicsAggregate`, `ArcRotateCamera`, `StandardMaterial` and so on. Babylon's own docs and the plugin's USAGE.md (it's a Havok drop-in) apply unchanged.
+
+## Rules and principles
+
+The working rules, the principles behind them and the decisions in force live in **Vrek**: `vrek_render_doc doc-048zs11` (Framework guide). Without Vrek, read the generated snapshot [docs/vrek/framework-guide.md](../vrek/framework-guide.md). Lint enforces the core ones: `src/sim` doesn't render, is deterministic and never imports `src/view`, and games never import each other.
+
+## Not built yet
+
+Input abstraction, XR, multiplayer (`@g/net`), leaderboards and saves, and assets. Each is added when the first game needs it (dec-fyxzczm). Until then, a game does it locally in its own `src/view`.

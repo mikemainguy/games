@@ -12,6 +12,7 @@ This folder is a complete small game and the starting point for every new one. R
 | `src/view/` | Camera, lights, materials, keyboard/touch → `Input`, HUD | Standard Babylon only (`ArcRotateCamera`, `StandardMaterial`…); no game rules |
 | `src/view/main.ts` | Browser wiring only | Excluded from coverage, so keep logic out of it |
 | `test/` | Vitest, headless | Sim tests via `@g/testing`; coverage ≥90% |
+| `SPEC.md` | What the game is: the spec it was built from | Keep it current; scope cuts go here |
 | `game.json` | Slug, title, description for the portal | |
 | `wrangler.toml` | This game's Cloudflare Pages project | |
 | `assets.manifest.json` | Assets in R2 | Empty until the game uses assets |

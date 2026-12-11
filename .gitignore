@@ -17,4 +17,6 @@ coverage/
 
 # local tool state
 .claude/settings.local.json
-.vrek/
+.vrek/*
+# ...except the exported Vrek log, committed so the record travels with the repo
+!.vrek/log.ndjson
