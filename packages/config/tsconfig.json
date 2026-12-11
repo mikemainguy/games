@@ -1,4 +1,7 @@
 {
   "extends": "./tsconfig.base.json",
-  "include": ["test", "*.d.ts", "vitest.config.ts"]
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["test", "*.d.ts", "rules/*.d.ts", "vitest.config.ts"]
 }

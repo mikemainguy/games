@@ -4,7 +4,7 @@ import { defineVitestConfig } from "./vitest.js";
 export default defineVitestConfig({
   test: {
     coverage: {
-      include: ["eslint.js", "vitest.js", "vite.js"],
+      include: ["eslint.js", "vitest.js", "vite.js", "rules/*.js"],
     },
   },
 });
