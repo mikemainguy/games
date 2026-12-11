@@ -1,0 +1,31 @@
+{
+  "name": "@g/testing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Headless test helpers: NullEngine + RapierPlugin scenes, scripted tick runs, determinism assertions.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@g/physics": "workspace:*"
+  },
+  "devDependencies": {
+    "@babylonjs/core": "^9.39.0",
+    "@g/config": "workspace:*",
+    "@g/core": "workspace:*",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@babylonjs/core": "^9.39.0",
+    "vitest": "^5.1.2"
+  }
+}
