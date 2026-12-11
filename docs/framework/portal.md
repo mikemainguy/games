@@ -1,6 +1,6 @@
 # Portal (apps/portal)
 
-The launcher is a single static page of game cards. Every game is served from it at `/games/<slug>/`, and the whole site is one Cloudflare Pages project (dec-qakw8pj, dec-c5b23ar).
+The launcher is a single static page of game cards. Every game is served from it at `/games/<slug>/`, and the whole site is one assets-only Cloudflare Worker (dec-qakw8pj, dec-c5b23ar, dec in Vrek on Workers). See [deploy.md](deploy.md).
 
 ## How a game gets on it
 

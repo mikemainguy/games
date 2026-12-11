@@ -40,12 +40,13 @@ jobs:
       - name: Lint, typecheck, test and build everything
         run: pnpm turbo run lint typecheck test build
 
-  # Deploys the portal (every live game at /games/<slug>/) to Cloudflare Pages (dec-qakw8pj).
-  # Skipped until the repo variable CLOUDFLARE_PAGES_PROJECT is set; needs the secrets
-  # CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and CLOUDFLARE_ACCOUNT_ID.
+  # Deploys the portal (every live game at /games/<slug>/) as an assets-only Cloudflare Worker
+  # (apps/portal/wrangler.jsonc). Skipped until the repo variable CLOUDFLARE_WORKER_NAME is set;
+  # needs the secrets CLOUDFLARE_API_TOKEN (Account > Workers Scripts > Edit) and CLOUDFLARE_ACCOUNT_ID.
+  # The smoke test uses the workers.dev URL, or the repo variable PORTAL_URL if set.
   deploy:
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_PAGES_PROJECT != ''
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_WORKER_NAME != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
@@ -77,19 +78,20 @@ jobs:
             echo "::error::The production build contains draft games"; exit 1
           fi
 
-      - name: Deploy to Cloudflare Pages
+      - name: Deploy to Cloudflare Workers
         id: deploy
         working-directory: apps/portal
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          WORKER: ${{ vars.CLOUDFLARE_WORKER_NAME }}
+          PORTAL_URL: ${{ vars.PORTAL_URL }}
         run: |
-          pnpm exec wrangler pages deploy dist --project-name "$PROJECT" --branch main \
-            --commit-hash "$GITHUB_SHA" --commit-dirty=false | tee deploy.log
-          url=$(grep -oE 'https://[a-z0-9.-]+\.pages\.dev' deploy.log | tail -1)
-          test -n "$url" || { echo "::error::No deployment URL in wrangler's output"; exit 1; }
-          echo "url=$url" >> "$GITHUB_OUTPUT"
+          set -o pipefail
+          pnpm exec wrangler deploy --name "$WORKER" --message "$GITHUB_SHA" | tee deploy.log
+          url=${PORTAL_URL:-$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | tail -1)}
+          test -n "$url" || { echo "::error::No URL to smoke-test: enable workers.dev or set the PORTAL_URL variable"; exit 1; }
+          echo "url=${url%/}" >> "$GITHUB_OUTPUT"
 
       - name: Smoke-test the deployment
         env:
