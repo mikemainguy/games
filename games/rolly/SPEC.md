@@ -2,7 +2,7 @@
 
 - **Slug:** `rolly`
 - **Spec written:** 2026-12-11
-- **Target ship date:** 2026-12-18
+- **Target ship date:** 2026-12-18 (shipped 2026-12-11)
 - **Platforms:** desktop
 - **Multiplayer:** none
 
@@ -65,12 +65,12 @@ Nothing is random, so best times are comparable. The ball can roll to a block at
 
 ### Must have (ships this week)
 
-Built and tested headless on 2026-12-11; ticked once played in a browser.
+Built, tested headless and play tested in a browser on 2026-12-11.
 
-- [ ] Terraced level, isometric camera following the ball
-- [ ] Roll, jump (one tier), coins, respawn with penalty
-- [ ] Timer, coins left, best time per level and progress in localStorage
-- [ ] Three levels with fixed coins; restart, next level, pick an unlocked level
+- [x] Terraced level, isometric camera following the ball
+- [x] Roll, jump (one tier), coins, respawn with penalty
+- [x] Timer, coins left, best time per level and progress in localStorage
+- [x] Three levels with fixed coins; restart, next level, pick an unlocked level
 
 ### Cut if late
 

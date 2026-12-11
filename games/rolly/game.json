@@ -2,8 +2,8 @@
   "slug": "rolly",
   "title": "Rolly",
   "description": "Roll a ball over floating block terraces, jumping up tiers and over gaps to grab every coin. Three levels, against the clock.",
-  "status": "draft",
-  "released": null,
+  "status": "live",
+  "released": "2026-12-11",
   "platforms": [
     "desktop"
   ],
