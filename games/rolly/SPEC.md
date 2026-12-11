@@ -3,7 +3,7 @@
 - **Slug:** `rolly`
 - **Spec written:** 2026-12-11
 - **Target ship date:** 2026-12-18 (shipped 2026-12-11)
-- **Platforms:** desktop
+- **Platforms:** desktop, mobile (tilt, added 2026-12-11: iss-agpghyn)
 - **Multiplayer:** none
 
 ## Pitch
@@ -21,15 +21,18 @@ Roll a ball around floating islands of stepped block terraces, jumping up tiers 
 
 The camera is a fixed isometric view, so the view turns screen directions into world directions: up pushes away from the camera, right pushes to screen-right.
 
+On a phone (iss-agpghyn), tilting shifts gravity: the ball rolls downhill, up to a 30° tilt. The angle you hold the phone at when you tap to start counts as level, and the Level button resets it. Either way up works; rotating the screen recalibrates. Lifting the phone sharply jumps, and tapping the screen is the backup.
+
 | Action | Keyboard | Touch | XR |
 |---|---|---|---|
-| Roll | Arrows or WASD | – | – |
-| Jump | Space | – | – |
-| Restart the level | R | – | – |
-| Next level (after a win) | Enter | – | – |
+| Roll | Arrows or WASD | Tilt the phone | – |
+| Jump | Space | Lift the phone, or tap | – |
+| Restart the level | R | Retry button | – |
+| Next level (after a win) | Enter | Next button | – |
 | Pick an unlocked level | 1–3 | – | – |
+| Level the tilt | – | Level button | – |
 
-**Input:** `{ x: -1..1, z: -1..1, jump: boolean }`, in world axes.
+**Input:** `{ x: -1..1, z: -1..1, jump: boolean, tilt?: { x, z } }`, in world axes. `tilt` is the sine of the tilt angle (≤ 0.5) and pulls the ball at g × tilt.
 
 ## Win and lose
 
@@ -74,7 +77,7 @@ Built, tested headless and play tested in a browser on 2026-12-11.
 
 ### Cut if late
 
-- [ ] Touch controls
+- [x] Phone controls: tilt to roll, lift or tap to jump (iss-agpghyn; play test on a phone pending)
 - [ ] Coin spin and pickup effect
 - [ ] Sounds
 
@@ -93,6 +96,7 @@ None: primitives and standard materials only.
 - [x] `assertDeterministic` over a full scripted run
 - [x] Pure rules tested on plain numbers: ground height, grounded, coin pickup, timer formatting, screen-to-world input
 - [x] View smoke test: dress the world and run frames through `createGameLoop` on NullEngine
+- [x] Tilt: every level can be won by tilting alone; tilt maths (calibration in any posture, screen rotation, dead zone, cap), lift detection and the permission flow are tested on plain numbers and fake events
 - [x] Game-specific: every coin is reachable on every level; one jump climbs one tier but not two; the clock waits for the first input; best times are only saved when beaten; levels unlock in order
 
 ## Open questions

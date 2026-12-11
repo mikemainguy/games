@@ -5,7 +5,7 @@ import { type Level, cellCenter } from "../src/sim/level";
 import { LEVELS } from "../src/sim/levels";
 import { FALL_PENALTY_TICKS } from "../src/sim/rules";
 import { type Phase, createWorld } from "../src/sim/world";
-import { type Player, collector, idle, rollOff } from "./bots";
+import { type Player, collector, idle, rollOff, tiltCollector } from "./bots";
 
 const [STEPS, , SUMMIT] = LEVELS as [Level, Level, Level];
 
@@ -46,6 +46,19 @@ describe("Rolly", () => {
     expect(result.coinsLeft, JSON.stringify(result.events)).toBe(0);
     expect(result.phase).toBe("won");
     expect(result.events.at(-1)).toBe(`won in ${result.timeTicks}`);
+  });
+
+  it.each(LEVELS.map((level) => [level.name, level] as const))("%s can be won by tilting alone", async (_name, level) => {
+    const result = await play(level, tiltCollector(level));
+    expect(result.coinsLeft, JSON.stringify(result.events)).toBe(0);
+    expect(result.phase).toBe("won");
+  });
+
+  it("rolls the ball downhill when the phone tilts, and starts the clock", async () => {
+    const result = await play(STEPS, () => ({ x: 0, z: 0, jump: false, tilt: { x: 0.5, z: 0 } }), 30);
+    // A rolling ball accelerates at 5/7 of g·sin θ: about 0.44 units in half a second at 30°.
+    expect(result.end[0]!.position[0]! - result.start[0]!.position[0]!).toBeGreaterThan(0.35);
+    expect(result.phase).toBe("playing");
   });
 
   it("respawns a ball that rolls off, with the time penalty, and never ends the run", async () => {

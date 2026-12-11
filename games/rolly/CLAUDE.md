@@ -2,7 +2,7 @@
 
 Built from SPEC.md: roll a ball over block terraces, jump up tiers, collect every coin against the clock. Read `docs/framework/` for the packages it uses.
 
-**Game files:** `src/sim/levels.ts` (the three levels: edit layouts here), `level.ts` (parsing, grid maths, which moves are possible), `terrain.ts` (block bodies), `ball.ts` (rolling, jumping, respawn), `world.ts` (coins, clock, phases). `src/view/controls.ts` turns screen directions into world ones for the fixed isometric camera; `progress.ts` and `levelKeys.ts` handle unlocks, best times and level keys. `test/bots.ts` has the scripted players, including one that plans a path over the grid.
+**Game files:** `src/sim/levels.ts` (the three levels: edit layouts here), `level.ts` (parsing, grid maths, which moves are possible), `terrain.ts` (block bodies), `ball.ts` (rolling, jumping, respawn), `world.ts` (coins, clock, phases). `src/view/controls.ts` turns screen directions into world ones for the fixed isometric camera; `progress.ts` and `levelKeys.ts` handle unlocks, best times and level keys. Phones: `tilt.ts` (sensor maths), `lift.ts` (lift-to-jump), `motion.ts` (sensor events → tilt and jump); `controls.ts` `combineInput` merges keys and tilt. `test/bots.ts` has the scripted players, including one that plans a path over the grid.
 
 ## Layout
 

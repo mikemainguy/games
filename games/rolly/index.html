@@ -11,12 +11,33 @@
         font: 600 18px system-ui, sans-serif; color: #e8ecf4; pointer-events: none; }
       #status { top: 12px; }
       #stats { bottom: 14px; font-weight: 500; font-variant-numeric: tabular-nums; color: #b8c0d0; }
+      @media (max-width: 600px) { #status, #stats { font-size: 14px; padding: 0 8px; } }
+      /* Phones only (iss-agpghyn): the tap-to-start overlay and the touch buttons. */
+      #start { position: fixed; inset: 0; display: none; place-items: center; text-align: center; padding: 24px;
+        background: rgba(15, 18, 25, 0.88); color: #e8ecf4; font: 600 20px system-ui, sans-serif; }
+      #start p { font-weight: 400; font-size: 16px; color: #b8c0d0; max-width: 22em; }
+      #buttons { position: fixed; top: 44px; right: 10px; display: none; flex-direction: column; gap: 8px; }
+      #buttons button { font: 600 15px system-ui, sans-serif; color: #e8ecf4; background: rgba(60, 70, 90, 0.8);
+        border: 1px solid #6a7590; border-radius: 8px; padding: 8px 12px; }
+      .phone #start, .phone #buttons { display: flex; }
+      .phone #start.hidden { display: none; }
     </style>
   </head>
   <body>
     <canvas id="game"></canvas>
     <div id="status"></div>
     <div id="stats"></div>
+    <div id="buttons">
+      <button id="calibrate" type="button">Level</button>
+      <button id="retry" type="button">Retry</button>
+      <button id="next" type="button" hidden>Next</button>
+    </div>
+    <div id="start">
+      <div>
+        Tap to start
+        <p>Hold the phone the way you like: that angle counts as level. Tilt to roll. Lift the phone, or tap, to jump. "Level" resets the angle.</p>
+      </div>
+    </div>
     <script type="module" src="/src/view/main.ts"></script>
   </body>
 </html>

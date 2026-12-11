@@ -51,7 +51,7 @@ const COIN_LIFT = 0.6;
 /** Builds a level: its blocks, the ball on its start block, and its coins. Nothing is random. */
 export function createWorld(scene: Scene, physics: FixedStepPhysics, { level, coinCells }: WorldOptions): World {
   const terrain = createTerrain(scene, level);
-  const ball: Ball = createBall(scene, level);
+  const ball: Ball = createBall(scene, level, physics.stepMs);
   const cells = coinCells ?? level.coins;
   const coins: Coin[] = cells.map((cell) => {
     const mesh = MeshBuilder.CreateCylinder(`coin-${cell.col}-${cell.row}`, { diameter: 0.7, height: 0.12 }, scene);

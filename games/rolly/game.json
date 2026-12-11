@@ -5,9 +5,10 @@
   "status": "live",
   "released": "2026-12-11",
   "platforms": [
-    "desktop"
+    "desktop",
+    "mobile"
   ],
-  "controls": "Arrows or WASD to roll, Space to jump, R to restart, Enter for the next level",
+  "controls": "Arrows or WASD to roll, Space to jump, R to restart, Enter for the next level. On a phone: tilt to roll, lift or tap to jump",
   "color": "#e6aa68",
   "vrekIssue": "iss-xm5qcny"
 }

@@ -1,4 +1,4 @@
-import { ArcRotateCamera, Color3, DirectionalLight, HemisphericLight, type Scene, StandardMaterial, Vector3 } from "@babylonjs/core";
+import { ArcRotateCamera, Camera, Color3, DirectionalLight, HemisphericLight, type Scene, StandardMaterial, Vector3 } from "@babylonjs/core";
 import type { World } from "../sim/world";
 
 /** The fixed isometric angle: the camera looks north-east from the south-west. */
@@ -13,6 +13,8 @@ export interface View {
   camera: ArcRotateCamera;
   /** Gives a freshly created world its looks. Call it after every restart. */
   dress(world: World): void;
+  /** Fits the island to the screen: by width when the screen is taller than wide (a phone held upright). */
+  fit(aspect: number): void;
   /** Per frame: spin the coins by `ms` of game time. Looks only; the sim never reads it. */
   animate(world: World, ms: number): void;
 }
@@ -43,6 +45,9 @@ export function createView(scene: Scene): View {
       world.ball.material = ball;
       for (const { mesh } of world.coins) mesh.material = coin;
       camera.lockedTarget = world.ball;
+    },
+    fit(aspect) {
+      camera.fovMode = aspect < 1 ? Camera.FOVMODE_HORIZONTAL_FIXED : Camera.FOVMODE_VERTICAL_FIXED;
     },
     animate(world, ms) {
       for (const { mesh } of world.coins) mesh.rotation.y += ms * 0.003;

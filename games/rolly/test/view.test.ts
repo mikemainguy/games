@@ -6,7 +6,7 @@ import { LEVELS } from "../src/sim/levels";
 import { createWorld } from "../src/sim/world";
 import { levelForKey } from "../src/view/levelKeys";
 import { type ProgressStore, createProgress } from "../src/view/progress";
-import { screenToWorld } from "../src/view/controls";
+import { combineInput, screenToWorld } from "../src/view/controls";
 import { formatTime, hudText } from "../src/view/hud";
 import { createKeyboardInput } from "../src/view/keyboard";
 import { CAMERA_ALPHA, createView } from "../src/view/view";
@@ -62,6 +62,19 @@ describe("screenToWorld", () => {
   });
 });
 
+describe("combineInput", () => {
+  const keys = { x: 0, z: 0, jump: false };
+  it("is the keyboard alone on a desktop", () => {
+    expect(combineInput({ x: 0, z: 1, jump: true }, undefined, -Math.PI / 2)).toEqual({ x: 0, z: 1, jump: true });
+  });
+
+  it("adds tilt in world axes and the lift/tap jump on a phone", () => {
+    const input = combineInput(keys, { tilt: { x: 0, y: 0.3 }, jump: true }, -Math.PI / 2);
+    expect(input).toEqual({ x: 0, z: 0, jump: true, tilt: { x: 0, z: 0.3 } });
+    expect(combineInput(keys, { tilt: { x: 0, y: 0 }, jump: false }, -Math.PI / 2)).toEqual(keys);
+  });
+});
+
 describe("hud", () => {
   it("formats times", () => {
     expect(formatTime(0)).toBe("0.00");
@@ -70,7 +83,7 @@ describe("hud", () => {
   });
 
   it("shows the level, coins, time and best, and a message for each phase", () => {
-    const base = { level: 0, levelName: "Steps", levelCount: 3, coinsLeft: 4, coinCount: 12, timeTicks: 600, best: undefined, newBest: false };
+    const base = { level: 0, levelName: "Steps", levelCount: 3, coinsLeft: 4, coinCount: 12, timeTicks: 600, best: undefined, newBest: false, controls: "keys" as const };
     expect(hudText({ ...base, phase: "ready" })).toEqual([
       expect.stringMatching(/^Level 1: Steps\..*Space to jump/),
       "Level 1/3 Steps · coins 8/12 · 10.00 · best –",
@@ -78,6 +91,13 @@ describe("hud", () => {
     expect(hudText({ ...base, phase: "playing", best: 1200 })).toEqual(["", "Level 1/3 Steps · coins 8/12 · 10.00 · best 20.00"]);
     expect(hudText({ ...base, phase: "won", newBest: true })[0]).toBe("New best! All coins in 10.00. Enter for the next level, R to retry");
     expect(hudText({ ...base, phase: "won", level: 2 })[0]).toBe("All coins in 10.00. That's every level! R to retry, 1–3 to pick a level");
+  });
+
+  it("describes tilt controls on a phone", () => {
+    const base = { level: 0, levelName: "Steps", levelCount: 3, coinsLeft: 4, coinCount: 12, timeTicks: 600, best: undefined, newBest: false, controls: "tilt" as const };
+    expect(hudText({ ...base, phase: "ready" })[0]).toMatch(/Tilt to roll, lift the phone or tap to jump$/);
+    expect(hudText({ ...base, phase: "won" })[0]).toMatch(/Next for the next level$/);
+    expect(hudText({ ...base, phase: "won", level: 2 })[0]).toMatch(/Retry to go again$/);
   });
 });
 
@@ -180,6 +200,10 @@ describe("smoke: the whole game renders headless", () => {
     expect(world.ball.position.z).toBeGreaterThan(startZ);
     expect(world.coins[0]!.mesh.rotation.y).toBeGreaterThan(spin);
     expect(scene.activeCamera).toBe(view.camera);
+    view.fit(0.5);
+    expect(view.camera.fovMode).toBe(1); // horizontal fixed: the island's width fits a tall phone screen
+    view.fit(1.6);
+    expect(view.camera.fovMode).toBe(0);
     world.dispose();
     dispose();
   });

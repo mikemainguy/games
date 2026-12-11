@@ -8,6 +8,8 @@ export const PUSH = 0.1;
 export const AIR_CONTROL = 0.35;
 /** Above this horizontal speed, input can't push the ball any faster in that direction. */
 export const MAX_SPEED = 6;
+/** Gravity's pull, for tilt. Vertical gravity stays the physics engine's own. */
+export const GRAVITY = 9.81;
 /** Upward impulse of a jump: rises about 1.4 units, enough for one tier (1 unit) but not two. */
 export const JUMP = 5.2;
 /** A press this many ticks before landing still jumps on landing. */
@@ -30,7 +32,8 @@ export interface Ball {
   dispose(): void;
 }
 
-export function createBall(scene: Scene, level: Level): Ball {
+/** `stepMs` is the sim tick, for turning tilt (an acceleration) into an impulse per tick. */
+export function createBall(scene: Scene, level: Level, stepMs: number): Ball {
   const mesh = MeshBuilder.CreateSphere("ball", { diameter: BALL_RADIUS * 2 }, scene);
   const placeOn = (cell: Cell) => {
     const { x, z } = cellCenter(level, cell);
@@ -47,12 +50,14 @@ export function createBall(scene: Scene, level: Level): Ball {
   let jumpBuffer = 0;
   let cooldown = 0;
 
+  const tiltScale = (GRAVITY * stepMs) / 1000;
+  /** Push from keys plus the pull of a tilted phone. Neither speeds the ball past MAX_SPEED in its direction. */
   const push = (input: Input) => {
     const scale = PUSH * (grounded ? 1 : AIR_CONTROL);
     const velocity = body.getLinearVelocity();
-    const axis = (want: number, speed: number) => (want === 0 || want * speed >= MAX_SPEED ? 0 : want * scale);
-    const ix = axis(input.x, velocity.x);
-    const iz = axis(input.z, velocity.z);
+    const limit = (impulse: number, speed: number) => (impulse === 0 || Math.sign(impulse) * speed >= MAX_SPEED ? 0 : impulse);
+    const ix = limit(input.x * scale + (input.tilt?.x ?? 0) * tiltScale, velocity.x);
+    const iz = limit(input.z * scale + (input.tilt?.z ?? 0) * tiltScale, velocity.z);
     if (ix !== 0 || iz !== 0) body.applyImpulse(new Vector3(ix, 0, iz), mesh.position);
   };
 

@@ -65,6 +65,15 @@ export function collector(level: Level): Player {
   };
 }
 
+/** The same player, but steering by tilting the phone instead of pushing: as on a phone with no keys. */
+export function tiltCollector(level: Level): Player {
+  const player = collector(level);
+  return (tick, world) => {
+    const { x, z, jump } = player(tick, world);
+    return { x: 0, z: 0, jump, tilt: { x: x * 0.5, z: z * 0.5 } };
+  };
+}
+
 /** Rolls straight south off the near edge. */
 export const rollOff = (): Player => () => ({ x: 0, z: -1, jump: false });
 export const idle = (): Player => () => IDLE;

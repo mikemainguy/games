@@ -78,7 +78,17 @@ describe("input", () => {
     expect(clampInput({ x: 0.5, z: Number.NaN, jump: 1 as unknown as boolean })).toEqual({ x: 0.5, z: 0, jump: false });
   });
 
-  it("is idle only with no push and no jump", () => {
+  it("caps the tilt at 30° in any direction and drops junk or zero tilt", () => {
+    const steep = clampInput({ x: 0, z: 0, jump: false, tilt: { x: 3, z: 4 } }).tilt!;
+    expect(Math.hypot(steep.x, steep.z)).toBeCloseTo(0.5);
+    expect(steep.x / steep.z).toBeCloseTo(0.75);
+    expect(clampInput({ x: 0, z: 0, jump: false, tilt: { x: 0.1, z: Number.NaN } }).tilt).toEqual({ x: 0.1, z: 0 });
+    expect(clampInput({ x: 0, z: 0, jump: false, tilt: { x: 0, z: 0 } }).tilt).toBeUndefined();
+  });
+
+  it("is idle only with no push, no jump and no tilt", () => {
+    expect(isIdle({ x: 0, z: 0, jump: false, tilt: { x: 0, z: 0 } })).toBe(true);
+    expect(isIdle({ x: 0, z: 0, jump: false, tilt: { x: 0, z: 0.1 } })).toBe(false);
     expect(isIdle({ x: 0, z: 0, jump: false })).toBe(true);
     expect(isIdle({ x: 0, z: 0, jump: true })).toBe(false);
     expect(isIdle({ x: 0.1, z: 0, jump: false })).toBe(false);
