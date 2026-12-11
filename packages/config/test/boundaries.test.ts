@@ -119,6 +119,23 @@ describe("sim code may use headless Babylon but not rendering (dec-92zry1n)", ()
   });
 });
 
+describe("sim code may not import from the view (pri-w7jevfq)", () => {
+  it.each(["../view/hud", "../view", "./view/input", "../../src/view/main", "../ui/view/panel"])(
+    "rejects src/sim importing %s",
+    async (source) => {
+      expect(await lint(game, sim, uses("x", source))).toEqual(["no-restricted-imports"]);
+    },
+  );
+
+  it.each(["./rules", "../sim/world", "./preview", "./viewport", "@g/render"])("allows src/sim importing %s", async (source) => {
+    expect(await lint(game, sim, uses("x", source))).toEqual([]);
+  });
+
+  it("allows src/view importing the sim", async () => {
+    expect(await lint(game, view, uses("createWorld", "../sim/world"))).toEqual([]);
+  });
+});
+
 describe("sim code must be deterministic (pri-t6n2ecr)", () => {
   it.each([
     ["Math.random()", "no-restricted-properties"],

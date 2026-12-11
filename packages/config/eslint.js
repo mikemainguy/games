@@ -69,6 +69,12 @@ const renderingNames = {
   message: noRendering,
 };
 
+/** Relative imports into a view folder: the sim must never depend on the view (pri-w7jevfq). */
+const viewImports = {
+  regex: "^\\.{1,2}/(?:.*/)?view(?:/|$)",
+  message: "Sim code must not import from src/view: the view depends on the sim, never the reverse (pri-w7jevfq).",
+};
+
 const nondeterministic = "Sim code must be deterministic (pri-t6n2ecr):";
 
 /**
@@ -86,7 +92,7 @@ export function simBoundary(files) {
       // Repeats the game-package group: a later no-restricted-imports entry replaces earlier options.
       "no-restricted-imports": [
         "error",
-        { patterns: [gamePackages, renderingPackages, renderingDeepImports, renderingNames] },
+        { patterns: [gamePackages, renderingPackages, renderingDeepImports, renderingNames, viewImports] },
       ],
       "no-restricted-properties": [
         "error",
