@@ -1,7 +1,7 @@
 # For Punch
 
 - **Slug:** `punch`
-- **Spec written:** 2026-12-12
+- **Spec written:** 2026-12-12 · **Reworked:** 2026-12-12 into a guided journey (dec-2wc4h9x, dec-w4t8p29; iss-r72fcnm)
 - **Target ship date:** 2026-12-18
 - **Platforms:** desktop
 - **Multiplayer:** none
@@ -10,38 +10,37 @@
 
 A memorial. Punch was a Japanese macaque at Ichikawa City Zoo in Japan, born in 2025. His mother turned him away, and he carried a plush orangutan everywhere he went. In 2026 the world watched him slowly find his place in the troop. He died on December 11, 2026.
 
-The game tells that story gently. There's no violence and no harsh failure: the worst that happens is that the sun sets and you try again tomorrow. The plush is described, never branded, and Punch is drawn as an original, procedural character (pri-dyp04t4).
+It's a **reflection on resilience, not a casual game** (dec-w4t8p29): the player relives his day, from alone to belonging, and the story is about holding on and reaching out. There's no timer, no score and nothing to lose (dec-2wc4h9x). The plush is described, never branded, and Punch is drawn as an original, procedural character (pri-dyp04t4). Narration retells his story gently; it adds no new facts about him.
 
 ## Pitch
 
-You are Punch, a baby macaque who never lets go of his orange plush. Before sunset, earn the trust of the six monkeys in the enclosure by tiptoeing up to them and grooming them. Every friend you make follows you, and when the whole troop is with you, the evening sky fills with lanterns.
+One continuous day as Punch, a baby macaque who never lets go of his orange plush. A gentle third-person voice tells his story as you go: you walk up to each of the six monkeys and groom them, and each one stays. Quiet places in the enclosure hold small memories. As friends join, the light warms toward evening; when the whole troop sits with him, you let a lantern go, and the sky fills with more.
 
-## Core loop
+## The journey
 
-1. Spot a monkey on a rock or on top of the mountain.
-2. Walk over and jump up to it, then slow down as you get close: rushing in startles it.
-3. Hold Groom next to it until its trust fills.
-4. It becomes a friend and follows you. Go to the next one before the sun sets.
+1. **Morning.** Punch alone with his plush; the others busy with their own day.
+2. **Reaching out.** Coming near a monkey for the first time is noticed ("Sometimes slow is brave").
+3. **Grooming.** Hold E beside a monkey. It warms to him (it turns to look at him, a small heart) and then stays, following him.
+4. **Belonging.** Each friend warms the light. Memory spots (the summit, a quiet corner by the fence, the foot of the mountain, the edge where the troop gathers, open ground) each hold one line.
+5. **Evening.** The whole troop gathers around him at dusk. "Let a lantern go." Space releases his lantern, and dozens follow. A memorial card: thanks, then the dedication.
 
 ## Controls
 
 | Action | Keyboard | Touch | XR |
 |---|---|---|---|
 | Walk (camera-relative) | ←↑↓→ or WASD | – | – |
-| Tiptoe (slow, never startles) | hold Shift | – | – |
-| Jump | Space | – | – |
+| Jump; at the end, let the lantern go | Space | – | – |
 | Groom | hold E | – | – |
 | Turn the camera | drag with the mouse | – | – |
 | Pause | Esc or P | – | – |
-| New day (new layout) | R | – | – |
 
-**Input:** `{ x: -1..1, z: -1..1, jump: boolean, groom: boolean }`, in world axes. The view maps screen directions with `screenToWorld` and scales the axes for tiptoe.
+**Input:** `{ x: -1..1, z: -1..1, jump: boolean, groom: boolean }`, in world axes. The view maps screen directions with `screenToWorld`.
 
-## Win and lose
+## How it ends
 
-- **Win:** all six monkeys are friends. Punch stops, the troop gathers around him, the sky turns to dusk and lanterns rise. A memorial card follows.
-- **Lose:** the day runs out (4 minutes from the first move): "The sun has set". It shows how many friends Punch made.
-- **Restart:** R, or the card's button, starts a new day with the next seed.
+- **The end:** all six monkeys are friends. Punch rests, the troop gathers and the sky turns to dusk. After 2 s the player can press Space (a fresh press) to let his lantern go; the others rise from all around, and the memorial card follows.
+- **No losing:** wandering forever changes nothing; trust never falls.
+- **Again:** the memorial card, or the pause card, starts the day again with the next seed.
 
 ## Entities
 
@@ -52,58 +51,60 @@ You are Punch, a baby macaque who never lets go of his orange plush. Before suns
 | Mountain | 3 static cylinders, tops at 1, 2 and 3 | Climbed one jump at a time; one monkey sits on top |
 | Rocks | 5 static cylinders, tops 0.6–1.1 | One monkey sits on each |
 | Punch | dynamic sphere, radius 0.3 | Walks toward a target velocity; jumps; grooms; doesn't collide with other monkeys |
-| Troop monkeys (6) | dynamic spheres, radius 0.4 | Shy: stay home, hop away when startled, walk back. Friend: follow Punch to a place in a ring around him, jumping up ledges |
+| Troop monkeys (6) | dynamic spheres, radius 0.4 | Shy: stay home, glance sideways at Punch, turning to face him as trust grows. Friend: follow Punch to a place in a ring around him |
+| Memory spots (5) | none (points in the layout) | Found within 1.2 m on their level; each once |
 
 Monkeys only collide with the terrain (collision groups), so friends never shove Punch off a ledge.
 
 ## Rules
 
-- **Startle:** Punch moving faster than 2.2 m/s within 1.6 m of a shy monkey startles it: it loses a third of its trust and hops away. A monkey can be startled again only after 1.5 s.
-- **Groom:** hold Groom while standing within 1.2 m of a shy monkey on the same level. Trust fills in 2.5 s. Letting go keeps the trust earned so far.
-- **Friend:** at full trust. Friends no longer startle.
+- **Approach:** the first time Punch comes within 3 m of a shy monkey, the story notices.
+- **Groom:** hold Groom while sitting still within 1.2 m of a shy monkey on the same level. Trust fills in 2.5 s. Letting go keeps the trust earned so far; nothing takes it away.
+- **Friend:** at full trust.
+- **Light:** the sun follows the story's progress (friends / troop), not a clock.
 
-## Scoring
+## Story and media
 
-The fastest day (time to befriend the whole troop) is saved on the device as the best.
+`src/view/story.ts` holds the narration as data: each moment has an id, its text, and an optional `media` slot (an image or short video from R2 via the asset pipeline, iss-aqq2ez1). Media of the real Punch must be licensed, with source and credit recorded (dec-w4t8p29). Ambient sound and music are iss-yq3c09y.
 
 ## Levels and randomness
 
-The seed places the five rocks: their angles, distances, sizes and heights, and Punch's start between two of them. The mountain is always in the middle.
+The seed places the five rocks: their angles, distances, sizes and heights, Punch's start between two of them, and the ground memory spots relative to them. The mountain is always in the middle; the lookout memory is its summit.
 
 ## Scope
 
 ### Must have (ships this week)
 
-- [x] Walk, tiptoe, jump, groom, startle, befriend, follow
-- [x] Day timer, win and lose, restart with a new seed
+- [x] Walk, jump, groom, befriend, follow
+- [x] Narration, memory spots, body language instead of bars, light from progress
+- [x] The lantern the player lets go, and the memorial card
 - [x] Procedural macaques, Punch's plush, rocks and enclosure
-- [x] Trust bars, a day clock and sunset light
-- [x] Title card with the dedication, pause, ending card
-- [x] The lantern ending
+- [x] Title card with the dedication, pause
 
-### Cut if late
+### Next (iss-r72fcnm and after)
 
-- [ ] Touch controls (joystick + buttons)
-- [ ] Sounds
+- [ ] Media at story moments (needs the R2 pipeline and licensed sources)
+- [ ] Ambient sound and music (iss-yq3c09y)
+- [ ] Touch controls
 
-### Later (backlog, not this week)
+### Later
 
 - Friends grooming each other while they wait
-- A photo mode for the ending
 
 ## Assets
 
-None: primitives, `@g/materials` presets and a generated sky.
+None yet: primitives, `@g/materials` presets and a generated sky.
 
 ## Test plan
 
-- [x] A scripted player that **wins** (several seeds)
-- [x] A scripted player that **loses** (runs about and never grooms)
-- [x] `assertDeterministic` over a full scripted run
-- [x] Pure rules tested on plain numbers
-- [x] View smoke test: dress the world and run frames through `createGameLoop` on NullEngine
-- [x] Game-specific: idle does nothing and doesn't start the day; running in startles; tiptoeing in doesn't; friends follow Punch; the seed changes the layout
+- [x] A scripted player walks the whole journey to the released lantern (several seeds)
+- [x] No failure: running laps for a long time ends nothing and takes nothing away
+- [x] Every memory spot found once
+- [x] `assertDeterministic` over a scripted run
+- [x] Pure rules and layout tested on plain numbers
+- [x] The story tells every moment in order, each once (except "another friend")
+- [x] View smoke test through `createGameLoop` on NullEngine, to the lanterns
 
 ## Open questions
 
-None.
+- The dedication's facts (dates) are waiting on the user's confirmation (ver-d7fzzre).

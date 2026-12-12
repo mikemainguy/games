@@ -10,7 +10,7 @@ export interface MonkeyModel {
   /** Shoulders: rotate them to move the arms. */
   armL: TransformNode;
   armR: TransformNode;
-  /** The pose the arms rest in: grooming and startles move them from here. */
+  /** The pose the arms rest in: grooming and jumping move them from here. */
   rest: { armL: [number, number, number]; armR: [number, number, number] };
   /** Punch: his arms hold the plush. */
   baby: boolean;

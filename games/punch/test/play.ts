@@ -7,7 +7,6 @@ export interface PlayResult {
   phase: Phase;
   events: string[];
   friends: number;
-  played: number;
   trust: number[];
   start: ReturnType<typeof poseOf>;
   end: ReturnType<typeof poseOf>;
@@ -17,16 +16,17 @@ export interface PlayResult {
 export async function play(
   seed: number,
   player: Player,
-  { ticks = 6000, dayTicks, until }: { ticks?: number; dayTicks?: number; until?: (world: World) => boolean } = {},
+  { ticks = 6000, until }: { ticks?: number; until?: (world: World) => boolean } = {},
 ): Promise<PlayResult> {
   const { scene, physics, dispose } = await createHeadlessScene();
-  const world = createWorld(scene, physics, { seed, dayTicks });
+  const world = createWorld(scene, physics, { seed });
   const events: string[] = [];
   world.events.on("started", ({ tick }) => events.push(`started@${tick}`));
-  world.events.on("startled", ({ monkey }) => events.push(`startled:${monkey}`));
+  world.events.on("approached", ({ monkey, first }) => events.push(`approached:${monkey}${first ? ":first" : ""}`));
   world.events.on("befriended", ({ monkey }) => events.push(`befriended:${monkey}`));
-  world.events.on("won", ({ played }) => events.push(`won:${played}`));
-  world.events.on("lost", ({ friends }) => events.push(`lost:${friends}`));
+  world.events.on("remembered", ({ memory }) => events.push(`remembered:${memory}`));
+  world.events.on("won", () => events.push("won"));
+  world.events.on("released", () => events.push("released"));
   const bodies = () => [world.punch.mesh, ...world.troop.map((m) => m.mesh)];
   const start = poseOf(bodies());
   let tick = 0;
@@ -35,7 +35,6 @@ export async function play(
     phase: world.phase,
     events,
     friends: world.friends,
-    played: world.played,
     trust: world.troop.map((m) => m.trust),
     start,
     end: poseOf(bodies()),

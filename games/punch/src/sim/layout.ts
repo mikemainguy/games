@@ -9,6 +9,14 @@ export interface Rock {
   top: number;
 }
 
+/** The quiet places Punch can find, each with a line of his story (the view's story.ts holds the words). */
+export const MEMORY_IDS = ["lookout", "rest", "climb", "edge", "watched"] as const;
+export type MemoryId = (typeof MEMORY_IDS)[number];
+
+export interface Memory extends Vec3 {
+  id: MemoryId;
+}
+
 /** Where everything goes, as plain numbers: the terrain builds bodies from it, and rules read heights from it. */
 export interface Layout {
   /** The mountain's tiers, widest and lowest first. */
@@ -19,6 +27,8 @@ export interface Layout {
   homes: readonly Vec3[];
   /** Punch starts here on the ground, between two perches near the wall. */
   start: Vec2;
+  /** The memory spots, in MEMORY_IDS order (feet height in y). */
+  memories: readonly Memory[];
 }
 
 /** The enclosure floor's radius; the wall stands just outside it. */
@@ -51,9 +61,21 @@ export function createLayout(seed: number): Layout {
   }
   const summit = MOUNTAIN[MOUNTAIN.length - 1]!;
   const homes = [summit, ...perches].map(({ x, z, top }) => ({ x, y: top, z }));
-  const between = (angles[0]! + angles[1]!) / 2;
-  const start = { x: Math.cos(between) * 11.2, z: Math.sin(between) * 11.2 };
-  return { mountain: MOUNTAIN, perches, homes, start };
+  /** Halfway between perch i and the next, which is clear ground. */
+  const between = (i: number) => (angles[i]! + angles[i + 1]!) / 2;
+  const at = (angle: number, distance: number) => ({ x: Math.cos(angle) * distance, z: Math.sin(angle) * distance });
+  const start = at(between(0), 11.2);
+  const gather = perches[2]!;
+  const inward = Math.hypot(gather.x, gather.z);
+  const ground = (id: MemoryId, p: Vec2): Memory => ({ id, ...p, y: 0 });
+  const memories: Memory[] = [
+    { id: "lookout", x: summit.x, y: summit.top, z: summit.z }, // the top of the mountain
+    ground("rest", at(between(2), 11.4)), // a quiet corner by the fence
+    ground("climb", at(between(1), MOUNTAIN[0]!.radius + 1)), // the foot of the mountain
+    ground("edge", at(Math.atan2(gather.z, gather.x), inward - gather.radius - 1)), // the edge of where the troop gathers
+    ground("watched", at(between(3), 6)), // open ground
+  ];
+  return { mountain: MOUNTAIN, perches, homes, start, memories };
 }
 
 /** Every rock, mountain tiers included. */

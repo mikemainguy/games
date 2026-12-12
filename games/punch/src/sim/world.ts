@@ -2,28 +2,31 @@ import type { Mesh, Scene } from "@babylonjs/core";
 import { type EventBus, createEventBus, createStateMachine } from "@g/core";
 import type { FixedStepPhysics } from "@g/physics";
 import { type Input, clampInput, isIdle } from "./input";
-import { type Layout, createLayout, groundAt } from "./layout";
+import { type Layout, type MemoryId, createLayout, groundAt } from "./layout";
 import { type Punch, createPunch } from "./punch";
-import { DAY_TICKS, type Vec3, ringSlot } from "./rules";
+import { GATHER_TICKS, MEMORY_HEIGHT, MEMORY_RADIUS, type Vec3, horizontalDistance, ringSlot, storyProgress } from "./rules";
 import { type Terrain, createTerrain } from "./terrain";
 import { type TroopMonkey, createTroop, isFriend, speedFor } from "./troop";
 import { applySocialRules } from "./social";
 
-/** ready: waiting for the first move, the day hasn't begun. playing: the sun is moving. won: the whole troop are friends. lost: the sun set. */
-export type Phase = "ready" | "playing" | "won" | "lost";
+/**
+ * ready: waiting for the first move. playing: the journey through the day. won: the whole troop is with
+ * Punch, gathering round him. released: he has let his lantern go. There's no losing (dec-2wc4h9x).
+ */
+export type Phase = "ready" | "playing" | "won" | "released";
 
 export interface WorldEvents {
   started: { tick: number };
-  startled: { tick: number; monkey: number };
+  /** Punch came near this shy monkey for the first time. */
+  approached: { tick: number; monkey: number; first: boolean };
   befriended: { tick: number; monkey: number; friends: number };
-  won: { tick: number; played: number };
-  lost: { tick: number; friends: number };
+  remembered: { tick: number; memory: MemoryId };
+  won: { tick: number };
+  released: { tick: number };
 }
 
 export interface WorldOptions {
   seed: number;
-  /** How long the day lasts; defaults to DAY_TICKS. Tests pass shorter days. */
-  dayTicks?: number;
 }
 
 /** What the view may read about a monkey. */
@@ -47,13 +50,16 @@ export interface World {
   readonly layout: Layout;
   readonly phase: Phase;
   readonly friends: number;
-  /** Ticks of daylight used so far. */
-  readonly played: number;
-  readonly dayTicks: number;
+  /** 0 (alone, morning) to 1 (the whole troop, dusk). */
+  readonly progress: number;
+  /** The memory spots Punch has found. */
+  readonly remembered: ReadonlySet<MemoryId>;
+  /** True once the troop has gathered after the win: a jump press lets the lantern go. */
+  readonly canRelease: boolean;
   /** The monkey Punch groomed this tick, if any. */
   readonly grooming: number | undefined;
   readonly events: EventBus<WorldEvents>;
-  /** One sim tick: apply input, step physics, then apply the rules. After the day ends the troop still moves, but Punch rests. */
+  /** One sim tick: apply input, step physics, then apply the rules. After the win the troop still moves, but Punch rests. */
   step(tick: number, input: Input): void;
   /** Removes this world's meshes and bodies from the scene, e.g. before a restart. */
   dispose(): void;
@@ -83,7 +89,7 @@ const troopStateOf = (m: TroopMonkey): TroopState => ({
 });
 
 /** Builds the enclosure from the seed, with Punch at his start and each troop monkey at home. */
-export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, dayTicks = DAY_TICKS }: WorldOptions): World {
+export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: WorldOptions): World {
   const layout = createLayout(seed);
   const terrain = createTerrain(scene, layout);
   const punch = createPunch(scene, layout.start);
@@ -92,16 +98,19 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, day
 
   const events = createEventBus<WorldEvents>();
   let currentTick = 0;
-  let played = 0;
   let friends = 0;
+  let approaches = 0;
   let grooming: number | undefined;
-  const phase = createStateMachine<Phase, "start" | "win" | "sunset">({
+  let gathered = 0;
+  let wasJumpHeld = true;
+  const remembered = new Set<MemoryId>();
+  const phase = createStateMachine<Phase, "start" | "win" | "release">({
     initial: "ready",
-    transitions: { ready: { start: "playing" }, playing: { win: "won", sunset: "lost" }, won: {}, lost: {} },
+    transitions: { ready: { start: "playing" }, playing: { win: "won" }, won: { release: "released" }, released: {} },
     onTransition: ({ to }) => {
       if (to === "playing") events.emit("started", { tick: currentTick });
-      else if (to === "won") events.emit("won", { tick: currentTick, played });
-      else events.emit("lost", { tick: currentTick, friends });
+      else if (to === "won") events.emit("won", { tick: currentTick });
+      else if (to === "released") events.emit("released", { tick: currentTick });
     },
   });
 
@@ -126,10 +135,13 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, day
     get friends() {
       return friends;
     },
-    get played() {
-      return played;
+    get progress() {
+      return storyProgress(friends, troop.length);
     },
-    dayTicks,
+    remembered,
+    get canRelease() {
+      return phase.state === "won" && gathered >= GATHER_TICKS;
+    },
     get grooming() {
       return grooming;
     },
@@ -137,12 +149,14 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, day
       currentTick = tick;
       const input = clampInput(rawInput);
       if (phase.state === "ready" && !isIdle(input)) phase.send("start");
-      if (phase.state === "playing") {
-        played++;
-        punch.control(input);
-      } else {
-        punch.rest();
+      if (phase.state === "playing") punch.control(input);
+      else punch.rest();
+      if (phase.state === "won") {
+        gathered++;
+        // A fresh press, once the troop has gathered: holding jump through the win doesn't count.
+        if (gathered >= GATHER_TICKS && input.jump && !wasJumpHeld) phase.send("release");
       }
+      wasJumpHeld = input.jump;
       const at = punch.body.feet();
       for (const m of troop) m.go(targetOf(m, at), speedFor(m));
 
@@ -154,13 +168,19 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, day
       if (phase.state !== "playing") return;
       const social = applySocialRules(punch.body, troop, input.groom);
       grooming = social.grooming;
-      for (const monkey of social.startled) events.emit("startled", { tick, monkey });
+      for (const monkey of social.approached) events.emit("approached", { tick, monkey, first: approaches++ === 0 });
+      const feet = punch.body.feet(); // after the physics step
+      for (const memory of layout.memories) {
+        if (remembered.has(memory.id) || Math.abs(feet.y - memory.y) > MEMORY_HEIGHT) continue;
+        if (horizontalDistance(feet, memory) > MEMORY_RADIUS) continue;
+        remembered.add(memory.id);
+        events.emit("remembered", { tick, memory: memory.id });
+      }
       if (social.befriended !== undefined) {
         troop[social.befriended]!.slot = friends++;
         events.emit("befriended", { tick, monkey: social.befriended, friends });
       }
       if (friends === troop.length) phase.send("win");
-      else if (played >= dayTicks) phase.send("sunset");
     },
     dispose() {
       punch.body.dispose();

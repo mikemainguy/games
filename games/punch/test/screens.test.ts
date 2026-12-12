@@ -1,43 +1,35 @@
 import { describe, expect, it } from "vitest";
 import { clamp01, follow, lerp, lerpRgb, smoothstep, turnToward, walkBob, wrapAngle, yawOf } from "../src/view/pose";
-import { CARD_DELAY_MS, LOST_DELAY_MS, type Session, canTogglePause, isRunning, lostCard, overlayFor, wonCard } from "../src/view/screens";
+import { CARD_DELAY_MS, type Session, canTogglePause, isRunning, memorialCard, overlayFor } from "../src/view/screens";
 
-const session = (s: Partial<Session>): Session => ({ started: true, paused: false, phase: "playing", endingMs: 0, ...s });
+const session = (s: Partial<Session>): Session => ({ started: true, paused: false, phase: "playing", releasedMs: 0, ...s });
 
 describe("screens", () => {
-  it("shows the title first, then pause, and the cards only once the evening has had a moment", () => {
+  it("shows the title first, then pause, and the memorial only once the lanterns have risen a while", () => {
     expect(overlayFor(session({ started: false }))).toBe("title");
     expect(overlayFor(session({}))).toBe("none");
     expect(overlayFor(session({ paused: true }))).toBe("paused");
-    expect(overlayFor(session({ phase: "won", endingMs: CARD_DELAY_MS - 1 }))).toBe("none");
-    expect(overlayFor(session({ phase: "won", endingMs: CARD_DELAY_MS }))).toBe("won");
-    expect(overlayFor(session({ phase: "lost", endingMs: LOST_DELAY_MS - 1 }))).toBe("none");
-    expect(overlayFor(session({ phase: "lost", endingMs: LOST_DELAY_MS }))).toBe("lost");
+    expect(overlayFor(session({ phase: "won", releasedMs: CARD_DELAY_MS }))).toBe("none"); // waiting for the lantern
+    expect(overlayFor(session({ phase: "released", releasedMs: CARD_DELAY_MS - 1 }))).toBe("none");
+    expect(overlayFor(session({ phase: "released", releasedMs: CARD_DELAY_MS }))).toBe("memorial");
   });
 
-  it("keeps the sim running through the ending, but not at sunset, before the start or while paused", () => {
+  it("keeps the sim running through the ending, but not before the start or while paused", () => {
     expect(isRunning(session({ phase: "won" }))).toBe(true);
-    expect(isRunning(session({ phase: "lost" }))).toBe(false);
+    expect(isRunning(session({ phase: "released" }))).toBe(true);
     expect(isRunning(session({ started: false }))).toBe(false);
     expect(isRunning(session({ paused: true }))).toBe(false);
   });
 
-  it("pauses only during the day", () => {
+  it("pauses only during the journey", () => {
     expect(canTogglePause(session({ phase: "ready" }))).toBe(true);
     expect(canTogglePause(session({}))).toBe(true);
     expect(canTogglePause(session({ phase: "won" }))).toBe(false);
     expect(canTogglePause(session({ started: false }))).toBe(false);
   });
 
-  it("writes the cards", () => {
-    expect(wonCard({ played: 3600, best: 3600, newBest: true })).toEqual({
-      title: "Punch is never alone",
-      lines: ["The whole troop are his friends now.", "Your day took 1:00.", "Your quickest day yet."],
-    });
-    expect(wonCard({ played: 4000, best: 3600, newBest: false }).lines.at(-1)).toBe("Your quickest day: 1:00.");
-    expect(wonCard({ played: 4000, best: undefined, newBest: false }).lines).toHaveLength(2);
-    expect(lostCard({ friends: 3, troopSize: 6 }).lines[0]).toBe("Punch made 3 of 6 friends today.");
-    expect(lostCard({ friends: 0, troopSize: 6 }).lines[0]).toMatch(/plush/);
+  it("ends with thanks, and no statistics", () => {
+    expect(memorialCard()).toEqual({ title: "For Punch", lines: ["Thank you for showing us how to hold on, and how to reach out."] });
   });
 });
 

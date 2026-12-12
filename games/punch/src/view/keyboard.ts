@@ -9,20 +9,13 @@ export interface KeyboardInput {
 
 const JUMP = " ";
 const GROOM = "e";
-const TIPTOE = "Shift";
-/** Tiptoeing walks at this part of full speed: slow enough never to startle anyone. */
-export const TIPTOE_SPEED = 0.4;
 
-/** Arrows or WASD to walk, Shift to tiptoe, Space to jump, E to groom. Releases everything when the window loses focus (@g/shell). */
+/** Arrows or WASD to walk, Space to jump (and, at the end, to let the lantern go), E to groom (@g/shell keys). */
 export function createKeyboardInput(target: EventTarget): KeyboardInput {
-  // Every game key but Shift is blocked, so Space and the arrows never scroll the page.
-  const keys = createHeldKeys(target, { keys: [...Object.keys(MOVE_KEYS), JUMP, GROOM, TIPTOE], preventDefault: [...Object.keys(MOVE_KEYS), JUMP, GROOM] });
+  // Every game key is blocked, so Space and the arrows never scroll the page.
+  const keys = createHeldKeys(target, { keys: [...Object.keys(MOVE_KEYS), JUMP, GROOM] });
   return {
-    read: () => {
-      const { x, z } = sumAxes(keys.held, MOVE_KEYS, ["x", "z"]);
-      const pace = keys.held.has(TIPTOE) ? TIPTOE_SPEED : 1;
-      return { x: x * pace, z: z * pace, jump: keys.held.has(JUMP), groom: keys.held.has(GROOM) };
-    },
+    read: () => ({ ...sumAxes(keys.held, MOVE_KEYS, ["x", "z"]), jump: keys.held.has(JUMP), groom: keys.held.has(GROOM) }),
     dispose: keys.dispose,
   };
 }

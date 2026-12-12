@@ -10,21 +10,15 @@ export interface Vec3 extends Vec2 {
 }
 
 export const TICKS_PER_SECOND = 60;
-/** The day lasts four minutes from Punch's first move. */
-export const DAY_TICKS = 4 * 60 * TICKS_PER_SECOND;
-
-/** Punch's top walking speed, m/s. Tiptoeing is a part of it. */
+/** Punch's top walking speed, m/s. */
 export const WALK_SPEED = 3.6;
-/** Faster than this near a shy monkey startles it. */
-export const STARTLE_SPEED = 2.2;
-/** How near (horizontally, centre to centre) Punch has to be to startle a monkey. */
-export const STARTLE_RADIUS = 1.6;
-/** Monkeys this far above or below Punch don't notice him rushing. */
-export const STARTLE_HEIGHT = 1.2;
-/** A startle costs a third of the trust earned. */
-export const STARTLE_LOSS = 1 / 3;
-/** A startled monkey can't be startled again for 1.5 s. */
-export const STARTLE_COOLDOWN_TICKS = 90;
+/** The first time Punch comes this near a shy monkey, the story notices: he's reaching out. */
+export const APPROACH_RADIUS = 3;
+/** Punch finds a memory spot by standing this near it, on its level. */
+export const MEMORY_RADIUS = 1.2;
+export const MEMORY_HEIGHT = 0.7;
+/** After the whole troop is with him, the troop gathers for this long before Punch can let his lantern go. */
+export const GATHER_TICKS = 120;
 /** How near Punch has to sit to groom a monkey. */
 export const GROOM_RADIUS = 1.2;
 /** Grooming only works on the same level: the heights of their feet differ by less than this. */
@@ -61,18 +55,12 @@ export function isGrounded(feetY: number, groundY: number, verticalSpeed: number
   return feetY - groundY < 0.08 && Math.abs(verticalSpeed) < 1.2;
 }
 
-/** Does Punch, moving at `punchSpeed`, startle a shy monkey `distance` away and `dy` above or below? */
-export function startles(distance: number, dy: number, punchSpeed: number): boolean {
-  return distance < STARTLE_RADIUS && Math.abs(dy) < STARTLE_HEIGHT && punchSpeed > STARTLE_SPEED;
-}
-
 /** Can Punch groom a monkey `distance` away, with their feet `dy` apart? */
 export function canGroom(distance: number, dy: number): boolean {
   return distance <= GROOM_RADIUS && Math.abs(dy) < GROOM_HEIGHT;
 }
 
 export const groomedTrust = (trust: number) => Math.min(1, trust + 1 / GROOM_TICKS);
-export const startledTrust = (trust: number) => Math.max(0, trust - STARTLE_LOSS);
 
 /** Where friend number `slot` of `count` waits: on a ring around Punch, so friends never pile on one spot. */
 export function ringSlot(slot: number, count: number, radius = 1.1): Vec2 {
@@ -80,5 +68,5 @@ export function ringSlot(slot: number, count: number, radius = 1.1): Vec2 {
   return { x: Math.cos(angle) * radius, z: Math.sin(angle) * radius };
 }
 
-/** Part of the day gone, 0 at dawn to 1 at sunset. */
-export const dayFraction = (played: number, dayTicks: number) => Math.min(1, Math.max(0, played / dayTicks));
+/** How far the story has come, 0 (alone, morning) to 1 (the whole troop, dusk): the view sets the sun from it. */
+export const storyProgress = (friends: number, troopSize: number) => (troopSize === 0 ? 1 : Math.min(1, Math.max(0, friends / troopSize)));

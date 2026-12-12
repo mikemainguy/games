@@ -8,8 +8,8 @@ const DUSK: Rgb = [0.75, 0.45, 0.5];
 
 export interface Daylight {
   /**
-   * `day`: the part of the day gone (0–1); the sun turns golden over the last third.
-   * `dusk`: 0–1 into the evening, after the day ends; the day sky fades to the dusk sky behind it.
+   * `day`: how far the story has come (0–1): the sun turns golden as the last friends join.
+   * `dusk`: 0–1 into the evening, once the whole troop is with Punch; the day sky fades to the dusk sky behind it.
    */
   update(day: number, dusk: number): void;
   readonly sun: DirectionalLight;

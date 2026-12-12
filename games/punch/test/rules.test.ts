@@ -1,25 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { IDLE, clampInput, isIdle } from "../src/sim/input";
-import { ARENA_RADIUS, MOUNTAIN, PERCH_COUNT, createLayout, groundAt } from "../src/sim/layout";
+import { ARENA_RADIUS, MEMORY_IDS, MOUNTAIN, PERCH_COUNT, createLayout, groundAt } from "../src/sim/layout";
 import {
   GROOM_RADIUS,
   GROOM_TICKS,
-  STARTLE_LOSS,
-  STARTLE_RADIUS,
-  STARTLE_SPEED,
-  WALK_SPEED,
   canGroom,
-  dayFraction,
   groomedTrust,
   horizontalDistance,
   isGrounded,
   ringSlot,
   seekVelocity,
-  startledTrust,
-  startles,
   steer,
+  storyProgress,
 } from "../src/sim/rules";
-import { TIPTOE_SPEED } from "../src/view/keyboard";
 
 describe("input", () => {
   it("limits the walk to unit length, so diagonals are no faster, and zeroes junk", () => {
@@ -36,31 +29,17 @@ describe("input", () => {
 });
 
 describe("rules", () => {
-  it("tiptoeing, even diagonally, is too slow to startle; walking isn't", () => {
-    expect(Math.hypot(TIPTOE_SPEED, TIPTOE_SPEED) * WALK_SPEED).toBeLessThan(STARTLE_SPEED);
-    expect(WALK_SPEED).toBeGreaterThan(STARTLE_SPEED);
-  });
-
-  it("startles only when near, on about the same level, and fast", () => {
-    expect(startles(1, 0, STARTLE_SPEED + 0.1)).toBe(true);
-    expect(startles(STARTLE_RADIUS + 0.1, 0, 5)).toBe(false);
-    expect(startles(1, 2, 5)).toBe(false);
-    expect(startles(1, 0, STARTLE_SPEED)).toBe(false);
-  });
-
   it("grooms only alongside, on the same level", () => {
     expect(canGroom(GROOM_RADIUS, 0.2)).toBe(true);
     expect(canGroom(GROOM_RADIUS + 0.01, 0)).toBe(false);
     expect(canGroom(0.5, 0.7)).toBe(false);
   });
 
-  it("fills trust over GROOM_TICKS and takes a third away on a startle, within 0–1", () => {
+  it("fills trust over GROOM_TICKS, up to 1", () => {
     let trust = 0;
     for (let i = 0; i < GROOM_TICKS; i++) trust = groomedTrust(trust);
     expect(trust).toBeCloseTo(1, 9);
     expect(groomedTrust(1)).toBe(1);
-    expect(startledTrust(0.5)).toBeCloseTo(0.5 - STARTLE_LOSS, 9);
-    expect(startledTrust(0.1)).toBe(0);
   });
 
   it("steers velocity by at most the given change", () => {
@@ -89,10 +68,8 @@ describe("rules", () => {
     expect(ringSlot(0, 0).z).toBeCloseTo(1.1, 9);
   });
 
-  it("measures the day", () => {
-    expect(dayFraction(0, 100)).toBe(0);
-    expect(dayFraction(50, 100)).toBe(0.5);
-    expect(dayFraction(500, 100)).toBe(1);
+  it("measures the story's progress by friends made, from 0 to 1", () => {
+    expect([storyProgress(0, 6), storyProgress(3, 6), storyProgress(6, 6), storyProgress(9, 6), storyProgress(0, 0)]).toEqual([0, 0.5, 1, 1, 1]);
   });
 });
 
@@ -110,6 +87,16 @@ describe("layout", () => {
       expect(horizontalDistance(p, start)).toBeGreaterThan(p.radius + 1);
     });
     expect(groundAt(createLayout(seed), start.x, start.z)).toBe(0);
+  });
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("places every memory spot where it says, inside the wall (seed %i)", (seed) => {
+    const layout = createLayout(seed);
+    expect(layout.memories.map((m) => m.id)).toEqual([...MEMORY_IDS]);
+    for (const m of layout.memories) {
+      expect(groundAt(layout, m.x, m.z)).toBe(m.y); // on the ground it claims: the summit, or clear ground
+      expect(Math.hypot(m.x, m.z)).toBeLessThan(ARENA_RADIUS - 1);
+    }
+    expect(layout.memories[0]!.y).toBe(MOUNTAIN.at(-1)!.top);
   });
 
   it("is the same for a seed and different for another", () => {

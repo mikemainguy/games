@@ -3,11 +3,11 @@
  * screen directions) into this; the sim never reads devices (pri-w7jevfq).
  */
 export interface Input {
-  /** Walk west (-1) to east (+1). Less than full means slower: tiptoeing. */
+  /** Walk west (-1) to east (+1). */
   x: number;
   /** Walk south (-1) to north (+1). */
   z: number;
-  /** Jump is held. Punch jumps on the press, not while it's held. */
+  /** Jump is held. Punch jumps on the press, not while it's held. At the end, the press lets his lantern go. */
   jump: boolean;
   /** Groom is held: Punch sits and grooms the shy monkey beside him. */
   groom: boolean;

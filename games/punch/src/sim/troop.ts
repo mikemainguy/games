@@ -13,9 +13,6 @@ const CLIMB_SPEED = 6;
 /** Trying to walk but barely moving for this many ticks: it's against a ledge, so it jumps. */
 const STUCK_TICKS = 30;
 const JUMP_COOLDOWN_TICKS = 30;
-/** A startled monkey hops away like this. */
-const HOP_UP = 4.5;
-const HOP_AWAY = 2.2;
 
 export interface TroopMonkey {
   readonly body: Monkey;
@@ -25,8 +22,8 @@ export interface TroopMonkey {
   trust: number;
   /** Its place in the ring around Punch, once it's a friend. */
   slot: number | undefined;
-  /** Ticks until it can be startled again. */
-  calm: number;
+  /** Punch has come near it at least once: the story has noticed him reaching out to it. */
+  noticed: boolean;
   /** Before the physics step: walk towards a target at up to a speed, jumping up ledges on the way. */
   readonly go: Legs;
 }
@@ -38,7 +35,7 @@ export const isFriend = (m: TroopMonkey) => m.slot !== undefined;
 export function createTroop(scene: Scene, homes: readonly Vec3[]): TroopMonkey[] {
   return homes.map((home, i) => {
     const body = createMonkey(scene, { name: `monkey-${i}`, radius: TROOP_RADIUS, mass: 2, feet: home });
-    return { body, home, trust: 0, slot: undefined, calm: 0, go: createLegs(body) };
+    return { body, home, trust: 0, slot: undefined, noticed: false, go: createLegs(body) };
   });
 }
 
@@ -64,13 +61,4 @@ export function createLegs(monkey: Monkey): Legs {
     cooldown = JUMP_COOLDOWN_TICKS;
     stuck = 0;
   };
-}
-
-/** Hops away from Punch: straight up if he's right on top of it. */
-export function hopAway(monkey: Monkey, from: Vec3): void {
-  const at = monkey.feet();
-  const dx = at.x - from.x;
-  const dz = at.z - from.z;
-  const d = Math.hypot(dx, dz) || 1;
-  monkey.leap((dx / d) * HOP_AWAY, HOP_UP, (dz / d) * HOP_AWAY);
 }

@@ -2,10 +2,9 @@ import { ArcRotateCamera, Camera, type Scene, TransformNode, Vector3 } from "@ba
 import { PUNCH_RADIUS } from "../sim/punch";
 import { TROOP_RADIUS } from "../sim/troop";
 import type { MonkeyState, World } from "../sim/world";
-import { dayFraction } from "../sim/rules";
 import { type Daylight, createDaylight } from "./daylight";
 import { type Ending, createEnding } from "./ending";
-import { type Hearts, type TrustBar, createHearts, createTrustBar } from "./effects";
+import { type Hearts, createHearts } from "./effects";
 import { createDecor } from "./decor";
 import { COLORS, type Looks, createLooks } from "./looks";
 import { type MonkeyModel, createMonkeyModel } from "./monkeyModel";
@@ -41,8 +40,16 @@ interface Actor {
   state: MonkeyState;
   stride: number;
   radius: number;
-  bar?: TrustBar;
+  /** Trust last frame, to notice it passing halfway. */
+  trust: number;
 }
+
+/** A shy monkey with no trust looks this far past Punch, sideways; at full trust it faces him (body language, not bars). */
+export const SHY_GLANCE = 0.9;
+/** Passing this much trust brings a single small heart: it's warming to him. */
+export const WARMING = 0.5;
+/** The sun eases towards the story's progress this slowly, so a new friend brings a gentle change of light. */
+const SUN_EASE_MS = 3000;
 
 /** Camera, lights, materials and the monkeys' models: standard Babylon, kept out of the sim. */
 export function createView(scene: Scene, { canvas, textureSize, glow }: ViewOptions = {}): View {
@@ -63,13 +70,15 @@ export function createView(scene: Scene, { canvas, textureSize, glow }: ViewOpti
   let actors: Actor[] = [];
   let unsubscribe = () => {};
   let clock = 0;
+  let sun = 0;
 
-  const pose = (actor: Actor, ms: number, face: number | undefined, world: World) => {
+  /** `face`: where to look when standing still; `always` looks there even while moving (Punch, grooming). */
+  const pose = (actor: Actor, ms: number, face: number | undefined, world: World, always = false) => {
     const { model, state, radius } = actor;
     model.root.position.copyFrom(state.mesh.position);
     const v = state.velocity;
     const speed = Math.hypot(v.x, v.z);
-    const yaw = speed > 0.4 ? yawOf(v.x, v.z) : face;
+    const yaw = (always && face !== undefined) || speed <= 0.4 ? face : yawOf(v.x, v.z);
     if (yaw !== undefined) model.root.rotation.y = turnToward(model.root.rotation.y, yaw, (ms / 1000) * 9);
     actor.stride += (speed * ms) / 1000 / radius;
     model.rig.position.y = state.grounded ? walkBob(actor.stride * 1.6, radius * 0.18) : 0;
@@ -91,7 +100,6 @@ export function createView(scene: Scene, { canvas, textureSize, glow }: ViewOpti
       unsubscribe();
       for (const a of actors) {
         a.model.dispose();
-        a.bar?.node.dispose();
       }
       hearts.dispose();
       ending.reset();
@@ -104,14 +112,16 @@ export function createView(scene: Scene, { canvas, textureSize, glow }: ViewOpti
         state: world.punch,
         stride: 0,
         radius: PUNCH_RADIUS,
+        trust: 1,
       };
       const troop = world.troop.map((state, i) => ({
         model: createMonkeyModel(scene, looks, { name: `monkey-${i}`, radius: TROOP_RADIUS, fur: COLORS.adultFur[i % COLORS.adultFur.length]! }),
         state,
         stride: i,
         radius: TROOP_RADIUS,
-        bar: createTrustBar(scene, looks, `monkey-${i}`),
+        trust: 0,
       }));
+      sun = world.progress;
       actors = [punch, ...troop];
       for (const a of actors) {
         a.state.mesh.isVisible = false;
@@ -130,23 +140,27 @@ export function createView(scene: Scene, { canvas, textureSize, glow }: ViewOpti
       clock += ms;
       const at = world.punch.mesh.position;
       const groomed = world.grooming === undefined ? undefined : world.troop[world.grooming]!.mesh.position;
-      pose(punch, ms, groomed && yawOf(groomed.x - at.x, groomed.z - at.z), world);
+      pose(punch, ms, groomed && yawOf(groomed.x - at.x, groomed.z - at.z), world, true);
       punch.model.armR.rotation.x = punch.model.rest.armR[0] + (groomed ? Math.sin(clock / 90) * 0.35 - 0.5 : 0);
       troop.forEach((actor, i) => {
         const p = actor.state.mesh.position;
         const near = Math.hypot(p.x - at.x, p.z - at.z);
-        pose(actor, ms, near < 6 ? yawOf(at.x - p.x, at.z - p.z) : undefined, world);
         const m = world.troop[i]!;
-        actor.bar?.node.position.set(p.x, p.y + TROOP_RADIUS * 2.6, p.z);
-        actor.bar?.set(m.trust, !m.friend && world.phase === "playing" && (m.trust > 0 || near < 4));
+        // Shy: a sideways glance that turns into a full look as trust grows. Friends just look at him.
+        const glance = m.friend ? 0 : SHY_GLANCE * (1 - m.trust) * (i % 2 === 0 ? 1 : -1);
+        pose(actor, ms, near < 6 ? yawOf(at.x - p.x, at.z - p.z) + glance : undefined, world);
+        if (!m.friend && actor.trust < WARMING && m.trust >= WARMING) hearts.burst(p.add(new Vector3(0, 0.9, 0)), 1);
+        actor.trust = m.trust;
       });
       hearts.update(ms);
       ending.update(world.phase, ms, at);
-      daylight.update(dayFraction(world.played, world.dayTicks), ending.dusk);
+      sun = lerp(sun, world.progress, follow(ms, SUN_EASE_MS));
+      daylight.update(sun, ending.dusk);
       const k = follow(ms, 140);
-      const lift = world.phase === "won" ? Math.min(1.4, ending.ms / 2500) : 0.3;
+      const evening = world.phase === "won" || world.phase === "released";
+      const lift = evening ? Math.min(1.4, ending.ms / 2500) : 0.3;
       focus.position.set(lerp(focus.position.x, at.x, k), lerp(focus.position.y, at.y + lift, k), lerp(focus.position.z, at.z, k));
-      if (world.phase === "won") {
+      if (evening) {
         camera.alpha += ms * 0.00006;
         camera.beta = lerp(camera.beta, 1.22, follow(ms, 2500));
         camera.radius = lerp(camera.radius, 12, follow(ms, 2500));

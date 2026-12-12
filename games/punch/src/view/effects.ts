@@ -1,38 +1,6 @@
 import { MeshBuilder, type Scene, TransformNode, type Vector3 } from "@babylonjs/core";
 import { COLORS, type Looks } from "./looks";
 
-export interface TrustBar {
-  readonly node: TransformNode;
-  /** Shows `trust` (0–1) as a filling bar, or hides it. */
-  set(trust: number, visible: boolean): void;
-}
-
-const BAR_WIDTH = 0.8;
-
-/** A small bar that always faces the camera: how much a shy monkey trusts Punch. */
-export function createTrustBar(scene: Scene, looks: Looks, name: string): TrustBar {
-  const node = new TransformNode(`${name}-trust`, scene);
-  node.billboardMode = TransformNode.BILLBOARDMODE_ALL;
-  const back = MeshBuilder.CreatePlane(`${name}-trust-back`, { width: BAR_WIDTH + 0.06, height: 0.14 }, scene);
-  back.material = looks.flat("trust-back", "#2a2230", 0.6);
-  back.parent = node;
-  const fill = MeshBuilder.CreatePlane(`${name}-trust-fill`, { width: BAR_WIDTH, height: 0.08 }, scene);
-  const fillMat = looks.flat("trust-fill", COLORS.heart, 1);
-  fillMat.disableLighting = true; // the bar's own colour, whatever the light
-  fill.material = fillMat;
-  fill.parent = node;
-  fill.position.z = -0.01; // in front of the back, towards the camera
-  for (const mesh of [back, fill]) mesh.isPickable = false;
-  return {
-    node,
-    set(trust, visible) {
-      node.setEnabled(visible);
-      fill.scaling.x = Math.max(0.001, trust);
-      fill.position.x = -(1 - trust) * (BAR_WIDTH / 2);
-    },
-  };
-}
-
 interface Heart {
   node: TransformNode;
   ageMs: number;
@@ -40,8 +8,8 @@ interface Heart {
 }
 
 export interface Hearts {
-  /** A little burst of hearts rising from `at`. */
-  burst(at: Vector3): void;
+  /** A little burst of hearts rising from `at`: five for a new friend, one when a monkey is warming to Punch. */
+  burst(at: Vector3, count?: number): void;
   update(ms: number): void;
   readonly count: number;
   dispose(): void;
@@ -70,13 +38,13 @@ export function createHearts(scene: Scene, looks: Looks): Hearts {
   let made = 0;
 
   return {
-    burst(at) {
-      for (let i = 0; i < 5; i++) {
+    burst(at, count = 5) {
+      for (let i = 0; i < count; i++) {
         const node = template.clone(`heart-${made++}`, null)!;
         node.setEnabled(true);
         node.billboardMode = TransformNode.BILLBOARDMODE_Y;
-        node.position.set(at.x + (i - 2) * 0.16, at.y + 0.2 + (i % 2) * 0.12, at.z);
-        hearts.push({ node, ageMs: -i * 90, drift: (i - 2) * 0.12 });
+        node.position.set(at.x + (i - (count - 1) / 2) * 0.16, at.y + 0.2 + (i % 2) * 0.12, at.z);
+        hearts.push({ node, ageMs: -i * 90, drift: (i - (count - 1) / 2) * 0.12 });
       }
     },
     update(ms) {
