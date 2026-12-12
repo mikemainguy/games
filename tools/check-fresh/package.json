@@ -1,0 +1,21 @@
+{
+  "name": "@tools/check-fresh",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Runs before every game's dev server: warns when this checkout is behind origin/main or holds uncommitted work, so you never run stale or unshared code.",
+  "scripts": {
+    "check-fresh": "node src/cli.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@g/config": "workspace:*",
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

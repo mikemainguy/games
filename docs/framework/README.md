@@ -10,6 +10,10 @@ Read this first when building or changing a game. Every game is a Babylon.js sce
 4. Write the tests from the spec's test plan, then `pnpm check`.
 5. When it ships, set `status: "live"` and `released` in `game.json` (see [portal.md](portal.md)).
 
+## Running a game locally
+
+`pnpm --filter @game/<slug> dev` from your checkout. It first runs `tools/check-fresh`, which warns (and never blocks) if the checkout is behind `origin/main` or has uncommitted code. In either case you'd be running something other than what's merged; fix it with `git pull && pnpm install`, or by committing the work (pri-7d33t1c). Open the URL Vite prints, plus `games/<slug>/`.
+
 ## Packages
 
 | Package | Side | What it gives you | Doc |
