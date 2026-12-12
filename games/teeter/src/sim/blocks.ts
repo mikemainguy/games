@@ -26,6 +26,23 @@ const WEDGE_FACES = [
   [1, 2, 5, 4], // slope
 ];
 
+/**
+ * Box-projected texture coordinates: each vertex takes the two coordinates
+ * across its face's main axis, so textures sit flat on every face, as on a box.
+ * Faces have their own vertices, so the projections don't fight.
+ */
+export function boxUvs(positions: readonly number[], normals: readonly number[]): number[] {
+  const uvs: number[] = [];
+  for (let i = 0; i < positions.length; i += 3) {
+    const [x, y, z] = [positions[i]!, positions[i + 1]!, positions[i + 2]!];
+    const [ax, ay, az] = [Math.abs(normals[i]!), Math.abs(normals[i + 1]!), Math.abs(normals[i + 2]!)];
+    if (ax >= ay && ax >= az) uvs.push(z + 0.5, y + 0.5);
+    else if (ay >= az) uvs.push(x + 0.5, z + 0.5);
+    else uvs.push(x + 0.5, y + 0.5);
+  }
+  return uvs;
+}
+
 function wedgeMesh(name: string, scene: Scene): Mesh {
   const corners = wedgeCorners(SHAPES.wedge.wedge!);
   const positions: number[] = [];
@@ -38,7 +55,7 @@ function wedgeMesh(name: string, scene: Scene): Mesh {
   const normals: number[] = [];
   VertexData.ComputeNormals(positions, indices, normals);
   const mesh = new Mesh(name, scene);
-  Object.assign(new VertexData(), { positions, indices, normals }).applyToMesh(mesh);
+  Object.assign(new VertexData(), { positions, indices, normals, uvs: boxUvs(positions, normals) }).applyToMesh(mesh);
   return mesh;
 }
 

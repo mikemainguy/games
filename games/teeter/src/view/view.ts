@@ -9,18 +9,13 @@ import {
   StandardMaterial,
   Vector3,
 } from "@babylonjs/core";
-import { SHAPE_NAMES, type ShapeName } from "../sim/bag";
 import { VIEW_STEP } from "./controls";
 import { PLATFORM_RADIUS } from "../sim/rules";
 import type { World } from "../sim/world";
+import { createLooks } from "./looks";
 
-export const SHAPE_COLORS: Record<ShapeName, Color3> = {
-  cube: new Color3(0.95, 0.45, 0.25),
-  plank: new Color3(0.95, 0.78, 0.3),
-  slab: new Color3(0.35, 0.7, 0.95),
-  ell: new Color3(0.55, 0.85, 0.4),
-  wedge: new Color3(0.8, 0.45, 0.9),
-};
+/** The hanging block is its shape's material, faded so it reads as "not placed yet". */
+export const HANGING_VISIBILITY = 0.7;
 
 /** The camera starts looking along +z; controls.ts keeps the dropper moving in screen directions as it turns. */
 export const CAMERA_ALPHA = -Math.PI / 2;
@@ -50,7 +45,7 @@ function material(scene: Scene, name: string, color: Color3, alpha = 1): Standar
   return m;
 }
 
-/** Camera, lights, the pedestal, materials and the drop guide: standard Babylon, kept out of the sim. */
+/** Camera, lights, the pedestal, materials (looks.ts) and the drop guide: kept out of the sim. */
 export function createView(scene: Scene, canvas?: HTMLCanvasElement): View {
   scene.clearColor.set(0.08, 0.1, 0.15, 1);
   const camera = new ArcRotateCamera("camera", CAMERA_ALPHA, CAMERA_BETA, CAMERA_RADIUS, new Vector3(0, 1, 0), scene);
@@ -70,15 +65,7 @@ export function createView(scene: Scene, canvas?: HTMLCanvasElement): View {
   new HemisphericLight("sky", new Vector3(0.2, 1, -0.3), scene).intensity = 0.75;
   new DirectionalLight("sun", new Vector3(-0.4, -1, 0.6), scene).intensity = 0.55;
 
-  const shapes = Object.fromEntries(SHAPE_NAMES.map((name) => [name, material(scene, name, SHAPE_COLORS[name])])) as Record<
-    ShapeName,
-    StandardMaterial
-  >;
-  const hanging = Object.fromEntries(
-    SHAPE_NAMES.map((name) => [name, material(scene, `${name}-hanging`, SHAPE_COLORS[name], 0.75)]),
-  ) as Record<ShapeName, StandardMaterial>;
-  const platformLook = material(scene, "platform", new Color3(0.42, 0.46, 0.55));
-  const stone = material(scene, "pedestal", new Color3(0.25, 0.28, 0.34));
+  const { shapes, platform: platformLook, stone } = createLooks(scene);
   const guideLook = material(scene, "guide", new Color3(1, 1, 1), 0.35);
   guideLook.emissiveColor = new Color3(0.6, 0.6, 0.6);
 
@@ -105,9 +92,15 @@ export function createView(scene: Scene, canvas?: HTMLCanvasElement): View {
       this.animate(world);
     },
     animate(world) {
-      for (const block of world.blocks) block.mesh.material = shapes[block.shape];
+      for (const block of world.blocks) {
+        block.mesh.material = shapes[block.shape];
+        block.mesh.visibility = 1;
+      }
       const held = world.hanging;
-      if (held) held.mesh.material = hanging[held.shape];
+      if (held) {
+        held.mesh.material = shapes[held.shape];
+        held.mesh.visibility = HANGING_VISIBILITY;
+      }
       guide.isVisible = held !== undefined;
       if (held) {
         const bottom = 0;

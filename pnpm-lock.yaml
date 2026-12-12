@@ -124,9 +124,15 @@ importers:
       '@babylonjs/core':
         specifier: ^9.39.0
         version: 9.39.0
+      '@babylonjs/materials':
+        specifier: ^9.39.0
+        version: 9.39.0(@babylonjs/core@9.39.0)
       '@g/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@g/materials':
+        specifier: workspace:*
+        version: link:../../packages/materials
       '@g/physics':
         specifier: workspace:*
         version: link:../../packages/physics

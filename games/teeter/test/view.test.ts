@@ -1,4 +1,5 @@
 import { createFixedStepper } from "@g/core";
+import { allowRawCubeTextures } from "@g/materials/testing";
 import { createGameLoop } from "@g/render";
 import { TEST_STEP_MS, createHeadlessScene } from "@g/testing";
 import { describe, expect, it } from "vitest";
@@ -11,7 +12,7 @@ import { canTogglePause, isPauseKey, isRunning, overSummary, overlayFor } from "
 import { combineInputs, createPointerInput } from "../src/view/touch";
 import { seedFromUrl } from "../src/view/tuning";
 import { VIEW_STEP } from "../src/view/controls";
-import { CAMERA_RADIUS, createView } from "../src/view/view";
+import { CAMERA_RADIUS, HANGING_VISIBILITY, createView } from "../src/view/view";
 import { stackCentre } from "./play";
 
 const key = (type: string, k: string) => Object.assign(new Event(type, { cancelable: true }), { key: k });
@@ -154,12 +155,15 @@ describe("seed", () => {
 
 describe("smoke: the whole game renders headless", () => {
   it("dresses the world, follows the tower and runs frames through the game loop", async () => {
-    const { scene, physics, dispose } = await createHeadlessScene();
+    const { engine, scene, physics, dispose } = await createHeadlessScene();
+    allowRawCubeTextures(engine);
     const view = createView(scene);
     const world = createWorld(scene, physics, { seed: 5 });
     view.dress(world);
     expect(world.platform.mesh.material?.name).toBe("platform");
-    expect(world.hanging!.mesh.material?.name).toBe(`${world.hanging!.shape}-hanging`);
+    expect(world.hanging!.mesh.material?.name).toBe(world.hanging!.shape);
+    expect(world.hanging!.mesh.visibility).toBe(HANGING_VISIBILITY);
+    expect(scene.environmentTexture).not.toBeNull();
 
     const player = stackCentre();
     const loop = createGameLoop({
@@ -171,6 +175,7 @@ describe("smoke: the whole game renders headless", () => {
     for (let i = 0; i < 700; i++) loop.frame(TEST_STEP_MS);
     expect(world.placed).toBeGreaterThan(2);
     expect(world.blocks[0]!.mesh.material?.name).toBe(world.blocks[0]!.shape);
+    expect(world.blocks[0]!.mesh.visibility).toBe(1);
     expect(view.camera.target.y).toBeGreaterThan(1);
     expect(view.camera.radius).toBeGreaterThan(CAMERA_RADIUS);
     expect(scene.getMeshByName("guide")!.isVisible).toBe(world.hanging !== undefined);

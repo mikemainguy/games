@@ -1,5 +1,6 @@
-import { FreeCamera, InternalTexture, InternalTextureSource, NullEngine, PBRMaterial, Scene, Vector3 } from "@babylonjs/core";
+import { FreeCamera, NullEngine, PBRMaterial, Scene, Vector3 } from "@babylonjs/core";
 import { PRESET_NAMES } from "@g/materials";
+import { allowRawCubeTextures } from "@g/materials/testing";
 import { describe, expect, it } from "vitest";
 import { createGallery } from "../src/gallery";
 import { SPACING, layout } from "../src/layout";
@@ -21,12 +22,7 @@ describe("layout", () => {
 describe("smoke: the gallery builds headless", () => {
   it("dresses every preset's meshes, and replaces materials on reseed", () => {
     const engine = new NullEngine();
-    // NullEngine has no GL to make the sky's raw cube texture with; stand in an empty one.
-    (engine as unknown as { createRawCubeTexture: () => InternalTexture }).createRawCubeTexture = () => {
-      const t = new InternalTexture(engine, InternalTextureSource.CubeRaw);
-      t.isCube = true;
-      return t;
-    };
+    allowRawCubeTextures(engine);
     const scene = new Scene(engine);
     // Tiny textures: generation at full size is covered by @g/materials and is slow on CI.
     const gallery = createGallery(scene, { size: 8 });

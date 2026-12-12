@@ -1,6 +1,7 @@
-import { InternalTexture, InternalTextureSource, NullEngine, Scene } from "@babylonjs/core";
+import { NullEngine, Scene } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { createSkyEnvironment, skyColor, skyFaces } from "../src/environment";
+import { allowRawCubeTextures } from "../src/testing";
 
 const centre = (face: Uint8Array, size: number) => {
   const i = (Math.floor(size / 2) * size + Math.floor(size / 2)) * 4;
@@ -34,12 +35,7 @@ describe("sky", () => {
 
   it("builds a cube texture with diffuse lighting, set as the scene's environment", () => {
     const engine = new NullEngine();
-    // NullEngine has no GL to make a raw cube texture with; stand in an empty one.
-    (engine as unknown as { createRawCubeTexture: () => InternalTexture }).createRawCubeTexture = () => {
-      const t = new InternalTexture(engine, InternalTextureSource.CubeRaw);
-      t.isCube = true;
-      return t;
-    };
+    allowRawCubeTextures(engine);
     const scene = new Scene(engine);
     const env = createSkyEnvironment(scene, { size: 8 });
     expect(scene.environmentTexture).toBe(env);

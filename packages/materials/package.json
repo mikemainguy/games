@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Procedural materials: 20 seeded PBR presets baked on the CPU at load, and a generated sky environment for reflections.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "lint": "eslint .",

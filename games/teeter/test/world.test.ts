@@ -1,5 +1,8 @@
+import { VertexBuffer } from "@babylonjs/core";
 import { assertDeterministic, createHeadlessScene, poseOf } from "@g/testing";
 import { describe, expect, it } from "vitest";
+import { SHAPE_NAMES } from "../src/sim/bag";
+import { boxUvs, createBlockMesh } from "../src/sim/blocks";
 import { DROP_CLEARANCE, MAX_TILT_DEGREES, PLATFORM_TOP } from "../src/sim/rules";
 import { SHAPES } from "../src/sim/shapes";
 import { type World, createWorld } from "../src/sim/world";
@@ -144,5 +147,23 @@ describe("Teeter", () => {
         }),
       { seed: 7, otherSeed: 8 },
     );
+  });
+});
+
+describe("block meshes", () => {
+  it("project texture coordinates onto each face's main axis", () => {
+    // A face facing +x takes (z, y), one facing +y takes (x, z), one facing +z takes (x, y); all offset by 0.5.
+    const positions = [0.1, 0.2, 0.3, 0.1, 0.2, 0.3, 0.1, 0.2, 0.3];
+    const normals = [1, 0, 0, 0, -1, 0, 0, 0.2, 0.9];
+    expect(boxUvs(positions, normals).map((n) => +n.toFixed(2))).toEqual([0.8, 0.7, 0.6, 0.8, 0.6, 0.7]);
+  });
+
+  it("give every shape, the hand-built wedge included, texture coordinates", async () => {
+    const { scene, dispose } = await createHeadlessScene();
+    for (const shape of SHAPE_NAMES) {
+      const mesh = createBlockMesh(scene, shape, shape);
+      expect(mesh.getVerticesData(VertexBuffer.UVKind)?.length).toBe(mesh.getTotalVertices() * 2);
+    }
+    dispose();
   });
 });

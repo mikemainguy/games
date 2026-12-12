@@ -3,7 +3,7 @@
 Built from SPEC.md: stack blocks on a platform balanced on one pivot. Read `docs/framework/` for the packages it uses.
 
 **Sim:** `bag.ts` (seeded shape bags), `shapes.ts` (sizes and masses), `blocks.ts` (meshes and bodies), `platform.ts` (the pivot joint and spring-back), `rules.ts` (pure tuning and decisions), `world.ts` (the dropper, settling, height, game over).
-**View:** `keyboard.ts` and `touch.ts` (drag, Turn and Drop buttons) → `Input`; `view.ts` (camera, colours, pedestal, drop guide); `controls.ts` (screen to world as the camera turns, view keys, drop height), `hud.ts`, `screens.ts` (overlays), `progress.ts` (best height), `tuning.ts` (`?seed=`).
+**View:** `keyboard.ts` and `touch.ts` (drag, Turn and Drop buttons) → `Input`; `view.ts` (camera, pedestal, drop guide); `looks.ts` (each shape's colour and `@g/materials` preset, the reflected sky); `controls.ts` (screen to world as the camera turns, view keys, drop height), `hud.ts`, `screens.ts` (overlays), `progress.ts` (best height), `tuning.ts` (`?seed=`).
 **Tests:** `test/play.ts` has the scripted players (`dropAt`, `stackCentre`, `dropAtRim`).
 
 ## Layout
@@ -13,7 +13,7 @@ Built from SPEC.md: stack blocks on a platform balanced on one pivot. Read `docs
 | `src/sim/` | Game state, rules, physics bodies, win/lose | Headless and deterministic: no rendering, no real time, no `Math.random`, no imports from `src/view` (lint enforces). Babylon nodes, `MeshBuilder` and `PhysicsAggregate` are fine. |
 | `src/sim/rules.ts` | Pure decisions over plain numbers | No Babylon, so they test in isolation |
 | `src/sim/input.ts` | The per-tick `Input` type | The sim only ever sees this, never devices |
-| `src/view/` | Camera, lights, materials, keyboard/touch → `Input`, HUD | Standard Babylon only (`ArcRotateCamera`, `StandardMaterial`…); no game rules |
+| `src/view/` | Camera, lights, materials, keyboard/touch → `Input`, HUD | Standard Babylon (`ArcRotateCamera`, `StandardMaterial`…), plus `@g/materials` for procedural materials; no game rules |
 | `src/view/main.ts` | Browser wiring only | Excluded from coverage, so keep logic out of it |
 | `test/` | Vitest, headless | Sim tests via `@g/testing`; coverage ≥90% |
 | `SPEC.md` | What the game is: the spec it was built from | Keep it current; scope cuts go here |
