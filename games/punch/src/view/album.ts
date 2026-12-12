@@ -5,8 +5,14 @@ import type { MemoryId } from "../sim/layout";
  * Punch's album: the photos and videos people can look back on at each stage of his life.
  * THIS IS THE FILE TO EDIT. Keep the entries in the order things happened: that order is the history.
  *
- * - `src`: a file under games/punch/public/album/ (served as album/<name>), or a full https URL.
- * - `kind`: "photo" or "video". A video can have a `poster` (a still shown before it plays).
+ * - `kind` and `src`:
+ *   - "photo" or "video": a file under games/punch/public/album/ (served as album/<name>), or a full
+ *     https:// address of the image or video file itself (.jpg, .png, .webp, .mp4…). A video can have
+ *     a `poster` (a still shown before it plays).
+ *   - "youtube": any normal YouTube link (watch?v=…, youtu.be/…, shorts/…); a ?t= start time is kept.
+ *   - "pbs": from the PBS video page's Share → Embed, the player link (https://player.pbs.org/…)
+ *     or the whole <iframe …> snippet. The page's own address won't work: it doesn't carry the player's id.
+ *   The tests say which entry is wrong if a link can't be used.
  * - `chapter`: 0 = I First Light & Anchor, 1 = II Friction & Crossing, 2 = III Quiet Resilience,
  *   3 = IV The Earthly Threshold, 4 = V The Unknowable Horizon.
  * - `memory` (optional): also offer it when Punch finds that memory spot (rest, watched, climb, edge, lookout).
@@ -16,10 +22,10 @@ import type { MemoryId } from "../sim/layout";
  */
 export interface AlbumItem {
   chapter: ChapterIndex;
-  kind: "photo" | "video";
+  kind: "photo" | "video" | "youtube" | "pbs";
   src: string;
   poster?: string;
-  /** Describes the picture for people who can't see it. */
+  /** Describes the picture (or what the video shows) for people who can't see it. */
   alt: string;
   caption: string;
   /** When it was taken, as you'd like it shown ("February 2026"). */

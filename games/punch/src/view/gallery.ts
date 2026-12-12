@@ -1,4 +1,5 @@
 import type { AlbumItem } from "./album";
+import { pbsEmbed, youtubeEmbed } from "./embeds";
 
 /** The slideshow's state: which pictures are open and which one shows. Plain data; main.ts draws it. */
 export interface Gallery {
@@ -65,10 +66,15 @@ export const mediaUrl = (src: string, base: string) => (/^https:\/\//.test(src) 
  */
 export function slideHtml(item: AlbumItem, base: string): string {
   const src = escape(mediaUrl(item.src, base));
+  const embed = item.kind === "youtube" ? youtubeEmbed(item.src) : item.kind === "pbs" ? pbsEmbed(item.src) : undefined;
   const media =
-    item.kind === "video"
-      ? `<video src="${src}" controls playsinline muted preload="none"${item.poster ? ` poster="${escape(mediaUrl(item.poster, base))}"` : ""} aria-label="${escape(item.alt)}"></video>`
-      : `<img src="${src}" alt="${escape(item.alt)}" />`;
+    item.kind === "youtube" || item.kind === "pbs"
+      ? embed
+        ? `<div class="embed"><iframe src="${escape(embed)}" title="${escape(item.alt)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`
+        : `<div class="embed missing">${escape(item.alt)}</div>`
+      : item.kind === "video"
+        ? `<video src="${src}" controls playsinline muted preload="none"${item.poster ? ` poster="${escape(mediaUrl(item.poster, base))}"` : ""} aria-label="${escape(item.alt)}"></video>`
+        : `<img src="${src}" alt="${escape(item.alt)}" />`;
   const meta = [item.date, item.credit].filter((s) => s.trim()).map(escape).join(" · ");
   return `${media}<figcaption><span class="caption">${escape(item.caption)}</span>${meta ? `<span class="meta">${meta}</span>` : ""}</figcaption>`;
 }
