@@ -1,0 +1,26 @@
+{
+  "name": "@app/gallery",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Material gallery: every @g/materials preset on a sphere and a box, served by the portal at /materials/.",
+  "scripts": {
+    "build": "vite build",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^9.39.0",
+    "@babylonjs/materials": "^9.39.0",
+    "@g/materials": "workspace:*"
+  },
+  "devDependencies": {
+    "@g/config": "workspace:*",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

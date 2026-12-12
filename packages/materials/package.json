@@ -1,0 +1,32 @@
+{
+  "name": "@g/materials",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Procedural materials: 20 seeded PBR presets baked on the CPU at load, and a generated sky environment for reflections.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@g/core": "workspace:*",
+    "simplex-noise": "^4.0.3"
+  },
+  "devDependencies": {
+    "@babylonjs/core": "^9.39.0",
+    "@babylonjs/materials": "^9.39.0",
+    "@g/config": "workspace:*",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@babylonjs/core": "^9.39.0",
+    "@babylonjs/materials": "^9.39.0"
+  }
+}

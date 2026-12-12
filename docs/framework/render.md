@@ -58,4 +58,4 @@ The loop guarantees physics speed follows elapsed time, not frame rate: 30 fps a
 ## Not built (yet)
 
 - **Interpolation between ticks.** Bodies move in whole ticks. At 60 ticks/s on a 60 Hz display that's smooth. On 120 Hz+ displays it may look slightly steppy. If a game shows that, use `alpha` from `onFrame`, and extract a helper once a second game needs it (pri-hdnyt8t).
-- **Camera rigs and visual helpers.** Use Babylon's cameras and materials directly.
+- **Camera rigs and visual helpers.** Use Babylon's cameras directly. For ready-made procedural materials (metal, glass, wood, neon…), see `@g/materials` ([materials.md](materials.md)).

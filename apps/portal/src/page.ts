@@ -3,6 +3,17 @@ import type { Game } from "./catalog.ts";
 export interface PageOptions {
   /** Public GitHub repo, for the "How it was made" links (gol-w7gjc1s). */
   repoUrl: string;
+  /** Linked from the footer. */
+  extras?: readonly ExtraSite[];
+}
+
+/** A built app served at /<path>/ next to the games, such as the material gallery. */
+export interface ExtraSite {
+  /** Repo-relative folder whose dist/ is served, e.g. "apps/gallery". */
+  dir: string;
+  /** URL path segment, e.g. "materials". */
+  path: string;
+  title: string;
 }
 
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -62,7 +73,10 @@ ul.games { list-style: none; padding: 0; display: grid; gap: 1.25rem; grid-templ
 `;
 
 /** The launcher page: every game as a card, newest first. Static HTML, no scripts. */
-export function renderLauncher(games: readonly Game[], { repoUrl }: PageOptions): string {
+export function renderLauncher(games: readonly Game[], { repoUrl, extras = [] }: PageOptions): string {
+  const tools = extras.length
+    ? `\n<p>Also here: ${extras.map((e) => `<a href="/${escapeHtml(e.path)}/">${escapeHtml(e.title)}</a>`).join(", ")}.</p>`
+    : "";
   const list = games.length
     ? `<ul class="games">\n${games.map((g) => card(g, repoUrl)).join("\n")}\n</ul>`
     : '<p class="empty">No games yet. The first one is on its way.</p>';
@@ -85,7 +99,7 @@ ${list}
 </main>
 <footer>
 <p>Everything here is built in the open: <a href="${escapeHtml(repoUrl)}">source</a> and the
-<a href="${escapeHtml(repoUrl)}/tree/main/docs/vrek">plans, principles and decisions</a> behind it.</p>
+<a href="${escapeHtml(repoUrl)}/tree/main/docs/vrek">plans, principles and decisions</a> behind it.</p>${tools}
 </footer>
 </body>
 </html>

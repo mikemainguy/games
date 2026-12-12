@@ -1,0 +1,11 @@
+import { defineVitestConfig } from "@g/config/vitest";
+
+export default defineVitestConfig({
+  test: {
+    // main.ts is browser wiring only (DOM, real Engine); everything it calls is tested.
+    coverage: { exclude: ["src/main.ts"] },
+    // The smoke test builds all 20 materials and renders a frame: fast locally, but CI's
+    // runners are many times slower than Vitest's 5 s default (as for Rolly).
+    testTimeout: 60_000,
+  },
+});

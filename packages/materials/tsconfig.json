@@ -1,0 +1,4 @@
+{
+  "extends": "@g/config/tsconfig.dom.json",
+  "include": ["src", "test", "vitest.config.ts"]
+}
