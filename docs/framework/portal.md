@@ -27,6 +27,10 @@ The launcher is a single static page of game cards. Every game is served from it
 
 The card shows the title (linking to the game), description, platforms, release date and controls. It also has "How it was made" links: the game's `SPEC.md`, its source folder, and the commits that cite its Vrek issue (gol-w7gjc1s).
 
+## Other apps on the site
+
+`cli.ts` passes `extras`: built apps copied from their `dist/` to `/<path>/` and linked in the footer. Today there is one: the material gallery (`apps/gallery`), at `/materials/`. Each extra must be a dependency of `@app/portal`, so Turbo builds it first; a missing build fails the portal build.
+
 ## Building
 
 ```sh

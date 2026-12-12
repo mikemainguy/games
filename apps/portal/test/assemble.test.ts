@@ -41,4 +41,20 @@ describe("assemblePortal", () => {
     );
     expect(existsSync(join(site(root), "keep.txt"))).toBe(true);
   });
+
+  it("copies extra apps to /<path>/ and links them from the footer", () => {
+    const root = repo({ ...builtGame("alpha"), "apps/gallery/dist/index.html": "<html>gallery</html>" });
+    const extras = [{ dir: "apps/gallery", path: "materials", title: "Material gallery" }];
+    assemblePortal({ root, outDir: site(root), includeDrafts: false, repoUrl: REPO, extras });
+    expect(readFileSync(join(site(root), "materials/index.html"), "utf8")).toBe("<html>gallery</html>");
+    expect(readFileSync(join(site(root), "index.html"), "utf8")).toContain('<a href="/materials/">Material gallery</a>');
+  });
+
+  it("fails clearly when an extra app isn't built", () => {
+    const root = repo(builtGame("alpha"));
+    const extras = [{ dir: "apps/gallery", path: "materials", title: "Material gallery" }];
+    expect(() => assemblePortal({ root, outDir: site(root), includeDrafts: true, repoUrl: REPO, extras })).toThrow(
+      /not built yet: apps\/gallery/,
+    );
+  });
 });

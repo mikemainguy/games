@@ -9,7 +9,7 @@ This folder is a complete small game and the starting point for every new one. R
 | `src/sim/` | Game state, rules, physics bodies, win/lose | Headless and deterministic: no rendering, no real time, no `Math.random`, no imports from `src/view` (lint enforces). Babylon nodes, `MeshBuilder` and `PhysicsAggregate` are fine. |
 | `src/sim/rules.ts` | Pure decisions over plain numbers | No Babylon, so they test in isolation |
 | `src/sim/input.ts` | The per-tick `Input` type | The sim only ever sees this, never devices |
-| `src/view/` | Camera, lights, materials, keyboard/touch → `Input`, HUD | Standard Babylon only (`ArcRotateCamera`, `StandardMaterial`…); no game rules |
+| `src/view/` | Camera, lights, materials, keyboard/touch → `Input`, HUD | Standard Babylon (`ArcRotateCamera`, `StandardMaterial`…), plus `@g/materials` for procedural materials (docs/framework/materials.md); no game rules |
 | `src/view/main.ts` | Browser wiring only | Excluded from coverage, so keep logic out of it |
 | `test/` | Vitest, headless | Sim tests via `@g/testing`; coverage ≥90% |
 | `SPEC.md` | What the game is: the spec it was built from | Keep it current; scope cuts go here |

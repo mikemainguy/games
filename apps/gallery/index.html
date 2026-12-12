@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Material gallery</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1219; color: #e8ecf4;
+        font: 14px system-ui, sans-serif; }
+      #view { width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+      #panel { position: fixed; top: 12px; left: 12px; width: 190px; max-height: calc(100% - 24px); overflow: auto;
+        background: rgba(15, 18, 25, 0.82); border: 1px solid #2a3140; border-radius: 8px; padding: 10px 12px; }
+      #panel h1 { font-size: 16px; margin: 0 0 4px; }
+      #panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #8a94a8; margin: 10px 0 4px; }
+      #panel button { display: block; width: 100%; text-align: left; background: none; border: 0; color: inherit;
+        padding: 3px 6px; border-radius: 4px; cursor: pointer; font: inherit; }
+      #panel button:hover { background: #2a3140; }
+      #panel .row { display: flex; gap: 6px; margin: 8px 0; }
+      #panel input { width: 60px; background: #1b2130; color: inherit; border: 1px solid #2a3140; border-radius: 4px; padding: 3px; }
+      #panel .row button { width: auto; border: 1px solid #2a3140; }
+      #status { color: #8a94a8; font-size: 12px; }
+      #about { position: fixed; bottom: 16px; left: 0; right: 0; text-align: center; pointer-events: none; }
+      a { color: #7fb4ff; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="panel">
+      <h1>Material gallery</h1>
+      <div id="status">Loading…</div>
+      <div class="row">
+        <input id="seed" type="number" value="1" min="1" aria-label="Seed" />
+        <button id="reseed">Reseed</button>
+        <button id="overview">All</button>
+      </div>
+      <div id="list"></div>
+      <p><a href="/">← Games</a></p>
+    </div>
+    <div id="about"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
