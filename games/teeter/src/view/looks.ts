@@ -26,6 +26,11 @@ export const SHAPE_PRESETS: Record<ShapeName, PresetName> = {
 /** Blocks are about a unit across, so 128 px textures are plenty and generate four times faster. */
 const BLOCK_TEXTURE_SIZE = 128;
 
+export interface LooksOptions {
+  /** Texture size for every material, overriding the defaults. Tests pass a tiny one to stay fast on CI. */
+  textureSize?: number;
+}
+
 export interface Looks {
   shapes: Record<ShapeName, Material>;
   platform: Material;
@@ -38,7 +43,8 @@ export interface Looks {
  * Built once; the hanging block reuses its shape's material, faded with
  * mesh.visibility.
  */
-export function createLooks(scene: Scene): Looks {
+export function createLooks(scene: Scene, { textureSize }: LooksOptions = {}): Looks {
+  const blockSize = textureSize ?? BLOCK_TEXTURE_SIZE;
   // The sky is only reflected, never shown. The camera looks down on the tower,
   // so block sides mostly mirror the ground half: a bright, warm ground keeps
   // the copper cube orange and the crystal wedge purple, not near-black.
@@ -46,12 +52,12 @@ export function createLooks(scene: Scene): Looks {
   const shapes = Object.fromEntries(
     SHAPE_NAMES.map((name) => [
       name,
-      makeMaterial(scene, SHAPE_PRESETS[name], { name, tint: SHAPE_COLORS[name], size: BLOCK_TEXTURE_SIZE }),
+      makeMaterial(scene, SHAPE_PRESETS[name], { name, tint: SHAPE_COLORS[name], size: blockSize }),
     ]),
   ) as Record<ShapeName, Material>;
   return {
     shapes,
-    platform: makeMaterial(scene, "brushedSteel", { name: "platform", scale: 2 }),
-    stone: makeMaterial(scene, "marble", { name: "pedestal", tint: "#4a5060", size: BLOCK_TEXTURE_SIZE }),
+    platform: makeMaterial(scene, "brushedSteel", { name: "platform", scale: 2, size: textureSize ?? 256 }),
+    stone: makeMaterial(scene, "marble", { name: "pedestal", tint: "#4a5060", size: blockSize }),
   };
 }

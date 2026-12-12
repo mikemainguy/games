@@ -157,7 +157,8 @@ describe("smoke: the whole game renders headless", () => {
   it("dresses the world, follows the tower and runs frames through the game loop", async () => {
     const { engine, scene, physics, dispose } = await createHeadlessScene();
     allowRawCubeTextures(engine);
-    const view = createView(scene);
+    // Tiny textures: full-size generation is covered by @g/materials and is slow on CI.
+    const view = createView(scene, undefined, { textureSize: 8 });
     const world = createWorld(scene, physics, { seed: 5 });
     view.dress(world);
     expect(world.platform.mesh.material?.name).toBe("platform");

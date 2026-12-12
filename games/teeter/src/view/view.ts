@@ -12,7 +12,7 @@ import {
 import { VIEW_STEP } from "./controls";
 import { PLATFORM_RADIUS } from "../sim/rules";
 import type { World } from "../sim/world";
-import { createLooks } from "./looks";
+import { type LooksOptions, createLooks } from "./looks";
 
 /** The hanging block is its shape's material, faded so it reads as "not placed yet". */
 export const HANGING_VISIBILITY = 0.7;
@@ -46,7 +46,7 @@ function material(scene: Scene, name: string, color: Color3, alpha = 1): Standar
 }
 
 /** Camera, lights, the pedestal, materials (looks.ts) and the drop guide: kept out of the sim. */
-export function createView(scene: Scene, canvas?: HTMLCanvasElement): View {
+export function createView(scene: Scene, canvas?: HTMLCanvasElement, looks: LooksOptions = {}): View {
   scene.clearColor.set(0.08, 0.1, 0.15, 1);
   const camera = new ArcRotateCamera("camera", CAMERA_ALPHA, CAMERA_BETA, CAMERA_RADIUS, new Vector3(0, 1, 0), scene);
   camera.minZ = 0.1;
@@ -65,7 +65,7 @@ export function createView(scene: Scene, canvas?: HTMLCanvasElement): View {
   new HemisphericLight("sky", new Vector3(0.2, 1, -0.3), scene).intensity = 0.75;
   new DirectionalLight("sun", new Vector3(-0.4, -1, 0.6), scene).intensity = 0.55;
 
-  const { shapes, platform: platformLook, stone } = createLooks(scene);
+  const { shapes, platform: platformLook, stone } = createLooks(scene, looks);
   const guideLook = material(scene, "guide", new Color3(1, 1, 1), 0.35);
   guideLook.emissiveColor = new Color3(0.6, 0.6, 0.6);
 
