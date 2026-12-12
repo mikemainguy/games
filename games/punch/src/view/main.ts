@@ -96,6 +96,7 @@ window.addEventListener(
 $("remember").addEventListener("click", () => reminisce && openAlbum(reminisce.take()));
 $("look-back").addEventListener("click", () => openAlbum(ALBUM));
 $("look-back").hidden = !chapters;
+$("share-thoughts").hidden = !chapters; // the "Remember Punch" page (remember/index.html)
 $("close-gallery").addEventListener("click", closeAlbum);
 $("next").addEventListener("click", () => gallery.next());
 $("previous").addEventListener("click", () => gallery.previous());

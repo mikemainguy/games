@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Remember Punch</title>
+    <meta name="description" content="Share your own thoughts about Punch, the young macaque who carried his plush everywhere." />
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; min-height: 100vh; background: linear-gradient(#2a2340, #120f1f 70%); color: #f3ece2;
+        font: 17px/1.55 system-ui, sans-serif; }
+      main { max-width: 640px; margin: 0 auto; padding: 48px 22px 64px; }
+      h1 { font: 400 38px Georgia, "Times New Roman", serif; margin: 0 0 6px; color: #fff6e6; }
+      .lede { font: italic 19px Georgia, "Times New Roman", serif; color: #f3d7b0; margin: 0 0 28px; }
+      h2 { font-size: 15px; font-weight: 600; letter-spacing: 0.04em; color: #c9bfd8; margin: 28px 0 10px; }
+      .hint { font-size: 14px; color: #a99fb8; margin: -4px 0 12px; }
+      #prompts { display: grid; gap: 8px; }
+      button, .button { font: 600 15px system-ui, sans-serif; color: #f3ece2; background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 240, 220, 0.25); border-radius: 10px; padding: 10px 14px; cursor: pointer; text-decoration: none; }
+      button:disabled { opacity: 0.4; cursor: default; }
+      button.prompt { text-align: left; font: italic 16px Georgia, "Times New Roman", serif; border-style: dashed; }
+      textarea { box-sizing: border-box; width: 100%; min-height: 120px; padding: 12px; border-radius: 10px; resize: vertical;
+        font: 17px/1.5 Georgia, "Times New Roman", serif; color: #fff7ec; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 240, 220, 0.3); }
+      #count { font-size: 13px; color: #f0b27a; min-height: 1.2em; margin-top: 4px; }
+      .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+      .primary { background: #c8802e; border-color: #e6aa68; }
+      #note { min-height: 1.4em; color: #f3d7b0; font-size: 15px; }
+      .small { font-size: 13px; color: #8f86a0; margin-top: 30px; }
+      footer { margin-top: 36px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Remember Punch</h1>
+      <p class="lede">He carried his plush everywhere, and slowly found his place. Many of us were moved by him. If you'd like, say something about him.</p>
+
+      <h2>Not sure what to say?</h2>
+      <p class="hint">Start with one of these. They're only suggestions, to change however you like.</p>
+      <div id="prompts"></div>
+
+      <h2><label for="message">Your words</label></h2>
+      <textarea id="message" placeholder="What did Punch mean to you?"></textarea>
+      <div id="count" aria-live="polite"></div>
+
+      <h2>Share them</h2>
+      <p class="hint">Each button opens the site with your words and the game's link, for you to post. Nothing is posted for you.</p>
+      <div class="row">
+        <button id="native" type="button" class="primary">Share…</button>
+        <button type="button" data-share="x">X</button>
+        <button type="button" data-share="bluesky">Bluesky</button>
+        <button type="button" data-share="threads">Threads</button>
+        <button type="button" data-share="facebook">Facebook</button>
+        <button id="copy" type="button">Copy (for Instagram or anywhere)</button>
+      </div>
+      <p id="note" aria-live="polite"></p>
+
+      <footer>
+        <a id="play" class="button" href="../">Walk through his day</a>
+        <p class="small">In memory of Punch · 2025 – December 11, 2026. This page keeps nothing you write: it stays on your device until you share it.</p>
+      </footer>
+    </main>
+    <script type="module" src="/src/remember/main.ts"></script>
+  </body>
+</html>

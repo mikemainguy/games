@@ -51,6 +51,9 @@
         font: italic 18px Georgia, "Times New Roman", serif; color: #fff6e6; background: rgba(20, 16, 30, 0.45);
         border: 1px solid rgba(255, 240, 220, 0.5); border-radius: 999px; padding: 8px 20px; cursor: pointer; }
       #gallery { z-index: 20; background: rgba(10, 8, 18, 0.92); }
+      /* A link that looks like the shell's buttons: the memorial card's "Share your thoughts" (remember/). */
+      a.button { font: 600 16px system-ui, sans-serif; color: #e8ecf4; background: rgba(60, 70, 90, 0.85); text-decoration: none;
+        border: 1px solid #6a7590; border-radius: 8px; padding: 10px 16px; }
       body:has(#gallery.shown) :is(#narration, #chapter, #status) { visibility: hidden; }
       #gallery .frame { width: min(92vw, 900px); }
       #slide { margin: 0; touch-action: pan-y; user-select: none; }
@@ -111,6 +114,7 @@
         <p class="memorial">In memory of Punch · 2025 – December 11, 2026</p>
         <div class="row">
           <button id="look-back" type="button" hidden>Look back at Punch's album</button>
+          <a id="share-thoughts" class="button" href="remember/" hidden>Share your thoughts about Punch</a>
           <button id="again" type="button" class="primary">Walk through the day again</button>
         </div>
       </div>
