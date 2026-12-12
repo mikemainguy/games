@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Teeter</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #141a26; }
+      [hidden] { display: none !important; } /* the stylesheet sets display on these, which would beat the hidden attribute */
+      #game { width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+      #status, #stats { position: fixed; left: 0; right: 0; text-align: center;
+        font: 600 18px system-ui, sans-serif; color: #e8ecf4; pointer-events: none; }
+      #status { top: 12px; padding: 0 70px; }
+      #stats { bottom: 84px; font-weight: 500; font-variant-numeric: tabular-nums; color: #b8c0d0; padding: 0 12px; }
+      @media (max-width: 600px) { #status, #stats { font-size: 14px; } }
+      button { font: 600 16px system-ui, sans-serif; color: #e8ecf4; background: rgba(60, 70, 90, 0.85);
+        border: 1px solid #6a7590; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+      button.primary { background: #c8802e; border-color: #e6aa68; }
+      #buttons { position: fixed; top: 10px; right: 10px; }
+      #view-buttons { position: fixed; top: 10px; left: 10px; display: flex; gap: 8px; }
+      /* Turn and Drop: big thumb targets at the bottom, on every device (a mouse can use them too). */
+      #actions { position: fixed; bottom: 16px; left: 0; right: 0; display: flex; justify-content: center; gap: 16px; }
+      #actions button { min-width: 120px; padding: 14px 20px; font-size: 18px; }
+      .overlay { position: fixed; inset: 0; display: none; place-items: center; padding: 24px;
+        background: rgba(15, 18, 25, 0.72); color: #e8ecf4; font: 16px system-ui, sans-serif; text-align: center; }
+      .overlay.shown { display: grid; }
+      .overlay h2 { margin: 0 0 12px; font-size: 26px; }
+      .overlay p { margin: 6px 0; color: #c8cfdc; max-width: 24em; }
+      .overlay .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="status"></div>
+    <div id="stats"></div>
+    <div id="buttons">
+      <button id="pause" type="button" aria-label="Pause">❚❚</button>
+    </div>
+    <div id="view-buttons">
+      <button id="view-left" type="button" aria-label="Turn the view left">⟲</button>
+      <button id="view-right" type="button" aria-label="Turn the view right">⟳</button>
+    </div>
+    <div id="actions">
+      <button id="turn" type="button">⟳ Turn</button>
+      <button id="drop" type="button" class="primary">Drop</button>
+    </div>
+
+    <div id="overlay-paused" class="overlay">
+      <div>
+        <h2>Paused</h2>
+        <div class="row">
+          <button id="resume" type="button" class="primary">Resume</button>
+          <button class="restart" type="button">Restart</button>
+          <button class="exit" type="button">Exit</button>
+        </div>
+      </div>
+    </div>
+    <div id="overlay-over" class="overlay">
+      <div>
+        <h2 id="over-title"></h2>
+        <div id="over-lines"></div>
+        <div class="row">
+          <button class="restart primary" type="button">Retry</button>
+          <button class="exit" type="button">Exit</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/view/main.ts"></script>
+  </body>
+</html>

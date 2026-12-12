@@ -55,6 +55,20 @@ The material owns its textures and its animation: `material.dispose()` frees bot
 
 Each textured preset takes about 20–250 ms to generate at 256 px on a desktop (all 18 take about 1 s). Make materials once while loading, not per frame, and share one material between meshes that look the same. At runtime they cost the same as any PBRMaterial with 2–4 textures. Glass, water and ice are alpha-blended, so they are sorted and drawn after opaque meshes.
 
+## Testing a view that uses it
+
+`NullEngine` can't create the sky's cube texture. In a game's view smoke test, call `allowRawCubeTextures(engine)` from `@g/materials/testing` on the headless engine before building the view:
+
+```ts
+import { allowRawCubeTextures } from "@g/materials/testing";
+
+const { engine, scene, physics, dispose } = await createHeadlessScene();
+allowRawCubeTextures(engine);
+const view = createView(scene); // may call createSkyEnvironment and makeMaterial
+```
+
+It lives here, not in `@g/testing`, because test helpers there stay headless like the sims they drive. In tests, pass a small `size` (such as 8) when generating many materials: CI runners are much slower than a laptop.
+
 ## Lower-level pieces
 
 - `createNoise(seed)` gives the tileable `simplex`, `fbm`, `ridged` and `worley` noise the presets use. It's handy for your own textures.

@@ -1,0 +1,14 @@
+{
+  "slug": "teeter",
+  "title": "Teeter",
+  "description": "Stack odd-shaped blocks on a platform balanced on one pivot, and build as high as you can before it tips.",
+  "status": "draft",
+  "released": null,
+  "platforms": [
+    "desktop",
+    "mobile"
+  ],
+  "controls": "Arrows or WASD to move, Q/E to turn, Space to drop, R to restart",
+  "color": "#f05a33",
+  "vrekIssue": "iss-30j20x4"
+}
