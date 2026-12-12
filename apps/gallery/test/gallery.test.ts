@@ -28,7 +28,8 @@ describe("smoke: the gallery builds headless", () => {
       return t;
     };
     const scene = new Scene(engine);
-    const gallery = createGallery(scene);
+    // Tiny textures: generation at full size is covered by @g/materials and is slow on CI.
+    const gallery = createGallery(scene, { size: 8 });
     expect(scene.environmentTexture).not.toBeNull();
     for (const slot of gallery.slots) gallery.build(slot.name, 1);
     const sphere = scene.getMeshByName("polishedGold.sphere")!;

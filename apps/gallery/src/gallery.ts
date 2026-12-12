@@ -24,8 +24,13 @@ export interface Gallery {
   focusOf(name: PresetName): Vector3;
 }
 
+export interface GalleryOptions {
+  /** Generated texture size in pixels. Default 256; tests use a tiny size to stay fast on CI. */
+  size?: number;
+}
+
 /** The stage (sky, lights, glow, floor) and a sphere plus a box (a torus for neon) per preset. */
-export function createGallery(scene: Scene): Gallery {
+export function createGallery(scene: Scene, { size = 256 }: GalleryOptions = {}): Gallery {
   const env = createSkyEnvironment(scene);
   scene.createDefaultSkybox(env, true, 400, 0.25);
   new HemisphericLight("fill", new Vector3(0, 1, 0), scene).intensity = 0.3;
@@ -58,7 +63,7 @@ export function createGallery(scene: Scene): Gallery {
   const build = (name: PresetName, seed: number): Material => {
     const targets = meshes.get(name)!;
     const old = targets[0]!.material;
-    const material = makeMaterial(scene, name, { seed });
+    const material = makeMaterial(scene, name, { seed, size });
     for (const mesh of targets) mesh.material = material;
     old?.dispose();
     return material;
