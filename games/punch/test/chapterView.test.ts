@@ -28,9 +28,11 @@ describe("chapter titles", () => {
     expect(biggest).toBeLessThan(0.025); // at 60 fps no frame changes it by more than 2.5%
   });
 
-  it("names all five chapters", () => {
-    expect(Object.values(CHAPTER_TITLES)).toHaveLength(5);
-    expect(CHAPTER_TITLES[4]).toMatch(/Unknowable Horizon/);
+  it("names all five chapters, each differently (the words are the user's to edit)", () => {
+    const titles = Object.values(CHAPTER_TITLES);
+    expect(titles).toHaveLength(5);
+    expect(titles.every((t) => t.trim().length > 0)).toBe(true);
+    expect(new Set(titles).size).toBe(5);
   });
 
   it("shows each new chapter in turn, never cuts one short, and waits through a pause", () => {
