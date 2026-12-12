@@ -2,8 +2,8 @@
   "slug": "teeter",
   "title": "Teeter",
   "description": "Stack odd-shaped blocks on a platform balanced on one pivot, and build as high as you can before it tips.",
-  "status": "draft",
-  "released": null,
+  "status": "live",
+  "released": "2026-12-12",
   "platforms": [
     "desktop",
     "mobile"
