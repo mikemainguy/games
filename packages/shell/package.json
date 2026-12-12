@@ -6,7 +6,10 @@
   "description": "The browser shell every game repeats: camera-relative input, held keys, pause and overlays, saved bests, URL switches and the page's base CSS.",
   "exports": {
     ".": "./src/index.ts",
-    "./shell.css": "./src/shell.css"
+    "./shell.css": {
+      "types": "./src/shell.css.d.ts",
+      "default": "./src/shell.css"
+    }
   },
   "scripts": {
     "lint": "eslint .",

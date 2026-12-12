@@ -18,7 +18,8 @@
     "@g/core": "workspace:*",
     "@g/materials": "workspace:*",
     "@g/physics": "workspace:*",
-    "@g/render": "workspace:*"
+    "@g/render": "workspace:*",
+    "@g/shell": "workspace:*"
   },
   "devDependencies": {
     "@g/config": "workspace:*",

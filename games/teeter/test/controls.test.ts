@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { DROP_GAP, DROP_GAP_RANGE, VIEW_STEP, dropGapFor, screenToWorld, viewTurnForKey } from "../src/view/controls";
+import { screenToWorld } from "@g/shell";
+import { DROP_GAP, DROP_GAP_RANGE, VIEW_STEP, dropGapFor, viewTurnForKey } from "../src/view/controls";
 import { CAMERA_ALPHA } from "../src/view/view";
 
 const press = { turn: 1, drop: true } as const;
 
+// screenToWorld lives in @g/shell; these pin it to Teeter's camera.
 describe("screen to world", () => {
   it("keeps screen right as +x and up as +z from the starting view, and passes presses through", () => {
     expect(screenToWorld({ x: 1, z: 0, ...press }, CAMERA_ALPHA)).toEqual({ x: 1, z: 0, ...press });

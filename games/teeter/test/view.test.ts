@@ -1,22 +1,19 @@
 import { createFixedStepper } from "@g/core";
 import { allowRawCubeTextures } from "@g/materials/testing";
 import { createGameLoop } from "@g/render";
-import { TEST_STEP_MS, createHeadlessScene } from "@g/testing";
+import { TEST_STEP_MS, createHeadlessScene, keyEvent as key, pointerEvent as pointer } from "@g/testing";
 import { describe, expect, it } from "vitest";
 import { DROPPER_SPEED } from "../src/sim/rules";
 import { createWorld } from "../src/sim/world";
 import { formatHeight, hudText } from "../src/view/hud";
 import { createKeyboardInput } from "../src/view/keyboard";
-import { BEST_KEY, createProgress } from "../src/view/progress";
-import { canTogglePause, isPauseKey, isRunning, overSummary, overlayFor } from "../src/view/screens";
+import { createProgress } from "../src/view/progress";
+import { canTogglePause, isRunning, overSummary, overlayFor } from "../src/view/screens";
 import { combineInputs, createPointerInput } from "../src/view/touch";
-import { seedFromUrl } from "../src/view/tuning";
 import { VIEW_STEP } from "../src/view/controls";
 import { CAMERA_RADIUS, HANGING_VISIBILITY, createView } from "../src/view/view";
 import { stackCentre } from "./play";
 
-const key = (type: string, k: string) => Object.assign(new Event(type, { cancelable: true }), { key: k });
-const pointer = (type: string, x: number, y: number, pointerId = 1) => Object.assign(new Event(type), { clientX: x, clientY: y, pointerId });
 
 describe("keyboard input", () => {
   it("maps arrows and WASD to axes, Q/E to turns and Space to drop", () => {
@@ -103,7 +100,6 @@ describe("hud and screens", () => {
     expect(isRunning({ paused: true, phase: "playing" })).toBe(false);
     expect(canTogglePause({ paused: false, phase: "lost" })).toBe(false);
     expect(canTogglePause({ paused: true, phase: "playing" })).toBe(true);
-    expect(["Escape", "p", "P", "x"].map(isPauseKey)).toEqual([true, true, true, false]);
   });
 
   it("sums up a run", () => {
@@ -121,35 +117,14 @@ describe("hud and screens", () => {
 });
 
 describe("progress", () => {
-  it("keeps the best height, and only a better one replaces it", () => {
-    const data = new Map<string, string>();
+  it("keeps the best height under the key existing saves use, and only a better one replaces it", () => {
+    const data = new Map<string, string>([["teeter:best-cm", "120"]]);
     const store = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
     const progress = createProgress(store);
-    expect(progress.best).toBeUndefined();
-    expect(progress.finish(0)).toBe(false);
-    expect(progress.finish(150)).toBe(true);
-    expect(progress.finish(150)).toBe(false);
-    expect(progress.finish(90)).toBe(false);
-    expect(data.get(BEST_KEY)).toBe("150");
-    expect(createProgress(store).best).toBe(150);
-  });
-
-  it("works for this page only when storage is missing or throws", () => {
-    const broken = { getItem: () => { throw new Error("denied"); }, setItem: () => { throw new Error("full"); } };
-    const progress = createProgress(broken);
-    expect(progress.best).toBeUndefined();
-    expect(progress.finish(80)).toBe(true);
-    expect(progress.best).toBe(80);
-    expect(createProgress(undefined).best).toBeUndefined();
-  });
-});
-
-describe("seed", () => {
-  it("takes ?seed= when it is a whole number, else a fresh one", () => {
-    expect(seedFromUrl("?seed=42", () => 0.5)).toBe(42);
-    expect(seedFromUrl("?seed=-3", () => 0.5)).toBe(2 ** 31);
-    expect(seedFromUrl("", () => 0.25)).toBe(2 ** 30);
-    expect(seedFromUrl("?seed=abc", () => 0)).toBe(0);
+    expect(progress.value).toBe(120);
+    expect([progress.offer(0), progress.offer(90), progress.offer(150)]).toEqual([false, false, true]);
+    expect(data.get("teeter:best-cm")).toBe("150");
+    expect(createProgress(undefined).value).toBeUndefined();
   });
 });
 

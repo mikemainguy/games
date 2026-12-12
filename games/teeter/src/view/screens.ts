@@ -21,9 +21,6 @@ export const isRunning = (session: Session) => !session.paused;
 /** Pause can be toggled only during play, not once the run is over. */
 export const canTogglePause = (session: Session) => session.phase === "playing";
 
-/** Esc or P toggles pause on a keyboard. */
-export const isPauseKey = (key: string) => key === "Escape" || key.toLowerCase() === "p";
-
 export interface RunResult {
   /** The run's best height, in centimetres. */
   height: number;

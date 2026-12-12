@@ -3,15 +3,16 @@ import { Engine, Scene } from "@babylonjs/core";
 import { createFixedStepper } from "@g/core";
 import { enablePhysics, initPhysics } from "@g/physics";
 import { createGameLoop } from "@g/render";
+import "@g/shell/shell.css";
+import { createOverlays, fillCard, isPauseKey, pauseWhenHidden, screenToWorld, seedParam } from "@g/shell";
 import { toCentimetres } from "../sim/rules";
 import { type World, createWorld } from "../sim/world";
 import { hudText } from "./hud";
-import { dropGapFor, screenToWorld, viewTurnForKey } from "./controls";
+import { dropGapFor, viewTurnForKey } from "./controls";
 import { createKeyboardInput } from "./keyboard";
 import { createProgress } from "./progress";
-import { type Session, canTogglePause, isPauseKey, isRunning, overSummary, overlayFor } from "./screens";
+import { type Session, canTogglePause, isRunning, overSummary, overlayFor } from "./screens";
 import { combineInputs, createPointerInput } from "./touch";
-import { seedFromUrl } from "./tuning";
 import { createView } from "./view";
 
 const STEP_MS = 1000 / 60;
@@ -40,10 +41,10 @@ const start = () => {
   world?.dispose();
   session.paused = false;
   newBest = false;
-  bestBefore = progress.best;
-  world = createWorld(scene, physics, { seed: seedFromUrl(location.search, Math.random), dropGap });
+  bestBefore = progress.value;
+  world = createWorld(scene, physics, { seed: seedParam(location.search, Math.random), dropGap });
   world.events.on("lost", ({ best }) => {
-    newBest = progress.finish(toCentimetres(best));
+    newBest = progress.offer(toCentimetres(best));
   });
   view.dress(world);
 };
@@ -57,9 +58,7 @@ window.addEventListener("keydown", (event) => {
   else if (event.key.toLowerCase() === "r") start();
   else if (viewTurnForKey(event.key)) view.turnView(viewTurnForKey(event.key)!);
 });
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) setPaused(true);
-});
+pauseWhenHidden(document, () => setPaused(true));
 $("pause").addEventListener("click", () => setPaused(true));
 $("resume").addEventListener("click", () => setPaused(false));
 $("turn").addEventListener("click", () => pointer.turn());
@@ -69,27 +68,19 @@ $("drop").addEventListener("click", () => pointer.drop());
 for (const button of document.querySelectorAll(".restart")) button.addEventListener("click", start);
 for (const button of document.querySelectorAll(".exit")) button.addEventListener("click", () => location.assign("/"));
 
-const overlays = { paused: $("overlay-paused"), over: $("overlay-over") };
+const overlays = createOverlays({ paused: $("overlay-paused"), over: $("overlay-over") }, [$("buttons"), $("view-buttons"), $("actions")]);
 const status = $("status");
 const stats = $("stats");
-let shown = "";
 const showOverlay = () => {
   const overlay = overlayFor(now());
-  if (overlay === shown) return;
-  shown = overlay;
-  for (const [name, element] of Object.entries(overlays)) element.classList.toggle("shown", name === overlay);
-  $("buttons").hidden = overlay !== "none";
-  $("view-buttons").hidden = overlay !== "none";
-  $("actions").hidden = overlay !== "none";
-  if (overlay !== "over") return;
-  const { title, lines } = overSummary({
+  if (!overlays.show(overlay) || overlay !== "over") return;
+  const card = overSummary({
     height: toCentimetres(world.best),
     placed: world.placed,
     best: bestBefore,
     newBest,
   });
-  $("over-title").textContent = title;
-  $("over-lines").replaceChildren(...lines.map((line) => Object.assign(document.createElement("p"), { textContent: line })));
+  fillCard(document, $("over-title"), $("over-lines"), card);
 };
 
 createGameLoop({
@@ -105,7 +96,7 @@ createGameLoop({
       phase: world.phase,
       height: toCentimetres(world.height),
       runBest: toCentimetres(world.best),
-      best: progress.best,
+      best: progress.value,
       placed: world.placed,
       nextShape: world.nextShape,
       controls: touch ? "touch" : "keys",

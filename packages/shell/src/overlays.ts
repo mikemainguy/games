@@ -3,7 +3,7 @@ export interface Toggleable {
   classList: { toggle(token: string, force?: boolean): boolean };
 }
 export interface Hideable {
-  hidden: boolean;
+  hidden: HTMLElement["hidden"];
 }
 
 export interface Overlays<N extends string> {
