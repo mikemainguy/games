@@ -16,7 +16,8 @@
     "@babylonjs/core": "^9.39.0",
     "@g/core": "workspace:*",
     "@g/physics": "workspace:*",
-    "@g/render": "workspace:*"
+    "@g/render": "workspace:*",
+    "@g/shell": "workspace:*"
   },
   "devDependencies": {
     "@g/config": "workspace:*",

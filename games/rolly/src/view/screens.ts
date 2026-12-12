@@ -25,9 +25,6 @@ export const isRunning = (session: Session) => overlayFor(session) === "none";
 /** Pause can be toggled only during play: not on the start screen or a finished level. */
 export const canTogglePause = (session: Session) => session.started && session.phase !== "won";
 
-/** Esc or P toggles pause on a keyboard. */
-export const isPauseKey = (key: string) => key === "Escape" || key.toLowerCase() === "p";
-
 export interface Finish {
   levelName: string;
   timeTicks: number;

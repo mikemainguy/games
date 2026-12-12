@@ -3,6 +3,8 @@ import { Engine, Scene } from "@babylonjs/core";
 import { createFixedStepper } from "@g/core";
 import { enablePhysics, initPhysics } from "@g/physics";
 import { createGameLoop } from "@g/render";
+import "@g/shell/shell.css";
+import { createOverlays, fillCard, isPauseKey, pauseWhenHidden } from "@g/shell";
 import { LEVELS } from "../sim/levels";
 import { type World, createWorld } from "../sim/world";
 import { combineInput } from "./controls";
@@ -13,7 +15,7 @@ import { levelForKey } from "./levelKeys";
 import { zoomByKey, zoomByWheel } from "./zoom";
 import { createMotionInput, requestMotionPermission } from "./motion";
 import { createProgress } from "./progress";
-import { type Session, canTogglePause, completeSummary, isPauseKey, isRunning, overlayFor } from "./screens";
+import { type Session, canTogglePause, completeSummary, isRunning, overlayFor } from "./screens";
 import { cornerFromUrl } from "./tuning";
 import { CAMERA_ALPHA, createView } from "./view";
 
@@ -87,9 +89,7 @@ canvas.addEventListener(
   },
   { passive: false },
 );
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) setPaused(true);
-});
+pauseWhenHidden(document, () => setPaused(true));
 $("pause").addEventListener("click", () => setPaused(true));
 $("resume").addEventListener("click", () => setPaused(false));
 $("restart").addEventListener("click", () => choose("r"));
@@ -111,19 +111,14 @@ if (motion) {
   $("calibrate").addEventListener("click", () => motion.recalibrate());
 }
 
-const overlays = { start: $("overlay-start"), paused: $("overlay-paused"), complete: $("overlay-complete") };
+const overlays = createOverlays({ start: $("overlay-start"), paused: $("overlay-paused"), complete: $("overlay-complete") }, [$("buttons")]);
 const status = $("status");
 const stats = $("stats");
-let shown = "";
 const showOverlay = () => {
   const overlay = overlayFor(now());
-  if (overlay === shown) return;
-  shown = overlay;
-  for (const [name, element] of Object.entries(overlays)) element.classList.toggle("shown", name === overlay);
-  $("buttons").hidden = overlay !== "none";
-  if (overlay !== "complete") return;
+  if (!overlays.show(overlay) || overlay !== "complete") return;
   const hasNext = level + 1 < LEVELS.length;
-  const { title, lines } = completeSummary({
+  const card = completeSummary({
     levelName: LEVELS[level]!.name,
     timeTicks: world.timeTicks,
     falls: world.falls,
@@ -131,8 +126,7 @@ const showOverlay = () => {
     newBest,
     hasNext,
   });
-  $("complete-title").textContent = title;
-  $("complete-lines").replaceChildren(...lines.map((line) => Object.assign(document.createElement("p"), { textContent: line })));
+  fillCard(document, $("complete-title"), $("complete-lines"), card);
   $("next").hidden = !hasNext;
 };
 

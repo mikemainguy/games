@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { canTogglePause, completeSummary, isPauseKey, isRunning, overlayFor } from "../src/view/screens";
+import { isPauseKey } from "@g/shell";
+import { canTogglePause, completeSummary, isRunning, overlayFor } from "../src/view/screens";
 
 describe("overlays", () => {
   it("shows start until a phone player taps, then a finished level, then pause", () => {

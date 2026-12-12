@@ -96,6 +96,9 @@ importers:
       '@g/render':
         specifier: workspace:*
         version: link:../../packages/render
+      '@g/shell':
+        specifier: workspace:*
+        version: link:../../packages/shell
     devDependencies:
       '@g/config':
         specifier: workspace:*

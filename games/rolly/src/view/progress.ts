@@ -1,6 +1,8 @@
+import { type StoreLike, createBest, createSafeStore } from "@g/shell";
+
 /** What the browser remembers (dec-egqw12v): the furthest level unlocked and a best time per level. */
 
-export type ProgressStore = Pick<Storage, "getItem" | "setItem">;
+export type ProgressStore = StoreLike;
 
 export interface Progress {
   /** How many levels can be played: 1 until the first is finished. */
@@ -11,45 +13,25 @@ export interface Progress {
   finish(level: number, ticks: number): boolean;
 }
 
-const UNLOCKED_KEY = "rolly:unlocked";
-const bestKey = (level: number) => `rolly:best-ticks:${level}`;
-
-/** Storage can be missing or throw (private mode, full): then progress lasts for this page only. */
-export function createProgress(store: ProgressStore | undefined, levelCount: number): Progress {
-  const read = (key: string) => {
-    try {
-      const value = Number(store?.getItem(key));
-      return Number.isInteger(value) && value > 0 ? value : undefined;
-    } catch {
-      return undefined;
-    }
-  };
-  const write = (key: string, value: number) => {
-    try {
-      store?.setItem(key, String(value));
-    } catch {
-      // kept in memory only
-    }
-  };
-
-  let unlocked = Math.min(read(UNLOCKED_KEY) ?? 1, levelCount);
-  const bests = Array.from({ length: levelCount }, (_, i) => read(bestKey(i)));
-
+/**
+ * Saved under the keys existing players already have: "rolly:unlocked" and "rolly:best-ticks:<level>".
+ * Storage can be missing or throw (private mode, full): then progress lasts for this page only (@g/shell).
+ */
+export function createProgress(storage: ProgressStore | undefined, levelCount: number): Progress {
+  const store = createSafeStore(storage, "rolly");
+  let unlocked = Math.min(store.readCount("unlocked") ?? 1, levelCount);
+  const bests = Array.from({ length: levelCount }, (_, i) => createBest(store, `best-ticks:${i}`, "lower"));
   return {
     get unlocked() {
       return unlocked;
     },
-    best: (level) => bests[level],
+    best: (level) => bests[level]?.value,
     finish(level, ticks) {
       if (level + 2 > unlocked && level + 1 < levelCount) {
         unlocked = level + 2;
-        write(UNLOCKED_KEY, unlocked);
+        store.write("unlocked", unlocked);
       }
-      const old = bests[level];
-      if (old !== undefined && ticks >= old) return false;
-      bests[level] = ticks;
-      write(bestKey(level), ticks);
-      return true;
+      return bests[level]?.offer(ticks) ?? false;
     },
   };
 }

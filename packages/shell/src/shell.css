@@ -1,20 +1,18 @@
 /*
  * The page shell every game shares (@g/shell): the full-window canvas, the status and stats lines,
- * buttons, and overlays. Import it from main.ts (`import "@g/shell/shell.css"`), then set the
- * variables below, and add game-only layout, in the game's index.html.
+ * buttons, and overlays. Import it from main.ts (`import "@g/shell/shell.css"`). In the game's
+ * index.html, set --shell-bg, --shell-stats-bottom or --shell-overlay-bg on :root, and add game-only
+ * layout there. Don't restyle the selectors below: which file loads last isn't fixed.
  */
-:root {
-  --shell-bg: #0f1219;
-  --shell-stats-bottom: 14px;
-  --shell-overlay-bg: rgba(15, 18, 25, 0.82);
-}
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--shell-bg); }
+/* The variables have no :root defaults here: Vite may load this file after the game's own <style>,
+   and a default would then override the game's value. The fallbacks below are the defaults. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--shell-bg, #0f1219); }
 [hidden] { display: none !important; } /* rules below set display on these, which would beat the hidden attribute */
 #game { width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
 #status, #stats { position: fixed; left: 0; right: 0; text-align: center;
   font: 600 18px system-ui, sans-serif; color: #e8ecf4; pointer-events: none; }
 #status { top: 12px; padding: 0 70px; }
-#stats { bottom: var(--shell-stats-bottom); font-weight: 500; font-variant-numeric: tabular-nums; color: #b8c0d0; padding: 0 12px; }
+#stats { bottom: var(--shell-stats-bottom, 14px); font-weight: 500; font-variant-numeric: tabular-nums; color: #b8c0d0; padding: 0 12px; }
 @media (max-width: 600px) { #status, #stats { font-size: 14px; } }
 button { font: 600 16px system-ui, sans-serif; color: #e8ecf4; background: rgba(60, 70, 90, 0.85);
   border: 1px solid #6a7590; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
@@ -22,7 +20,7 @@ button.primary { background: #c8802e; border-color: #e6aa68; }
 #buttons { position: fixed; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 8px; }
 /* Overlays: exactly one shows at a time, chosen with createOverlays. */
 .overlay { position: fixed; inset: 0; display: none; place-items: center; padding: 24px;
-  background: var(--shell-overlay-bg); color: #e8ecf4; font: 16px system-ui, sans-serif; text-align: center; }
+  background: var(--shell-overlay-bg, rgba(15, 18, 25, 0.82)); color: #e8ecf4; font: 16px system-ui, sans-serif; text-align: center; }
 .overlay.shown { display: grid; }
 .overlay h2 { margin: 0 0 12px; font-size: 26px; }
 .overlay p { margin: 6px 0; color: #c8cfdc; max-width: 24em; }

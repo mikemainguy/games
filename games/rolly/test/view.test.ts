@@ -1,17 +1,17 @@
 import { createFixedStepper } from "@g/core";
 import { createGameLoop } from "@g/render";
-import { TEST_STEP_MS, createHeadlessScene } from "@g/testing";
+import { TEST_STEP_MS, createHeadlessScene, keyEvent as key } from "@g/testing";
+import { screenToWorld } from "@g/shell";
 import { describe, expect, it } from "vitest";
 import { LEVELS } from "../src/sim/levels";
 import { createWorld } from "../src/sim/world";
 import { levelForKey } from "../src/view/levelKeys";
 import { type ProgressStore, createProgress } from "../src/view/progress";
-import { combineInput, screenToWorld } from "../src/view/controls";
+import { combineInput } from "../src/view/controls";
 import { formatTime, hudText } from "../src/view/hud";
 import { createKeyboardInput } from "../src/view/keyboard";
 import { CAMERA_ALPHA, createView } from "../src/view/view";
 
-const key = (type: string, k: string) => Object.assign(new Event(type, { cancelable: true }), { key: k });
 
 describe("keyboard input", () => {
   it("maps arrows and WASD to screen axes and Space to jump, summing opposite keys to zero", () => {

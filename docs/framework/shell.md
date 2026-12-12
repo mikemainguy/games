@@ -42,7 +42,7 @@ Import `@g/shell/shell.css` from `main.ts`. It styles `#game`, `#status`, `#stat
 | `--shell-stats-bottom` | `14px` (raise it above bottom-row buttons) |
 | `--shell-overlay-bg` | `rgba(15, 18, 25, 0.82)` |
 
-Game-only layout, such as Teeter's Turn and Drop bar, stays in the game's `index.html`.
+Game-only layout, such as Teeter's Turn and Drop bar, stays in the game's `index.html`. Don't override `shell.css`'s own selectors there: Vite can load `shell.css` after the inline `<style>`, so the variables are the only reliable way to adjust it. That's also why `shell.css` gives them no `:root` defaults, only fallbacks.
 
 ## Testing
 
