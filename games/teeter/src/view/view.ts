@@ -47,7 +47,7 @@ function material(scene: Scene, name: string, color: Color3, alpha = 1): Standar
 
 /** Camera, lights, the pedestal, materials (looks.ts) and the drop guide: kept out of the sim. */
 export function createView(scene: Scene, canvas?: HTMLCanvasElement, looks: LooksOptions = {}): View {
-  scene.clearColor.set(0.08, 0.1, 0.15, 1);
+  scene.clearColor.set(0.98, 0.86, 0.7, 1); // the sky's horizon colour, for the instant before the skybox draws
   const camera = new ArcRotateCamera("camera", CAMERA_ALPHA, CAMERA_BETA, CAMERA_RADIUS, new Vector3(0, 1, 0), scene);
   camera.minZ = 0.1;
   camera.lowerBetaLimit = 0.35;

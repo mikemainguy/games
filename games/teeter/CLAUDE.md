@@ -3,7 +3,7 @@
 Built from SPEC.md: stack blocks on a platform balanced on one pivot. Read `docs/framework/` for the packages it uses.
 
 **Sim:** `bag.ts` (seeded shape bags), `shapes.ts` (sizes and masses), `blocks.ts` (meshes and bodies), `platform.ts` (the pivot joint and spring-back), `rules.ts` (pure tuning and decisions), `world.ts` (the dropper, settling, height, game over).
-**View:** `keyboard.ts` and `touch.ts` (drag, Turn and Drop buttons) → `Input`; `view.ts` (camera, pedestal, drop guide); `looks.ts` (each shape's colour and `@g/materials` preset, the reflected sky); `controls.ts` (view keys, drop height), `hud.ts`, `screens.ts` (overlays), `progress.ts` (best height). Keys, overlays, pause, saved bests and URL switches (`?seed=`, `?drop=`) come from `@g/shell`.
+**View:** `keyboard.ts` and `touch.ts` (drag, Turn and Drop buttons) → `Input`; `view.ts` (camera, pedestal, drop guide); `looks.ts` (each shape's colour and `@g/materials` preset, the sky: the skybox backdrop, also reflected); `controls.ts` (view keys, drop height), `hud.ts`, `screens.ts` (overlays), `progress.ts` (best height). Keys, overlays, pause, saved bests and URL switches (`?seed=`, `?drop=`) come from `@g/shell`.
 **Tests:** `test/play.ts` has the scripted players (`dropAt`, `stackCentre`, `dropAtRim`).
 
 ## Layout

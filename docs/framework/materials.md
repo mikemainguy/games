@@ -19,7 +19,19 @@ sign.material = makeMaterial(scene, "neonTube", { tint: "#40c0ff" });           
 new GlowLayer("glow", scene);                   // standard Babylon: halos for neon and circuitry
 ```
 
-Call `createSkyEnvironment(scene)` before you rely on reflections. Without an environment texture, metal looks black and glass looks flat. If your scene already has an environment (`scene.environmentTexture`), skip it. To show the sky as a backdrop too, call `scene.createDefaultSkybox(env, true)`.
+Call `createSkyEnvironment(scene)` before you rely on reflections. Without an environment texture, metal looks black and glass looks flat. If your scene already has an environment (`scene.environmentTexture`), skip it. To show the sky as the backdrop too, call `showSkybox(scene, env)`, and make the sky at 256 px per face (`size: 256`) so it isn't blurry on screen. That costs about 0.4 s at start-up with every feature on.
+
+### Sky features (iss-7ac2kge)
+
+A gradient alone looks generic, and game cameras usually look down, so most of what shows is below the horizon. `createSkyEnvironment` takes optional, seeded features (`seed`):
+
+| Option | What it adds |
+|---|---|
+| `cloudSea: { color, shadow, gap, cover?, scale? }` | A deck of cloud below the horizon: lit tops, shade on the side away from `sun`, `gap` through the holes, hazing into the horizon |
+| `wisps: { color, cover? }` | Thin streaks of high cloud above the horizon |
+| `stars: 0..1` | Stars overhead, fading towards the horizon and near the sun |
+
+Leave out what the camera can never see: each feature costs start-up time. Rolly (twilight, `games/rolly/src/view/sky.ts`) and Teeter (golden afternoon, `SKY` in `games/teeter/src/view/looks.ts`) are worked examples.
 
 ## Presets
 

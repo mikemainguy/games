@@ -13,6 +13,7 @@ import type { World } from "../sim/world";
 import { ballColors } from "./ballLook";
 import { terrainColors } from "./colors";
 import { type InspectMode, nextInspectMode, normalColors } from "./inspect";
+import { createSky } from "./sky";
 import { coinSpin } from "./spin";
 import { CAMERA_RADIUS } from "./zoom";
 
@@ -44,8 +45,9 @@ function material(scene: Scene, name: string, color: Color3, { glow = 0, shine =
 }
 
 /** Camera, lights and materials: standard Babylon, kept out of the sim. The camera doesn't rotate, so controls stay put. */
-export function createView(scene: Scene): View {
-  scene.clearColor.set(0.06, 0.07, 0.1, 1);
+export function createView(scene: Scene, { skySize }: { skySize?: number } = {}): View {
+  scene.clearColor.set(0.36, 0.31, 0.54, 1); // the cloud sea's shade, for the instant before the skybox draws
+  createSky(scene, skySize); // tests pass a tiny size to stay fast
   const camera = new ArcRotateCamera("camera", CAMERA_ALPHA, CAMERA_BETA, CAMERA_RADIUS, Vector3.Zero(), scene);
   camera.minZ = 0.05; // close enough to zoom right up to an edge
   new HemisphericLight("sky", new Vector3(0, 1, 0), scene).intensity = 0.6;

@@ -90,6 +90,9 @@ importers:
       '@g/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@g/materials':
+        specifier: workspace:*
+        version: link:../../packages/materials
       '@g/physics':
         specifier: workspace:*
         version: link:../../packages/physics

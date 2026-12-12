@@ -1,7 +1,9 @@
-import { Constants, CubeMapToSphericalPolynomialTools, RawCubeTexture, type Scene } from "@babylonjs/core";
-import { clamp01, mixRgb, type Rgb, smoothstep } from "./maps";
+import { Constants, CubeMapToSphericalPolynomialTools, type Mesh, RawCubeTexture, type Scene } from "@babylonjs/core";
+import type { Rgb } from "./maps";
+import { type SkyFeatures, skyShader } from "./sky";
 
-export interface SkyOptions {
+/** The gradient, the sun, and optionally a cloud sea, wisps and stars (sky.ts). */
+export interface SkyOptions extends SkyFeatures {
   /** Colour straight up. */
   zenith?: Rgb;
   /** Colour at the horizon. */
@@ -12,7 +14,7 @@ export interface SkyOptions {
   sun?: readonly [number, number, number];
   /** Sun disc colour; [0, 0, 0] for no sun. */
   sunColor?: Rgb;
-  /** Face size in pixels. Default 64: the sky is smooth, so small is enough. */
+  /** Face size in pixels. Default 64, enough for lighting; use 256 or more when it's shown with showSkybox. */
   size?: number;
   /** Also set it as scene.environmentTexture. Default true. */
   apply?: boolean;
@@ -39,20 +41,14 @@ const FACES: readonly (readonly [Rgb, Rgb, Rgb])[] = [
   [[0, 0, -1], [-1, 0, 0], [0, -1, 0]],
 ];
 
-/** The sky's colour in direction (x, y, z), normalised. Exported for tests. */
+/** The sky's colour in direction (x, y, z), normalised. Exported for tests; skyFaces builds the shader once. */
 export function skyColor(x: number, y: number, z: number, options: SkyOptions = {}): Rgb {
-  const { zenith, horizon, ground, sun, sunColor } = { ...DEFAULTS, ...options };
-  const base =
-    y >= 0 ? mixRgb(horizon, zenith, smoothstep(0, 0.6, y)) : mixRgb(horizon, ground, smoothstep(0, 0.25, -y));
-  const len = Math.hypot(sun[0], sun[1], sun[2]) || 1;
-  const cos = (x * sun[0] + y * sun[1] + z * sun[2]) / len;
-  // A small bright disc plus a soft glow, so metals catch a highlight.
-  const glow = smoothstep(0.99, 0.997, cos) + 0.5 * Math.pow(clamp01(cos), 24);
-  return [clamp01(base[0] + sunColor[0] * glow), clamp01(base[1] + sunColor[1] * glow), clamp01(base[2] + sunColor[2] * glow)];
+  return skyShader({ ...DEFAULTS, ...options }, options)(x, y, z);
 }
 
 /** Builds the six RGBA8 faces of the sky. Exported for tests. */
 export function skyFaces(size: number, options: SkyOptions = {}): Uint8Array[] {
+  const shade = skyShader({ ...DEFAULTS, ...options }, options);
   return FACES.map(([n, ax, ay]) => {
     const data = new Uint8Array(size * size * 4);
     for (let row = 0; row < size; row++) {
@@ -63,7 +59,7 @@ export function skyFaces(size: number, options: SkyOptions = {}): Uint8Array[] {
         const dy = n[1] + ax[1] * u + ay[1] * v;
         const dz = n[2] + ax[2] * u + ay[2] * v;
         const len = Math.hypot(dx, dy, dz);
-        const c = skyColor(dx / len, dy / len, dz / len, options);
+        const c = shade(dx / len, dy / len, dz / len);
         const i = (row * size + col) * 4;
         data[i] = Math.round(c[0] * 255);
         data[i + 1] = Math.round(c[1] * 255);
@@ -79,7 +75,7 @@ export function skyFaces(size: number, options: SkyOptions = {}): Uint8Array[] {
  * A generated gradient sky for image-based lighting: metals and glass reflect
  * it, and its diffuse light (spherical polynomial) is computed on the CPU, so
  * nothing is downloaded. Call it once per scene before making shiny materials.
- * Show it as a backdrop with Babylon's own `scene.createDefaultSkybox(texture)`.
+ * Show it as the backdrop too with showSkybox.
  */
 export function createSkyEnvironment(scene: Scene, options: SkyOptions = {}): RawCubeTexture {
   const size = options.size ?? 64;
@@ -111,4 +107,15 @@ export function createSkyEnvironment(scene: Scene, options: SkyOptions = {}): Ra
   });
   if (options.apply ?? true) scene.environmentTexture = texture;
   return texture;
+}
+
+/**
+ * Shows a sky from createSkyEnvironment as the scene's backdrop: a large box that follows the camera,
+ * drawn behind everything. Make the sky at 256 px or more per face, so it isn't blurry on screen.
+ */
+export function showSkybox(scene: Scene, sky: RawCubeTexture, size = 1000): Mesh {
+  const box = scene.createDefaultSkybox(sky, true, size, 0, false)!;
+  box.name = "materials.skybox";
+  box.isPickable = false;
+  return box;
 }

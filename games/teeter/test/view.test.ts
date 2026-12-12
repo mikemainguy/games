@@ -140,6 +140,7 @@ describe("smoke: the whole game renders headless", () => {
     expect(world.hanging!.mesh.material?.name).toBe(world.hanging!.shape);
     expect(world.hanging!.mesh.visibility).toBe(HANGING_VISIBILITY);
     expect(scene.environmentTexture).not.toBeNull();
+    expect(scene.getMeshByName("materials.skybox")).not.toBeNull(); // the sky is the backdrop (iss-7ac2kge)
 
     const player = stackCentre();
     const loop = createGameLoop({

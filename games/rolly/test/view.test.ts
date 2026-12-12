@@ -1,4 +1,5 @@
 import { createFixedStepper } from "@g/core";
+import { allowRawCubeTextures } from "@g/materials/testing";
 import { createGameLoop } from "@g/render";
 import { TEST_STEP_MS, createHeadlessScene, keyEvent as key } from "@g/testing";
 import { screenToWorld } from "@g/shell";
@@ -173,7 +174,9 @@ describe("progress", () => {
 describe("smoke: the whole game renders headless", () => {
   it("dresses the world, follows the ball, spins coins and runs frames through the game loop", async () => {
     const { scene, physics, dispose } = await createHeadlessScene();
-    const view = createView(scene);
+    allowRawCubeTextures(scene.getEngine() as Parameters<typeof allowRawCubeTextures>[0]);
+    const view = createView(scene, { skySize: 8 });
+    expect(scene.getMeshByName("materials.skybox")).not.toBeNull(); // the twilight sky is the backdrop (iss-7ac2kge)
     const world = createWorld(scene, physics, { level: LEVELS.at(-1)! });
     view.dress(world);
     expect(world.ball.material?.name).toBe("ball");
