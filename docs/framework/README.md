@@ -29,7 +29,8 @@ Work goes to `main` in small steps, not on long-lived branches (pri-7d33t1c, dec
 | `@g/physics` | sim | `initPhysics()`, `enablePhysics(scene, rapier, { stepMs })` → `physics.step()` | [physics.md](physics.md) |
 | `@g/render` | view | `createGameLoop({ scene, stepper, step })`: real time → ticks → render | [render.md](render.md) |
 | `@g/materials` | view | `makeMaterial(scene, "polishedGold", { tint, seed, scale })`: 20 procedural PBR/toon presets; `createSkyEnvironment(scene)` for reflections | [materials.md](materials.md) |
-| `@g/testing` | tests | `createHeadlessScene`, `runTicks`, `scriptInputs`, `poseOf`, `assertDeterministic` | [testing.md](testing.md) |
+| `@g/shell` | view | The browser shell games share: `screenToWorld`, `createHeldKeys`, `isPauseKey`, `createOverlays`, `pauseWhenHidden`, `createBest`, `numberParam`/`seedParam` switches, and `shell.css` | [shell.md](shell.md) |
+| `@g/testing` | tests | `createHeadlessScene`, `runTicks`, `scriptInputs`, `poseOf`, `assertDeterministic`, `keyEvent`, `pointerEvent` | [testing.md](testing.md) |
 | `apps/portal` | site | The launcher: game cards, each game served at `/games/<slug>/`, and the material gallery at `/materials/` (`apps/gallery`) | [portal.md](portal.md) |
 | CI deploy | ops | Every green push to main deploys the portal to Cloudflare (assets-only Worker) | [deploy.md](deploy.md) |
 | `@g/config` | tooling | Shared tsconfig, ESLint (boundary rules), Vitest (90% coverage), Vite | [README](../../packages/config/README.md) |
@@ -42,4 +43,4 @@ The working rules, the principles behind them and the decisions in force live in
 
 ## Not built yet
 
-Input abstraction, XR, multiplayer (`@g/net`), leaderboards and saves, and loaded assets (procedural materials are in `@g/materials`). Each is added when the first game needs it (dec-fyxzczm). Until then, a game does it locally in its own `src/view`.
+Touch and tilt input (each lives in one game so far), XR, multiplayer (`@g/net`), leaderboards and cloud saves (saved bests on the device are in `@g/shell`), and loaded assets (procedural materials are in `@g/materials`). Each is added when the first game needs it (dec-fyxzczm). Until then, a game does it locally in its own `src/view`.
