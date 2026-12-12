@@ -1,14 +1,12 @@
 import { Vector3 } from "@babylonjs/core";
 import { createFixedStepper } from "@g/core";
 import { createGameLoop } from "@g/render";
-import { TEST_STEP_MS, createHeadlessScene } from "@g/testing";
+import { TEST_STEP_MS, createHeadlessScene, keyEvent as key } from "@g/testing";
 import { describe, expect, it } from "vitest";
 import { createWorld } from "../src/sim/world";
 import { statusText } from "../src/view/hud";
 import { createKeyboardInput } from "../src/view/keyboard";
 import { createView } from "../src/view/view";
-
-const key = (type: string, k: string) => Object.assign(new Event(type), { key: k });
 
 describe("keyboard input", () => {
   it("maps arrows and WASD to axes, and sums opposite keys to zero", () => {
