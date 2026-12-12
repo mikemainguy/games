@@ -14,6 +14,13 @@ Read this first when building or changing a game. Every game is a Babylon.js sce
 
 `pnpm --filter @game/<slug> dev` from your checkout. It first runs `tools/check-fresh`, which warns (and never blocks) if the checkout is behind `origin/main` or has uncommitted code. In either case you'd be running something other than what's merged; fix it with `git pull && pnpm install`, or by committing the work (pri-7d33t1c). Open the URL Vite prints, plus `games/<slug>/`.
 
+## Shipping work in progress
+
+Work goes to `main` in small steps, not on long-lived branches (pri-7d33t1c, dec-j3y1m43). Keep unfinished work out of players' way with:
+- **Drafts:** a game with `"status": "draft"` in `game.json` is built and testable, but the production portal hides it.
+- **Switches:** URL parameters read in `src/view` (see `seedFromUrl` in `games/teeter/src/view/tuning.ts`, or `?corner=` in Rolly), or options that default off. Remove the switch once the feature is the default.
+- **Separate packages or modules:** new framework code lands in its own `packages/<name>` or file, and nothing imports it until it's ready.
+
 ## Packages
 
 | Package | Side | What it gives you | Doc |
