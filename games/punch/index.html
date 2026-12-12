@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>For Punch</title>
+    <!-- Shared page styles come from @g/shell/shell.css (imported in main.ts); this is this game's own. -->
+    <style>
+      :root { --shell-bg: #10101e; --shell-overlay-bg: rgba(16, 14, 30, 0.84); }
+      #overlay-title h2 { font-size: 34px; letter-spacing: 0.02em; }
+      #overlay-title p { margin-left: auto; margin-right: auto; }
+      #overlay-title .story { max-width: 30em; line-height: 1.5; }
+      #overlay-title .controls { max-width: 44em; margin-top: 14px; font-size: 14px; color: #a9b1c2; }
+      #overlay-title .memorial, #overlay-won .memorial { font-style: italic; color: #f3d7b0; }
+      /* The ending card sits low, so the lanterns stay in view above it. */
+      #overlay-won { place-items: end center; background: linear-gradient(rgba(10, 8, 25, 0) 45%, rgba(10, 8, 25, 0.82)); }
+      #overlay-won > div { margin-bottom: 4vh; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game" tabindex="0"></canvas>
+    <div id="status"></div>
+    <div id="stats"></div>
+    <div id="buttons">
+      <button id="pause" type="button" aria-label="Pause">❚❚</button>
+    </div>
+
+    <div id="overlay-title" class="overlay">
+      <div>
+        <h2>For Punch</h2>
+        <p class="story">Punch was a young Japanese macaque at Ichikawa City Zoo in Japan. His mother turned him away, so he carried a plush orangutan everywhere he went, and the world watched him slowly find his place in the troop.</p>
+        <p class="story memorial">He died on December 11, 2026. This little game is for him.</p>
+        <p class="controls">Arrows or WASD to walk · hold Shift to tiptoe · Space to jump · hold E to groom · drag to look around</p>
+        <div class="row">
+          <button id="begin" type="button" class="primary">Begin the day</button>
+        </div>
+      </div>
+    </div>
+    <div id="overlay-paused" class="overlay">
+      <div>
+        <h2>Paused</h2>
+        <p>Esc or P to resume.</p>
+        <div class="row">
+          <button id="resume" type="button" class="primary">Resume</button>
+          <button id="restart" type="button">New day</button>
+        </div>
+      </div>
+    </div>
+    <div id="overlay-won" class="overlay">
+      <div>
+        <h2 id="won-title"></h2>
+        <div id="won-lines"></div>
+        <p class="memorial">In memory of Punch · 2025 – December 11, 2026</p>
+        <div class="row">
+          <button id="again" type="button" class="primary">Another day</button>
+        </div>
+      </div>
+    </div>
+    <div id="overlay-lost" class="overlay">
+      <div>
+        <h2 id="lost-title"></h2>
+        <div id="lost-lines"></div>
+        <div class="row">
+          <button id="retry" type="button" class="primary">Try again tomorrow</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/view/main.ts"></script>
+  </body>
+</html>

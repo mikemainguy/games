@@ -1,0 +1,13 @@
+{
+  "slug": "punch",
+  "title": "For Punch",
+  "description": "A gentle memorial: as Punch the baby macaque, carry your orange plush and win the troop's trust before sunset.",
+  "status": "draft",
+  "released": null,
+  "platforms": [
+    "desktop"
+  ],
+  "controls": "Arrows or WASD to walk, Shift to tiptoe, Space to jump, hold E to groom",
+  "color": "#e07b39",
+  "vrekIssue": "iss-pending"
+}

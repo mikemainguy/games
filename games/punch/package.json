@@ -1,0 +1,33 @@
+{
+  "name": "@game/punch",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "For Punch: a game built from games/punch/SPEC.md.",
+  "scripts": {
+    "dev": "node ../../tools/check-fresh/src/cli.ts && vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^9.39.0",
+    "@babylonjs/materials": "^9.39.0",
+    "@g/core": "workspace:*",
+    "@g/materials": "workspace:*",
+    "@g/physics": "workspace:*",
+    "@g/render": "workspace:*",
+    "@g/shell": "workspace:*"
+  },
+  "devDependencies": {
+    "@g/config": "workspace:*",
+    "@g/testing": "workspace:*",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}
