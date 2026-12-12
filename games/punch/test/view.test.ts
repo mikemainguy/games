@@ -68,6 +68,8 @@ describe("smoke: the whole game renders headless", () => {
     while (world.grooming === undefined) tick = runTicks(1, (t) => world.step(t, bot(t, world)), undefined, tick);
     loop.frame(TEST_STEP_MS);
     expect(hintText(world)).toBe("Grooming…");
+    expect(world.anchor.pose).toBe("one-arm"); // the plush tucked under one arm while he grooms
+    expect(scene.getTransformNodeByName("plush")!.parent).toBe(scene.getTransformNodeByName("punch-rig"));
     expect(nearestShy(world)?.index).toBe(world.grooming);
     const groomed = world.grooming!;
     while (world.troop[groomed]!.trust < 0.5) tick = runTicks(1, (t) => world.step(t, bot(t, world)), undefined, tick);

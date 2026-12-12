@@ -4,8 +4,9 @@ import { createFixedStepper } from "@g/core";
 import { enablePhysics, initPhysics } from "@g/physics";
 import { createGameLoop } from "@g/render";
 import "@g/shell/shell.css";
-import { createOverlays, fillCard, isPauseKey, pauseWhenHidden, screenToWorld, seedParam } from "@g/shell";
+import { createOverlays, fillCard, isPauseKey, numberParam, pauseWhenHidden, screenToWorld, seedParam } from "@g/shell";
 import { type World, createWorld } from "../sim/world";
+import { type ChapterTitle, createChapterTitle } from "./chapterTitle";
 import { type Controls, hintText } from "./hud";
 import { createKeyboardInput } from "./keyboard";
 import { type Session, canTogglePause, isRunning, memorialCard, overlayFor } from "./screens";
@@ -36,6 +37,9 @@ fit();
 let seed = seedParam(location.search, Math.random);
 let world!: World;
 let story: Story | undefined;
+// `?chapters=1` shows the five chapters' titles as the day moves through them (dec-tq468tk): off by default until they're ready.
+const chapters = numberParam(location.search, "chapters", { min: 0, max: 1, integer: true }) === 1;
+let chapterTitle: ChapterTitle | undefined;
 const session = { started: false, paused: false };
 const now = (): Session => ({ ...session, phase: world.phase, releasedMs: view.ending.releasedMs });
 
@@ -44,6 +48,7 @@ const newDay = () => {
   story?.dispose();
   world = createWorld(scene, physics, { seed: seed++ });
   story = createStory(world);
+  chapterTitle = chapters ? createChapterTitle() : undefined;
   session.paused = false;
   view.dress(world);
 };
@@ -71,6 +76,7 @@ for (const id of ["restart", "again"]) $(id).addEventListener("click", newDay);
 const overlays = createOverlays({ title: $("overlay-title"), paused: $("overlay-paused"), memorial: $("overlay-memorial") }, [$("buttons")]);
 const status = $("status");
 const narration = $("narration");
+const chapterHeading = $("chapter");
 const showOverlay = () => {
   const overlay = overlayFor(now());
   if (overlays.show(overlay) && overlay === "memorial") fillCard(document, $("memorial-title"), $("memorial-lines"), memorialCard());
@@ -92,5 +98,8 @@ createGameLoop({
     knob.style.transform = `translate(${touch.knob.x}px, ${touch.knob.y}px)`;
     narration.textContent = session.started ? (story?.current?.text ?? "") : "";
     narration.style.opacity = String(story?.opacity ?? 0);
+    if (chapterTitle && session.started) chapterTitle.update(world.chapter, ms);
+    chapterHeading.textContent = chapterTitle?.text ?? "";
+    chapterHeading.style.opacity = String(chapterTitle?.opacity ?? 0);
   },
 }).start();

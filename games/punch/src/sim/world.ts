@@ -1,12 +1,18 @@
-import type { Mesh, Scene } from "@babylonjs/core";
+import type { Scene } from "@babylonjs/core";
 import { type EventBus, createEventBus, createStateMachine } from "@g/core";
 import type { FixedStepPhysics } from "@g/physics";
+import type { AnchorPose, AnchorState } from "./anchor";
+import type { ChapterIndex } from "./chapters";
+import { createJourney } from "./journey";
 import { type Input, clampInput, isIdle } from "./input";
 import { type Layout, type MemoryId, createLayout, groundAt } from "./layout";
-import { type Punch, createPunch } from "./punch";
+import { createPunch } from "./punch";
 import { GATHER_TICKS, MEMORY_HEIGHT, MEMORY_RADIUS, type Vec3, horizontalDistance, ringSlot, storyProgress } from "./rules";
+
+export type { MonkeyState, TroopState } from "./states";
 import { type Terrain, createTerrain } from "./terrain";
-import { type TroopMonkey, createTroop, isFriend, speedFor } from "./troop";
+import { type MonkeyState, type TroopState, stateOf, troopStateOf } from "./states";
+import { type TroopMonkey, createTroop, speedFor } from "./troop";
 import { applySocialRules } from "./social";
 
 /**
@@ -23,24 +29,14 @@ export interface WorldEvents {
   remembered: { tick: number; memory: MemoryId };
   won: { tick: number };
   released: { tick: number };
+  /** The story moved on to a new chapter (forward only). */
+  chapter: { tick: number; chapter: ChapterIndex };
+  /** Punch changed how he holds his plush. */
+  anchor: { tick: number; pose: AnchorPose };
 }
 
 export interface WorldOptions {
   seed: number;
-}
-
-/** What the view may read about a monkey. */
-export interface MonkeyState {
-  readonly mesh: Mesh;
-  readonly velocity: Readonly<Vec3>;
-  readonly grounded: boolean;
-}
-
-export interface TroopState extends MonkeyState {
-  readonly home: Vec3;
-  /** 0 to 1. */
-  readonly trust: number;
-  readonly friend: boolean;
 }
 
 export interface World {
@@ -58,35 +54,16 @@ export interface World {
   readonly canRelease: boolean;
   /** The monkey Punch groomed this tick, if any. */
   readonly grooming: number | undefined;
+  /** Which of the five chapters the day is in (dec-67axm3h); it only moves forward. */
+  readonly chapter: ChapterIndex;
+  /** The plush, his anchor: always held; how he holds it. */
+  readonly anchor: AnchorState;
   readonly events: EventBus<WorldEvents>;
   /** One sim tick: apply input, step physics, then apply the rules. After the win the troop still moves, but Punch rests. */
   step(tick: number, input: Input): void;
   /** Removes this world's meshes and bodies from the scene, e.g. before a restart. */
   dispose(): void;
 }
-
-const stateOf = (punch: Punch): MonkeyState => ({
-  mesh: punch.body.mesh,
-  velocity: punch.body.velocity,
-  get grounded() {
-    return punch.body.grounded;
-  },
-});
-
-const troopStateOf = (m: TroopMonkey): TroopState => ({
-  mesh: m.body.mesh,
-  velocity: m.body.velocity,
-  home: m.home,
-  get grounded() {
-    return m.body.grounded;
-  },
-  get trust() {
-    return m.trust;
-  },
-  get friend() {
-    return isFriend(m);
-  },
-});
 
 /** Builds the enclosure from the seed, with Punch at his start and each troop monkey at home. */
 export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: WorldOptions): World {
@@ -104,6 +81,8 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: W
   let gathered = 0;
   let wasJumpHeld = true;
   const remembered = new Set<MemoryId>();
+  const journey = createJourney(events);
+  const hold = () => journey.hold(phase.state, grooming !== undefined, currentTick);
   const phase = createStateMachine<Phase, "start" | "win" | "release">({
     initial: "ready",
     transitions: { ready: { start: "playing" }, playing: { win: "won" }, won: { release: "released" }, released: {} },
@@ -111,6 +90,8 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: W
       if (to === "playing") events.emit("started", { tick: currentTick });
       else if (to === "won") events.emit("won", { tick: currentTick });
       else if (to === "released") events.emit("released", { tick: currentTick });
+      if (to === "won") journey.reach("wholeTroop", currentTick);
+      else if (to === "released") journey.reach("released", currentTick);
     },
   });
 
@@ -145,6 +126,12 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: W
     get grooming() {
       return grooming;
     },
+    get chapter() {
+      return journey.chapter;
+    },
+    get anchor() {
+      return { held: true, pose: journey.pose } as const;
+    },
     step(tick, rawInput) {
       currentTick = tick;
       const input = clampInput(rawInput);
@@ -165,10 +152,14 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: W
       punch.body.observe(ground);
       for (const m of troop) m.body.observe(ground);
       grooming = undefined;
-      if (phase.state !== "playing") return;
+      if (phase.state !== "playing") return hold();
       const social = applySocialRules(punch.body, troop, input.groom);
       grooming = social.grooming;
-      for (const monkey of social.approached) events.emit("approached", { tick, monkey, first: approaches++ === 0 });
+      hold();
+      for (const monkey of social.approached) {
+        events.emit("approached", { tick, monkey, first: approaches++ === 0 });
+        journey.reach("approached", tick);
+      }
       const feet = punch.body.feet(); // after the physics step
       for (const memory of layout.memories) {
         if (remembered.has(memory.id) || Math.abs(feet.y - memory.y) > MEMORY_HEIGHT) continue;
@@ -179,6 +170,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: W
       if (social.befriended !== undefined) {
         troop[social.befriended]!.slot = friends++;
         events.emit("befriended", { tick, monkey: social.befriended, friends });
+        journey.reach("befriended", tick);
       }
       if (friends === troop.length) phase.send("win");
     },

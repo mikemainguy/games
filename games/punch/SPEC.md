@@ -81,6 +81,14 @@ The seed places the five rocks: their angles, distances, sizes and heights, Punc
 - [x] Procedural macaques, Punch's plush, rocks and enclosure
 - [x] Title card with the dedication, pause
 
+### Five chapters (dark, behind `?chapters=1`: dec-67axm3h, dec-tq468tk)
+
+The day is told in five chapters, phases of the same day: I First Light & Anchor (morning, until the first approach), II Friction & Crossing (until the first friend), III Quiet Resilience (until the whole troop), IV The Earthly Threshold (dusk, until the lantern), V The Unknowable Horizon. Each begins automatically when its milestone is reached; its title fades in over play, which never stops, and the story never goes back (pri-jg82kvj).
+
+- [x] The forward-only chapter engine and the title fade (iss-pvva81h)
+- [x] The plush as the anchor in every chapter: hug, one arm while grooming, lap from dusk (iss-53bmysb)
+- [ ] Each chapter's own narration and moments (iss-zk89x88 … iss-yakksk6), reviewed by the user
+
 ### Next (iss-r72fcnm and after)
 
 - [ ] Media at story moments (needs the R2 pipeline and licensed sources)

@@ -13,6 +13,11 @@
         font: italic 400 22px Georgia, "Times New Roman", serif; color: #fff7ec; line-height: 1.45;
         text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 14px rgba(0, 0, 0, 0.45); transition: opacity 0.2s linear; }
       @media (max-width: 600px) { #narration { font-size: 18px; } }
+      /* A chapter's title (?chapters=1): soft, high in the view, fading over play without stopping it. */
+      #chapter { position: fixed; left: 0; right: 0; top: 16vh; text-align: center; pointer-events: none; opacity: 0;
+        font: 300 30px Georgia, "Times New Roman", serif; letter-spacing: 0.08em; color: #fff6e6;
+        text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55); }
+      @media (max-width: 600px) { #chapter { font-size: 22px; } }
       #overlay-title .inspired { font-size: 15px; color: #c8cfdc; }
       /* Touch controls (touch.ts): only on phones and tablets, below the overlays. */
       #touch { display: none; }
@@ -47,6 +52,7 @@
     <canvas id="game" tabindex="0"></canvas>
     <div id="status"></div>
     <div id="narration" aria-live="polite"></div>
+    <div id="chapter" aria-live="polite"></div>
     <div id="touch">
       <div id="stick" aria-label="Walk"><div id="knob"></div></div>
       <button id="groom-btn" class="act" type="button">Groom</button>

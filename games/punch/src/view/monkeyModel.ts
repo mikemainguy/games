@@ -1,5 +1,6 @@
 import { type Material, type Mesh, MeshBuilder, type Scene, TransformNode } from "@babylonjs/core";
 import { COLORS, type Looks } from "./looks";
+import { ARM_POSES, type Plush, createPlush } from "./plush";
 
 export interface MonkeyModel {
   /** Placed on the monkey's body each frame; turns to face where it's going. */
@@ -14,6 +15,8 @@ export interface MonkeyModel {
   rest: { armL: [number, number, number]; armR: [number, number, number] };
   /** Punch: his arms hold the plush. */
   baby: boolean;
+  /** Punch's plush, his anchor (src/view/plush.ts); undefined for the troop. */
+  plush: Plush | undefined;
   meshes: Mesh[];
   dispose(): void;
 }
@@ -85,13 +88,12 @@ export function createMonkeyModel(scene: Scene, looks: Looks, { name, radius: u,
   const armR = node("armR", rig, [0.6, 0.18, 0.05]);
   limb("armL-limb", 0.17, 0.85, furMat, armL, [0, -0.36, 0]);
   limb("armR-limb", 0.17, 0.85, furMat, armR, [0, -0.36, 0]);
-  const rest: MonkeyModel["rest"] = baby
-    ? { armL: [-1.25, 0, -0.55], armR: [-1.25, 0, 0.55] } // hugging the plush
-    : { armL: [0, 0, -0.18], armR: [0, 0, 0.18] };
+  const rest: MonkeyModel["rest"] = baby ? ARM_POSES.hug : { armL: [0, 0, -0.18], armR: [0, 0, 0.18] }; // babies hug the plush
   armL.rotation.set(...rest.armL);
   armR.rotation.set(...rest.armR);
 
-  if (baby) addPlush(rig, ball, limb, looks);
+  const plush = baby ? createPlush(scene, looks, rig, u) : undefined;
+  if (plush) meshes.push(...plush.meshes);
 
   return {
     root,
@@ -101,30 +103,10 @@ export function createMonkeyModel(scene: Scene, looks: Looks, { name, radius: u,
     armR,
     rest,
     baby,
+    plush,
     meshes,
     dispose() {
       root.dispose();
     },
   };
-}
-
-/** Punch's orange plush orangutan, held to his chest, its long arms over his shoulders. */
-function addPlush(
-  rig: TransformNode,
-  ball: (part: string, d: number, m: Material, p: TransformNode, at: V3, s?: V3) => Mesh,
-  limb: (part: string, r: number, h: number, m: Material, p: TransformNode, at: V3, rot?: V3) => Mesh,
-  looks: Looks,
-): void {
-  const orange = looks.fur(COLORS.plush);
-  const face = looks.flat("plush-face", COLORS.plushFace);
-  const eye = looks.flat("eye", COLORS.eye);
-  ball("plush-body", 0.95, orange, rig, [0.12, -0.18, 0.7]);
-  ball("plush-head", 0.72, orange, rig, [0.3, 0.42, 0.78]);
-  ball("plush-face", 0.5, face, rig, [0.34, 0.38, 1.02], [1, 0.9, 0.45]);
-  for (const side of [-1, 1]) {
-    ball(`plush-eye${side}`, 0.08, eye, rig, [0.34 + side * 0.1, 0.46, 1.13]);
-    // Its long arms reach round Punch's shoulders and hang down his back, so it shows from behind too.
-    limb(`plush-arm${side}`, 0.11, 1.5, orange, rig, [side * 0.55, 0.3, -0.05], [-0.25, 0, side * 0.35]);
-    ball(`plush-leg${side}`, 0.36, orange, rig, [0.12 + side * 0.24, -0.62, 0.8]);
-  }
 }

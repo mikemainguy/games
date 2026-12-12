@@ -13,7 +13,9 @@ A reflection on resilience, not a casual game (dec-w4t8p29): one continuous day,
 - The ending (`src/view/ending.ts`) runs on real time: dusk once the troop is whole, then Punch's lantern when the player presses Space, then the rest. The sim keeps stepping so the troop gathers round Punch.
 - Shy monkeys show trust by body language (`view.ts`: a sideways glance that turns to face him, a heart at half trust), not bars.
 - `src/view/touch.ts`: the phone controls (stick, Jump, Groom), shown on `(pointer: coarse)` screens; test drafts on a phone through the unlisted preview (dec-amwb649).
-- `test/bots.ts` has the scripted players: `befriendAll`, `visitMemories`, `wholeJourney`.
+- **The five chapters** (dec-67axm3h, behind `?chapters=1`): `src/sim/chapters.ts` says which chapter the day is in from its milestones, forward only; `journey.ts` tracks it and emits `chapter`. `src/view/chapterTitle.ts` fades each chapter's title in over play without stopping it.
+- **The plush is Punch's anchor** (iss-53bmysb): `src/sim/anchor.ts` says how he holds it (hug, one-arm while grooming, lap from dusk), and `src/view/plush.ts` owns its look and eases between those poses. Draw the plush only through `plush.ts`.
+- `test/bots.ts` has the scripted players: `befriendAll`, `visitMemories`, `wholeJourney`, and `chaos` (random input, for the no-going-back tests in `test/chapters.test.ts`).
 
 ## Layout
 

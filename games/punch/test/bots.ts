@@ -71,3 +71,18 @@ export function wholeJourney(): Player {
 export const runLaps = (): Player => (tick) => ({ x: Math.cos(tick / 50), z: Math.sin(tick / 50), jump: false, groom: false });
 
 export const idle = (): Player => () => IDLE;
+
+/**
+ * Random input, every tick, for as long as it's given: walking, jumping, grooming and the lantern
+ * press all at once or not at all. Seeded, so a failing run can be replayed.
+ */
+export function chaos(seed: number): Player {
+  let state = seed >>> 0 || 1;
+  const next = () => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return (state >>> 0) / 2 ** 32;
+  };
+  return () => ({ x: next() * 2 - 1, z: next() * 2 - 1, jump: next() < 0.2, groom: next() < 0.4 });
+}
