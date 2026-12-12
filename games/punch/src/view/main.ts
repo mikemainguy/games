@@ -6,10 +6,13 @@ import { createGameLoop } from "@g/render";
 import "@g/shell/shell.css";
 import { createOverlays, fillCard, isPauseKey, numberParam, pauseWhenHidden, screenToWorld, seedParam } from "@g/shell";
 import { type World, createWorld } from "../sim/world";
+import { ALBUM } from "./album";
 import { type ChapterTitle, createChapterTitle } from "./chapterTitle";
+import { counterText, createGallery, slideHtml, swipeStep } from "./gallery";
 import { type Controls, hintText } from "./hud";
 import { createKeyboardInput } from "./keyboard";
 import { type Session, canTogglePause, isRunning, memorialCard, overlayFor } from "./screens";
+import { type Reminisce, createReminisce } from "./reminisce";
 import { type Story, createStory } from "./story";
 import { combineInputs, createTouchInput } from "./touch";
 import { createView } from "./view";
@@ -40,15 +43,20 @@ let story: Story | undefined;
 // `?chapters=1` shows the five chapters' titles as the day moves through them (dec-tq468tk): off by default until they're ready.
 const chapters = numberParam(location.search, "chapters", { min: 0, max: 1, integer: true }) === 1;
 let chapterTitle: ChapterTitle | undefined;
+let reminisce: Reminisce | undefined;
+const gallery = createGallery();
 const session = { started: false, paused: false };
-const now = (): Session => ({ ...session, phase: world.phase, releasedMs: view.ending.releasedMs });
+const now = (): Session => ({ ...session, viewing: gallery.open, phase: world.phase, releasedMs: view.ending.releasedMs });
 
 const newDay = () => {
   world?.dispose();
   story?.dispose();
-  world = createWorld(scene, physics, { seed: seed++ });
+  reminisce?.dispose();
+  gallery.close();
+  world = createWorld(scene, physics, { seed: seed++, chapters });
   story = createStory(world);
   chapterTitle = chapters ? createChapterTitle() : undefined;
+  reminisce = chapters ? createReminisce(world) : undefined;
   session.paused = false;
   view.dress(world);
 };
@@ -60,6 +68,57 @@ const begin = () => {
 };
 const setPaused = (paused: boolean) => {
   if (canTogglePause(now())) session.paused = paused;
+};
+
+// The album's slideshow: opened from the "Remember" prompt (R) or the memorial card; the day holds still under it.
+const openAlbum = (items: Parameters<typeof gallery.show>[0]) => {
+  gallery.show(items);
+  $("close-gallery").focus();
+};
+const closeAlbum = () => {
+  gallery.close();
+  canvas.focus();
+};
+window.addEventListener(
+  "keydown",
+  (event) => {
+    if (!gallery.open) {
+      if (session.started && (event.key === "r" || event.key === "R") && reminisce && reminisce.offer.length > 0) openAlbum(reminisce.take());
+      return;
+    }
+    if (event.key === "ArrowRight") gallery.next();
+    else if (event.key === "ArrowLeft") gallery.previous();
+    else if (event.key === "Escape") closeAlbum();
+    event.stopImmediatePropagation(); // nothing else hears keys while the album is open
+  },
+  { capture: true },
+);
+$("remember").addEventListener("click", () => reminisce && openAlbum(reminisce.take()));
+$("look-back").addEventListener("click", () => openAlbum(ALBUM));
+$("look-back").hidden = !chapters;
+$("close-gallery").addEventListener("click", closeAlbum);
+$("next").addEventListener("click", () => gallery.next());
+$("previous").addEventListener("click", () => gallery.previous());
+let swipeFrom = 0;
+$("slide").addEventListener("pointerdown", (e) => (swipeFrom = e.clientX));
+$("slide").addEventListener("pointerup", (e) => gallery.go(gallery.index + swipeStep(e.clientX - swipeFrom)));
+const galleryBox = $("gallery");
+const slide = $("slide");
+const counter = $("counter");
+const remember = $<HTMLButtonElement>("remember");
+let shownSlide = "";
+const drawAlbum = () => {
+  galleryBox.classList.toggle("shown", gallery.open);
+  const key = gallery.open ? `${gallery.index}:${gallery.current?.src}` : "";
+  if (key !== shownSlide) {
+    shownSlide = key;
+    slide.innerHTML = gallery.current ? slideHtml(gallery.current, import.meta.env.BASE_URL) : ""; // replacing it stops a playing video
+    counter.textContent = counterText(gallery);
+  }
+  const offered = session.started && !gallery.open && (reminisce?.offer.length ?? 0) > 0;
+  remember.hidden = !offered;
+  remember.textContent = `✦ ${reminisce?.label ?? "Remember"}`;
+  remember.style.opacity = String(offered ? reminisce!.opacity : 0);
 };
 
 window.addEventListener("keydown", (event) => {
@@ -90,7 +149,7 @@ createGameLoop({
   },
   onFrame: () => {
     // Real time, not ticks: the evening and the narration keep their pace however the sim runs.
-    const ms = session.started && !session.paused ? Math.min(100, engine.getDeltaTime()) : 0;
+    const ms = session.started && !session.paused && !gallery.open ? Math.min(100, engine.getDeltaTime()) : 0;
     view.animate(world, ms);
     story?.update(world, ms);
     showOverlay();
@@ -101,5 +160,7 @@ createGameLoop({
     if (chapterTitle && session.started) chapterTitle.update(world.chapter, ms);
     chapterHeading.textContent = chapterTitle?.text ?? "";
     chapterHeading.style.opacity = String(chapterTitle?.opacity ?? 0);
+    reminisce?.update(ms);
+    drawAlbum();
   },
 }).start();

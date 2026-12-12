@@ -1,3 +1,5 @@
+import type { MemoryId } from "./layout";
+
 /**
  * The five chapters of Punch's day (dec-67axm3h): phases of the one continuous day, not scenes.
  * Each begins when the journey reaches a milestone, and the story only ever moves forward
@@ -23,13 +25,29 @@ export interface Milestones {
 
 export const NO_MILESTONES: Milestones = Object.freeze({ approached: false, befriended: false, wholeTroop: false, released: false });
 
-/** The chapter the milestones reach: the furthest one, so a later milestone never waits on an earlier one. */
+/**
+ * The chapter the milestones reach, as a ladder: each chapter needs the one before it, so the story
+ * climbs one rung at a time in the order of Punch's life, and a milestone out of turn waits for its rung.
+ */
 export function chapterReached({ approached, befriended, wholeTroop, released }: Milestones): ChapterIndex {
-  if (released) return 4;
-  if (wholeTroop) return 3;
-  if (befriended) return 2;
-  return approached ? 1 : 0;
+  const rungs = [approached, befriended, wholeTroop, released];
+  const climbed = rungs.indexOf(false);
+  return (climbed === -1 ? rungs.length : climbed) as ChapterIndex;
 }
+
+/**
+ * Which chapter of his life each memory spot belongs to (the user, 2026-12-12: a ladder, not random order).
+ * With chapters on, a spot opens once its chapter has begun and stays open after.
+ */
+export const MEMORY_CHAPTER: Record<MemoryId, ChapterIndex> = {
+  rest: 0, // a quiet corner by the fence: alone, with his plush
+  watched: 0, // open ground, where the world watched him
+  climb: 1, // the foot of the mountain: the first crossings
+  edge: 1, // the edge of where the troop gathers
+  lookout: 2, // the top of the mountain: his place, found
+};
+
+export const memoryOpen = (memory: MemoryId, chapter: ChapterIndex) => MEMORY_CHAPTER[memory] <= chapter;
 
 /** Forward only: the next chapter is never earlier than the current one. */
 export const advanceChapter = (current: ChapterIndex, reached: ChapterIndex): ChapterIndex =>

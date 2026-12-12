@@ -15,6 +15,8 @@ A reflection on resilience, not a casual game (dec-w4t8p29): one continuous day,
 - `src/view/touch.ts`: the phone controls (stick, Jump, Groom), shown on `(pointer: coarse)` screens; test drafts on a phone through the unlisted preview (dec-amwb649).
 - **The five chapters** (dec-67axm3h, behind `?chapters=1`): `src/sim/chapters.ts` says which chapter the day is in from its milestones, forward only; `journey.ts` tracks it and emits `chapter`. `src/view/chapterTitle.ts` fades each chapter's title in over play without stopping it.
 - **The plush is Punch's anchor** (iss-53bmysb): `src/sim/anchor.ts` says how he holds it (hug, one-arm while grooming, lap from dusk), and `src/view/plush.ts` owns its look and eases between those poses. Draw the plush only through `plush.ts`.
+- **The chapters are a ladder** (the user, 2026-12-12): each needs the one before it, and each memory spot belongs to a chapter (`MEMORY_CHAPTER` in `chapters.ts`), opening only once that chapter begins (with `?chapters=1`).
+- **The album** (behind `?chapters=1`): `src/view/album.ts` is the list of photos and videos per chapter, **the file the user edits**; the files go in `public/album/`. `reminisce.ts` offers a chapter's or a memory spot's pictures with the "Remember" prompt; `gallery.ts` is the slideshow's state and markup; the memorial card's "Look back" opens the whole album. The day holds still while it's open (`viewing` in `screens.ts`).
 - `test/bots.ts` has the scripted players: `befriendAll`, `visitMemories`, `wholeJourney`, and `chaos` (random input, for the no-going-back tests in `test/chapters.test.ts`).
 
 ## Layout

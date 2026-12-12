@@ -87,6 +87,8 @@ The day is told in five chapters, phases of the same day: I First Light & Anchor
 
 - [x] The forward-only chapter engine and the title fade (iss-pvva81h)
 - [x] The plush as the anchor in every chapter: hug, one arm while grooming, lap from dusk (iss-53bmysb)
+- [x] A ladder: each chapter needs the one before it; each memory spot opens with its chapter
+- [x] The album: a "Remember" prompt at each chapter and memory spot opens a slideshow of photos and videos (`src/view/album.ts`); the memorial card offers the whole album. Placeholder pictures until the real ones arrive; Chapter IV offers none by itself for now (dec-avbyc67)
 - [ ] Each chapter's own narration and moments (iss-zk89x88 … iss-yakksk6), reviewed by the user
 
 ### Next (iss-r72fcnm and after)

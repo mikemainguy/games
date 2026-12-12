@@ -11,19 +11,22 @@ export interface Session {
   phase: Phase;
   /** Milliseconds since the player let Punch's lantern go. */
   releasedMs: number;
+  /** The album's slideshow is open: the day holds still under it, with no pause card. */
+  viewing?: boolean;
 }
 
 /** The lanterns rise for this long before the memorial card appears. */
 export const CARD_DELAY_MS = 9000;
 
-export function overlayFor({ started, paused, phase, releasedMs }: Session): Overlay {
+export function overlayFor({ started, paused, phase, releasedMs, viewing = false }: Session): Overlay {
   if (!started) return "title";
+  if (viewing && phase !== "released") return "none";
   if (phase === "released") return releasedMs >= CARD_DELAY_MS ? "memorial" : "none";
   return paused ? "paused" : "none";
 }
 
 /** The sim keeps stepping through the ending, so the troop gathers round Punch under the lanterns. */
-export const isRunning = ({ started, paused }: Session) => started && !paused;
+export const isRunning = ({ started, paused, viewing = false }: Session) => started && !paused && !viewing;
 
 /** Pause only during the journey itself. */
 export const canTogglePause = ({ started, phase }: Session) => started && (phase === "ready" || phase === "playing");

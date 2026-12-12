@@ -2,7 +2,7 @@ import type { Scene } from "@babylonjs/core";
 import { type EventBus, createEventBus, createStateMachine } from "@g/core";
 import type { FixedStepPhysics } from "@g/physics";
 import type { AnchorPose, AnchorState } from "./anchor";
-import type { ChapterIndex } from "./chapters";
+import { type ChapterIndex, memoryOpen } from "./chapters";
 import { createJourney } from "./journey";
 import { type Input, clampInput, isIdle } from "./input";
 import { type Layout, type MemoryId, createLayout, groundAt } from "./layout";
@@ -37,6 +37,8 @@ export interface WorldEvents {
 
 export interface WorldOptions {
   seed: number;
+  /** `?chapters=1` (dec-tq468tk): memory spots open rung by rung, with their chapter. Off: all open, as in v1. */
+  chapters?: boolean;
 }
 
 export interface World {
@@ -66,7 +68,7 @@ export interface World {
 }
 
 /** Builds the enclosure from the seed, with Punch at his start and each troop monkey at home. */
-export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: WorldOptions): World {
+export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, chapters = false }: WorldOptions): World {
   const layout = createLayout(seed);
   const terrain = createTerrain(scene, layout);
   const punch = createPunch(scene, layout.start);
@@ -163,6 +165,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: W
       const feet = punch.body.feet(); // after the physics step
       for (const memory of layout.memories) {
         if (remembered.has(memory.id) || Math.abs(feet.y - memory.y) > MEMORY_HEIGHT) continue;
+        if (chapters && !memoryOpen(memory.id, journey.chapter)) continue; // a later rung of his story: not yet
         if (horizontalDistance(feet, memory) > MEMORY_RADIUS) continue;
         remembered.add(memory.id);
         events.emit("remembered", { tick, memory: memory.id });

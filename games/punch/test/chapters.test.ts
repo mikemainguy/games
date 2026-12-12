@@ -1,17 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { anchorPose } from "../src/sim/anchor";
-import { type ChapterIndex, CHAPTERS, NO_MILESTONES, advanceChapter, chapterReached } from "../src/sim/chapters";
-import { befriendAll, chaos, wholeJourney } from "./bots";
+import { type ChapterIndex, CHAPTERS, MEMORY_CHAPTER, NO_MILESTONES, advanceChapter, chapterReached, memoryOpen } from "../src/sim/chapters";
+import { MEMORY_IDS } from "../src/sim/layout";
+import { type Player, befriendAll, chaos, visitMemories, wholeJourney } from "./bots";
 import { play } from "./play";
 
 describe("chapters (pure)", () => {
-  it("reaches the furthest chapter its milestones open", () => {
+  it("climbs like a ladder: each chapter needs the one before it", () => {
     expect(CHAPTERS).toHaveLength(5);
     expect(chapterReached(NO_MILESTONES)).toBe(0);
     expect(chapterReached({ ...NO_MILESTONES, approached: true })).toBe(1);
     expect(chapterReached({ ...NO_MILESTONES, approached: true, befriended: true })).toBe(2);
-    expect(chapterReached({ ...NO_MILESTONES, wholeTroop: true })).toBe(3); // a later milestone never waits on an earlier one
+    expect(chapterReached({ ...NO_MILESTONES, wholeTroop: true })).toBe(0); // out of turn: it waits for its rung
+    expect(chapterReached({ ...NO_MILESTONES, approached: true, wholeTroop: true })).toBe(1);
     expect(chapterReached({ approached: true, befriended: true, wholeTroop: true, released: true })).toBe(4);
+  });
+
+  it("opens each memory spot with its chapter, and keeps it open after", () => {
+    expect(memoryOpen("rest", 0)).toBe(true);
+    expect(memoryOpen("climb", 0)).toBe(false);
+    expect(memoryOpen("climb", 1)).toBe(true);
+    expect(memoryOpen("lookout", 1)).toBe(false);
+    for (const id of MEMORY_IDS) expect(memoryOpen(id, 4)).toBe(true);
+    expect(Object.keys(MEMORY_CHAPTER).sort()).toEqual([...MEMORY_IDS].sort());
   });
 
   it("only ever moves forward", () => {
@@ -48,6 +59,19 @@ describe("the day's chapters (sim)", () => {
     expect(run.trustDrops).toBe(0);
     expect(run.phase).not.toBe("ready"); // guard: the chaos really played
     expect([...run.chapters].sort()).toEqual(run.chapters); // every change was forward
+  });
+
+  it("with chapters on, a memory spot from a later chapter waits for it; once there, every spot can be found", async () => {
+    const early = await play(2, visitMemories(), { ticks: 2500, chapters: true }); // the mountain top first: a chapter III spot
+    expect(early.events.some((e) => e === "remembered:lookout")).toBe(false);
+    const off = await play(2, visitMemories(), { ticks: 2500 }); // v1, without the switch: found at once
+    expect(off.events).toContain("remembered:lookout");
+
+    const befriend = befriendAll();
+    const visit = visitMemories();
+    const oneFriendThenWander: Player = (t, w) => (w.friends === 0 ? befriend(t, w) : visit(t, w));
+    const later = await play(2, oneFriendThenWander, { ticks: 8000, chapters: true, until: (w) => w.remembered.size === MEMORY_IDS.length });
+    expect(later.events.filter((e) => e.startsWith("remembered")).sort()).toEqual(MEMORY_IDS.map((id) => `remembered:${id}`).sort());
   });
 
   it("keeps the anchor's pose steady while Punch just walks", async () => {

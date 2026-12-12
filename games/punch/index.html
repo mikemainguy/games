@@ -46,6 +46,21 @@
       #overlay-memorial { place-items: end center; background: linear-gradient(rgba(10, 8, 25, 0) 45%, rgba(10, 8, 25, 0.82)); }
       #overlay-memorial > div { margin-bottom: 4vh; }
       #overlay-memorial #memorial-lines p { font: italic 20px Georgia, "Times New Roman", serif; color: #fff7ec; }
+      /* The album (?chapters=1): a "Remember" prompt under the chapter title, and a slideshow over the day. */
+      #remember { position: fixed; left: 50%; top: 25vh; transform: translateX(-50%); opacity: 0; transition: none;
+        font: italic 18px Georgia, "Times New Roman", serif; color: #fff6e6; background: rgba(20, 16, 30, 0.45);
+        border: 1px solid rgba(255, 240, 220, 0.5); border-radius: 999px; padding: 8px 20px; cursor: pointer; }
+      #gallery { z-index: 20; background: rgba(10, 8, 18, 0.92); }
+      body:has(#gallery.shown) :is(#narration, #chapter, #status) { visibility: hidden; }
+      #gallery .frame { width: min(92vw, 900px); }
+      #slide { margin: 0; touch-action: pan-y; user-select: none; }
+      #slide img, #slide video { display: block; width: 100%; max-height: 68vh; object-fit: contain; border-radius: 6px; background: #000; }
+      #slide figcaption { margin-top: 12px; display: grid; gap: 4px; }
+      #slide .caption { font: italic 20px Georgia, "Times New Roman", serif; color: #fff7ec; }
+      #slide .meta { font-size: 13px; color: #a9b1c2; }
+      #gallery .nav { display: flex; justify-content: center; align-items: center; gap: 18px; margin-top: 10px; color: #c8cfdc; }
+      #gallery .nav button { font-size: 26px; min-width: 48px; }
+      @media (max-width: 600px) { #slide .caption { font-size: 17px; } #remember { top: 22vh; } }
     </style>
   </head>
   <body>
@@ -53,6 +68,7 @@
     <div id="status"></div>
     <div id="narration" aria-live="polite"></div>
     <div id="chapter" aria-live="polite"></div>
+    <button id="remember" type="button" hidden>✦ Remember</button>
     <div id="touch">
       <div id="stick" aria-label="Walk"><div id="knob"></div></div>
       <button id="groom-btn" class="act" type="button">Groom</button>
@@ -91,7 +107,21 @@
         <div id="memorial-lines"></div>
         <p class="memorial">In memory of Punch · 2025 – December 11, 2026</p>
         <div class="row">
+          <button id="look-back" type="button" hidden>Look back at Punch's album</button>
           <button id="again" type="button" class="primary">Walk through the day again</button>
+        </div>
+      </div>
+    </div>
+    <div id="gallery" class="overlay" role="dialog" aria-modal="true" aria-label="Remembering Punch">
+      <div class="frame">
+        <figure id="slide"></figure>
+        <div class="nav">
+          <button id="previous" type="button" aria-label="Previous">‹</button>
+          <span id="counter"></span>
+          <button id="next" type="button" aria-label="Next">›</button>
+        </div>
+        <div class="row">
+          <button id="close-gallery" type="button" class="primary">Back to the day</button>
         </div>
       </div>
     </div>
