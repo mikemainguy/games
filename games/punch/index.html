@@ -14,6 +14,25 @@
         text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 14px rgba(0, 0, 0, 0.45); transition: opacity 0.2s linear; }
       @media (max-width: 600px) { #narration { font-size: 18px; } }
       #overlay-title .inspired { font-size: 15px; color: #c8cfdc; }
+      /* Touch controls (touch.ts): only on phones and tablets, below the overlays. */
+      #touch { display: none; }
+      .touch-only { display: none; }
+      @media (pointer: coarse) {
+        #touch { display: block; }
+        .touch-only { display: block; }
+        .keys-only { display: none; }
+        #narration { bottom: 30vh; }
+      }
+      #touch > * { position: fixed; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+      #stick { left: 4vw; bottom: 5vh; width: 132px; height: 132px; border-radius: 50%;
+        background: rgba(255, 247, 236, 0.12); border: 2px solid rgba(255, 247, 236, 0.35); }
+      #knob { position: absolute; left: 41px; top: 41px; width: 50px; height: 50px; border-radius: 50%;
+        background: rgba(255, 247, 236, 0.55); pointer-events: none; }
+      #touch .act { width: 78px; height: 78px; border-radius: 50%; font: 600 15px system-ui, sans-serif; color: #fff7ec;
+        background: rgba(224, 123, 57, 0.55); border: 2px solid rgba(255, 247, 236, 0.45); }
+      #touch .act:active { background: rgba(224, 123, 57, 0.85); }
+      #jump-btn { right: 5vw; bottom: 6vh; }
+      #groom-btn { right: calc(5vw + 92px); bottom: 3vh; }
       #overlay-title p { margin-left: auto; margin-right: auto; }
       #overlay-title .story { max-width: 30em; line-height: 1.5; }
       #overlay-title .controls { max-width: 44em; margin-top: 14px; font-size: 14px; color: #a9b1c2; }
@@ -28,6 +47,11 @@
     <canvas id="game" tabindex="0"></canvas>
     <div id="status"></div>
     <div id="narration" aria-live="polite"></div>
+    <div id="touch">
+      <div id="stick" aria-label="Walk"><div id="knob"></div></div>
+      <button id="groom-btn" class="act" type="button">Groom</button>
+      <button id="jump-btn" class="act" type="button">Jump</button>
+    </div>
     <div id="buttons">
       <button id="pause" type="button" aria-label="Pause">❚❚</button>
     </div>
@@ -38,7 +62,8 @@
         <p class="story">Punch was a young Japanese macaque at Ichikawa City Zoo in Japan. His mother turned him away, so he carried a plush orangutan everywhere he went, and the world watched him slowly find his place in the troop.</p>
         <p class="story memorial">He died on December 11, 2026. This little game is for him.</p>
         <p class="story inspired">This is a gentle journey inspired by his story, not a game to win: there's no timer and nothing to lose. Take your time, and look around.</p>
-        <p class="controls">Arrows or WASD to walk · Space to jump · hold E to groom · drag to look around</p>
+        <p class="controls keys-only">Arrows or WASD to walk · Space to jump · hold E to groom · drag to look around</p>
+        <p class="controls touch-only">Drag the circle to walk · Jump · hold Groom · drag the scene to look around</p>
         <div class="row">
           <button id="begin" type="button" class="primary">Begin</button>
         </div>

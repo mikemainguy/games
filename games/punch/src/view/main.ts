@@ -6,10 +6,11 @@ import { createGameLoop } from "@g/render";
 import "@g/shell/shell.css";
 import { createOverlays, fillCard, isPauseKey, pauseWhenHidden, screenToWorld, seedParam } from "@g/shell";
 import { type World, createWorld } from "../sim/world";
-import { hintText } from "./hud";
+import { type Controls, hintText } from "./hud";
 import { createKeyboardInput } from "./keyboard";
 import { type Session, canTogglePause, isRunning, memorialCard, overlayFor } from "./screens";
 import { type Story, createStory } from "./story";
+import { combineInputs, createTouchInput } from "./touch";
 import { createView } from "./view";
 
 const STEP_MS = 1000 / 60;
@@ -21,6 +22,9 @@ const scene = new Scene(engine);
 const physics = enablePhysics(scene, await initPhysics(), { stepMs: STEP_MS });
 const view = createView(scene, { canvas });
 const keyboard = createKeyboardInput(window);
+const controls: Controls = matchMedia("(pointer: coarse)").matches ? "touch" : "keys";
+const touch = createTouchInput({ stick: $("stick"), jump: $("jump-btn"), groom: $("groom-btn") });
+const knob = $("knob");
 const fit = () => {
   engine.resize();
   view.fit(canvas.clientWidth / Math.max(1, canvas.clientHeight));
@@ -76,7 +80,7 @@ createGameLoop({
   scene,
   stepper: createFixedStepper({ stepMs: STEP_MS }),
   step: (tick) => {
-    if (isRunning(now())) world.step(tick, screenToWorld(keyboard.read(), view.camera.alpha));
+    if (isRunning(now())) world.step(tick, screenToWorld(combineInputs(keyboard.read(), touch.read()), view.camera.alpha));
   },
   onFrame: () => {
     // Real time, not ticks: the evening and the narration keep their pace however the sim runs.
@@ -84,7 +88,8 @@ createGameLoop({
     view.animate(world, ms);
     story?.update(world, ms);
     showOverlay();
-    status.textContent = session.started ? hintText(world) : "";
+    status.textContent = session.started ? hintText(world, controls) : "";
+    knob.style.transform = `translate(${touch.knob.x}px, ${touch.knob.y}px)`;
     narration.textContent = session.started ? (story?.current?.text ?? "") : "";
     narration.style.opacity = String(story?.opacity ?? 0);
   },

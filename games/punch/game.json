@@ -5,9 +5,10 @@
   "status": "draft",
   "released": null,
   "platforms": [
-    "desktop"
+    "desktop",
+    "mobile"
   ],
-  "controls": "Arrows or WASD to walk, Space to jump, hold E to groom",
+  "controls": "Arrows or WASD (or the on-screen stick) to walk, Space or Jump to jump, hold E or Groom to groom",
   "color": "#e07b39",
   "vrekIssue": "iss-42kp46w"
 }

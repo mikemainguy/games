@@ -104,3 +104,24 @@ jobs:
             echo "Not ready yet (attempt $attempt), retrying in 10 s"; sleep 10
           done
           echo "::error::$URL did not serve the launcher"; exit 1
+
+      # An unlisted preview for testing drafts on real devices before they go live (dec-amwb649):
+      # the same portal built with drafts, on the Worker "<name>-preview", marked noindex.
+      # Anyone with the link can open it, so nothing secret belongs in a draft (dec-epg93qp).
+      - name: Build the preview (drafts included)
+        run: |
+          pnpm --filter @app/portal build
+          printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > apps/portal/dist/_headers
+
+      - name: Deploy the preview
+        working-directory: apps/portal
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKER: ${{ vars.CLOUDFLARE_WORKER_NAME }}
+        run: |
+          set -o pipefail
+          pnpm exec wrangler deploy --name "$WORKER-preview" --message "$GITHUB_SHA preview" | tee preview.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' preview.log | tail -1)
+          echo "Preview: $url"
+          echo "### Preview with drafts: $url" >> "$GITHUB_STEP_SUMMARY"

@@ -14,15 +14,23 @@ export function nearestShy(world: World, within = 2.4): { index: number; distanc
   return best;
 }
 
+export type Controls = "keys" | "touch";
+
+const WORDS = {
+  keys: { ready: "Arrows or WASD to walk · Space to jump", lantern: "Press Space to let your lantern go", groom: "Hold E to groom" },
+  touch: { ready: "Drag the circle to walk · Jump to climb", lantern: "Tap Jump to let your lantern go", groom: "Hold Groom" },
+} as const;
+
 /**
  * The quiet hint at the top: only what to press, only when it matters. No counters, clocks or
  * scores (dec-2wc4h9x): the narration tells the story, and this only helps the hands.
  */
-export function hintText(world: World): string {
-  if (world.phase === "ready") return "Arrows or WASD to walk · Space to jump";
-  if (world.canRelease) return "Press Space to let your lantern go";
+export function hintText(world: World, controls: Controls = "keys"): string {
+  const words = WORDS[controls];
+  if (world.phase === "ready") return words.ready;
+  if (world.canRelease) return words.lantern;
   if (world.phase !== "playing") return "";
   if (world.grooming !== undefined) return "Grooming…";
   const near = nearestShy(world);
-  return near && near.distance <= GROOM_RADIUS ? "Hold E to groom" : "";
+  return near && near.distance <= GROOM_RADIUS ? words.groom : "";
 }

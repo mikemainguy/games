@@ -3,7 +3,7 @@
 - **Slug:** `punch`
 - **Spec written:** 2026-12-12 · **Reworked:** 2026-12-12 into a guided journey (dec-2wc4h9x, dec-w4t8p29; iss-r72fcnm)
 - **Target ship date:** 2026-12-18
-- **Platforms:** desktop
+- **Platforms:** desktop, mobile
 - **Multiplayer:** none
 
 ## Why this game
@@ -28,11 +28,11 @@ One continuous day as Punch, a baby macaque who never lets go of his orange plus
 
 | Action | Keyboard | Touch | XR |
 |---|---|---|---|
-| Walk (camera-relative) | ←↑↓→ or WASD | – | – |
-| Jump; at the end, let the lantern go | Space | – | – |
-| Groom | hold E | – | – |
-| Turn the camera | drag with the mouse | – | – |
-| Pause | Esc or P | – | – |
+| Walk (camera-relative) | ←↑↓→ or WASD | drag the stick (bottom left) | – |
+| Jump; at the end, let the lantern go | Space | Jump button | – |
+| Groom | hold E | hold Groom button | – |
+| Turn the camera | drag with the mouse | drag the scene | – |
+| Pause | Esc or P | ❚❚ button | – |
 
 **Input:** `{ x: -1..1, z: -1..1, jump: boolean, groom: boolean }`, in world axes. The view maps screen directions with `screenToWorld`.
 
@@ -85,7 +85,7 @@ The seed places the five rocks: their angles, distances, sizes and heights, Punc
 
 - [ ] Media at story moments (needs the R2 pipeline and licensed sources)
 - [ ] Ambient sound and music (iss-yq3c09y)
-- [ ] Touch controls
+- [x] Touch controls (stick, Jump, Groom)
 
 ### Later
 

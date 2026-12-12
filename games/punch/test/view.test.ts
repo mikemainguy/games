@@ -46,6 +46,7 @@ describe("smoke: the whole game renders headless", () => {
     expect(world.terrain.ground.material).toBe(view.looks.ground);
     expect(view.camera.radius).toBe(CAMERA_RADIUS);
     expect(hintText(world)).toMatch(/^Arrows or WASD/);
+    expect(hintText(world, "touch")).toMatch(/^Drag the circle/);
 
     const bot = befriendAll();
     const loop = createGameLoop({
@@ -81,6 +82,7 @@ describe("smoke: the whole game renders headless", () => {
     for (let i = 0; i < 60; i++) loop.frame(100); // the troop gathers; dusk comes, but no lanterns yet
     expect(world.canRelease).toBe(true);
     expect(hintText(world)).toBe("Press Space to let your lantern go");
+    expect(hintText(world, "touch")).toBe("Tap Jump to let your lantern go");
     expect(view.ending.lanterns).toBe(0);
     expect(view.ending.dusk).toBe(1);
     world.step(tick++, { x: 0, z: 0, jump: false, groom: false });

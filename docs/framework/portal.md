@@ -7,7 +7,7 @@ The launcher is a single static page of game cards. Every game is served from it
 1. The game has a valid `game.json` (below). An invalid one fails the build and lists every problem.
 2. The game is a dependency of `@app/portal` (`"@game/<slug>": "workspace:*"` in `apps/portal/package.json`). That's how Turbo knows to build the game first. `pnpm new-game` adds it.
 3. Its Vite config is `defineGameViteConfig(game)`, so it builds for `/games/<slug>/`.
-4. Set `"status": "live"` and a `"released"` date to show it in production. Drafts, including the template, appear only in non-production builds, with a draft badge.
+4. Set `"status": "live"` and a `"released"` date to show it in production. Drafts, including the template, appear only in non-production builds, with a draft badge. To play a draft on a phone, open the unlisted preview: every deploy from main also publishes the portal with drafts to the Worker `<name>-preview` on workers.dev, marked noindex (dec-amwb649). Anyone with the link can open it.
 
 ## game.json
 
