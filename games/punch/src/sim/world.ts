@@ -6,8 +6,11 @@ import { type ChapterIndex, memoryOpen } from "./chapters";
 import { createJourney } from "./journey";
 import { type Input, clampInput, isIdle } from "./input";
 import { type Enclosure, type Layout, type MemoryId, createLayout, groundAt } from "./layout";
+import { createOranMama } from "./oranMama";
 import { createPunch } from "./punch";
-import { GATHER_TICKS, MEMORY_HEIGHT, MEMORY_RADIUS, type Vec3, horizontalDistance, ringSlot, storyProgress } from "./rules";
+import type { Ragdoll } from "./ragdoll";
+import { foundMemories } from "./memories";
+import { GATHER_TICKS, type Vec3, ringSlot, storyProgress } from "./rules";
 
 export type { MonkeyState, TroopState } from "./states";
 import { type Terrain, createTerrain } from "./terrain";
@@ -32,6 +35,8 @@ export interface WorldEvents {
   released: { tick: number };
   /** The story moved on to a new chapter (forward only). */
   chapter: { tick: number; chapter: ChapterIndex };
+  /** From Chapter IV: the first time Punch walks on without his plush (he'll go back for it). */
+  leftPlush: { tick: number };
   /** Punch changed how he holds his plush. */
   anchor: { tick: number; pose: AnchorPose };
 }
@@ -61,8 +66,10 @@ export interface World {
   readonly grooming: number | undefined;
   /** Which of the five chapters of his life the day is in (dec-xy9rrg6); it only moves forward. */
   readonly chapter: ChapterIndex;
-  /** The plush, his anchor: always held; how he holds it. */
+  /** The plush, his anchor: how he holds it, or where he set it down. */
   readonly anchor: AnchorState;
+  /** The plush's ragdoll parts, for the view to draw over. */
+  readonly plush: Ragdoll["parts"];
   readonly events: EventBus<WorldEvents>;
   /** One sim tick: apply input, step physics, then apply the rules. After the win the troop still moves, but Punch rests. */
   step(tick: number, input: Input): void;
@@ -77,24 +84,24 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, cha
   const punch = createPunch(scene, layout.start);
   const troop = createTroop(scene, layout.homes);
   const ground = (x: number, z: number, pad = 0) => groundAt(layout, x, z, pad);
-
   const events = createEventBus<WorldEvents>();
   let currentTick = 0;
-  let friends = 0;
-  let approaches = 0;
+  let [friends, approaches] = [0, 0];
   let grooming: number | undefined;
   let gathered = 0;
   let wasJumpHeld = true;
   const remembered = new Set<MemoryId>();
   const journey = createJourney(events);
-  const hold = () => journey.hold(phase.state, grooming !== undefined, currentTick);
+  const oranMama = createOranMama(scene, punch.body, seed, () => events.emit("leftPlush", { tick: currentTick }));
+  const hold = () => {
+    journey.hold(phase.state, grooming !== undefined, currentTick);
+    oranMama.afterStep(journey.chapter, grooming !== undefined, phase.state === "won" || phase.state === "released");
+  };
   const phase = createStateMachine<Phase, "start" | "win" | "release">({
     initial: "ready",
     transitions: { ready: { start: "playing" }, playing: { win: "won" }, won: { release: "released" }, released: {} },
     onTransition: ({ to }) => {
-      if (to === "playing") events.emit("started", { tick: currentTick });
-      else if (to === "won") events.emit("won", { tick: currentTick });
-      else if (to === "released") events.emit("released", { tick: currentTick });
+      events.emit(to === "playing" ? "started" : (to as "won" | "released"), { tick: currentTick });
       if (to === "playing") journey.reach("arrived", currentTick);
       else if (to === "won") journey.reach("wholeTroop", currentTick);
     },
@@ -104,8 +111,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, cha
   const targetOf = (m: TroopMonkey, at: Vec3): Vec3 => {
     if (m.slot === undefined) return m.home;
     const offset = ringSlot(m.slot, troop.length);
-    const x = at.x + offset.x;
-    const z = at.z + offset.z;
+    const [x, z] = [at.x + offset.x, at.z + offset.z];
     return { x, y: ground(x, z), z };
   };
 
@@ -135,8 +141,9 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, cha
       return journey.chapter;
     },
     get anchor() {
-      return { held: true, pose: journey.pose } as const;
+      return { held: oranMama.held, pose: journey.pose, at: oranMama.doll.at, waiting: oranMama.waiting };
     },
+    plush: oranMama.doll.parts,
     step(tick, rawInput) {
       currentTick = tick;
       const input = clampInput(rawInput);
@@ -157,6 +164,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, cha
         m.go(target, speedFor(m), { push: room.push[i + 1]!, walls: room.walls[i + 1]! });
       });
 
+      oranMama.beforeStep(journey.pose);
       physics.step();
 
       punch.body.observe(ground);
@@ -171,12 +179,9 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, cha
         journey.reach("approached", tick);
       }
       const feet = punch.body.feet(); // after the physics step
-      for (const memory of layout.memories) {
-        if (remembered.has(memory.id) || Math.abs(feet.y - memory.y) > MEMORY_HEIGHT) continue;
-        if (chapters && !memoryOpen(memory.id, journey.chapter)) continue; // a later rung of his story: not yet
-        if (horizontalDistance(feet, memory) > MEMORY_RADIUS) continue;
-        remembered.add(memory.id);
-        events.emit("remembered", { tick, memory: memory.id });
+      for (const id of foundMemories(layout, feet, remembered, (m) => !chapters || memoryOpen(m, journey.chapter))) {
+        remembered.add(id);
+        events.emit("remembered", { tick, memory: id });
       }
       if (social.befriended !== undefined) {
         troop[social.befriended]!.slot = friends++;
@@ -186,6 +191,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, cha
       if (friends === troop.length) phase.send("win");
     },
     dispose() {
+      oranMama.dispose();
       punch.body.dispose();
       for (const m of troop) m.body.dispose();
       terrain.dispose();

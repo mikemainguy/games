@@ -28,6 +28,7 @@ export const MOMENTS = {
   firstFriend: { id: "first-friend", text: "Someone stayed. Punch wasn't alone anymore." },
   anotherFriend: { id: "another-friend", text: "Another one followed." },
   findingPlace: { id: "finding-place", text: "Bit by bit, the grown-ups of the troop accepted him." },
+  leftPlush: { id: "left-plush", text: "Sometimes he set Oran-Mama down and walked on without her. But he always went back for her." },
   wholeTroop: { id: "whole-troop", text: "By evening, the whole troop sat with him." },
   lantern: { id: "lantern", text: "Let a lantern go." },
 } satisfies Record<string, Moment>;
@@ -127,6 +128,7 @@ export function createStory(world: World, mode: StoryMode = "story"): Story {
     offs.push(
       world.events.on("approached", ({ first }) => first && tell(MOMENTS.approach)),
       world.events.on("befriended", ({ friends }) => (friends === 1 ? tell : tellAgain)(friendMoment(friends, world.troop.length))),
+      world.events.on("leftPlush", () => tell(MOMENTS.leftPlush)),
       world.events.on("won", () => tell(MOMENTS.wholeTroop)),
       world.events.on("chapter", ({ chapter }) => CHAPTER_LINES[chapter].forEach(tell)),
     );

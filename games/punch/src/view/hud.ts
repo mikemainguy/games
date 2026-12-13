@@ -33,6 +33,7 @@ export function hintText(world: World, controls: Controls = "keys"): string {
   if (world.canRelease) return words.lantern;
   if (world.phase !== "playing") return "";
   if (world.grooming !== undefined) return "Grooming…";
+  if (world.anchor.waiting) return "Oran-Mama is still back there: walk Punch back to her";
   const near = nearestShy(world);
   return near && near.distance <= GROOM_RADIUS ? words.groom : "";
 }

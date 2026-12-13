@@ -1,4 +1,4 @@
-import { TransformNode } from "@babylonjs/core";
+import { type PBRMaterial, Vector3 } from "@babylonjs/core";
 import { allowRawCubeTextures } from "@g/materials/testing";
 import { createHeadlessScene } from "@g/testing";
 import { describe, expect, it } from "vitest";
@@ -11,7 +11,10 @@ import {
   titleOpacity,
 } from "../src/view/chapterTitle";
 import { createLooks } from "../src/view/looks";
-import { ARM_POSES, PLUSH_POSES, createPlush, poseEase } from "../src/view/plush";
+import { ARM_POSES, createHolding, createPlush, poseEase } from "../src/view/plush";
+import type { MonkeyModel } from "../src/view/monkeyModel";
+import { PARTS } from "../src/sim/ragdoll";
+import { createWorld } from "../src/sim/world";
 
 describe("chapter titles", () => {
   it("fade in, rest and fade out smoothly, with no jump anywhere", () => {
@@ -58,26 +61,38 @@ describe("chapter titles", () => {
 });
 
 describe("the plush, Punch's anchor (view)", () => {
-  it("eases between the ways he holds it, from one module", async () => {
-    const { engine, scene, dispose } = await createHeadlessScene();
+  it("is drawn over the ragdoll's parts in soft shapes, glows when left behind, and his arms follow how he holds it", async () => {
+    const { engine, scene, physics, dispose } = await createHeadlessScene();
     allowRawCubeTextures(engine);
     const looks = createLooks(scene, { textureSize: 8 });
-    const rig = new TransformNode("rig", scene);
-    const plush = createPlush(scene, looks, rig, 0.3);
-    expect(plush.root.parent).toBe(rig);
+    const world = createWorld(scene, physics, { seed: 1 });
+    const plush = createPlush(scene, looks, world.plush);
+    expect(plush.fromModel).toBe(false);
     expect(plush.meshes.length).toBeGreaterThan(8);
-    expect(plush.meshes.every((m) => m.parent === plush.root)).toBe(true);
-    expect(plush.pose).toBe("hug");
-    plush.update("lap", 16);
-    expect(plush.pose).toBe("lap");
-    expect(plush.root.position.y).toBeLessThan(0);
-    expect(plush.root.position.y).toBeGreaterThan(PLUSH_POSES.lap.at[1] * 0.3); // eased, not snapped
-    for (let i = 0; i < 120; i++) plush.update("lap", 16);
-    expect(plush.root.position.y).toBeCloseTo(PLUSH_POSES.lap.at[1] * 0.3, 4);
-    expect(plush.root.rotation.x).toBeCloseTo(PLUSH_POSES.lap.tilt[0], 4);
+    for (const part of PARTS) {
+      expect(world.plush[part.name].isVisible).toBe(false); // the sim's body is hidden under the look
+      expect(plush.meshes.some((m) => m.parent?.parent === world.plush[part.name])).toBe(true);
+    }
+    const fur = plush.meshes[0]!.material as PBRMaterial;
+    const before = fur.emissiveColor.r;
+    for (let t = 0; t < 3000; t += 16) plush.update(true, t);
+    expect(fur.emissiveColor.r).toBeGreaterThan(before + 0.05); // left behind: it glows
+    for (let t = 3000; t < 8000; t += 16) plush.update(false, t);
+    expect(fur.emissiveColor.r).toBeCloseTo(before, 2);
+
+    const arm = () => ({ rotation: new Vector3() });
+    const model = { armL: arm(), armR: arm() } as unknown as MonkeyModel;
+    const holding = createHolding();
+    for (let i = 0; i < 120; i++) holding.update(model, { held: true, pose: "hand", at: { x: 0, y: 0, z: 0 }, waiting: false }, 16, 0);
+    expect(model.armR.rotation.x).toBeCloseTo(ARM_POSES.hand.armR[0], 3); // his right hand carries it
+    for (let i = 0; i < 120; i++) holding.update(model, { held: false, pose: "one-arm", at: { x: 0, y: 0, z: 0 }, waiting: false }, 16, 0.4);
+    expect(model.armR.rotation.x).toBeCloseTo(ARM_POSES.free.armR[0], 3); // set down: his arms are free
+    expect(model.armL.rotation.x).toBeCloseTo(ARM_POSES.free.armL[0] + 0.4, 3); // and the left one grooms
+    holding.reset();
     expect(poseEase(0)).toBe(0);
     expect(poseEase(10_000)).toBeCloseTo(1);
-    expect(ARM_POSES["one-arm"].armL).toEqual(ARM_POSES.hug.armL); // one arm keeps holding it
+    plush.dispose();
+    world.dispose();
     dispose();
   });
 });

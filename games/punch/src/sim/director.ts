@@ -118,7 +118,14 @@ export type Director = ((tick: number, world: World, quiet: boolean) => Input) &
 
 export function createDirector(): Director {
   const steer = pilot();
-  const befriend = befriender(STORY_PACE);
+  const befriendNext = befriender(STORY_PACE);
+  const goBack = walker(STORY_PACE);
+  // From Chapter IV he sometimes walks on without his plush (`oranMama.ts`): then he goes back for it first.
+  const befriend: Player = (tick, world) => {
+    const plush = world.anchor;
+    if (!plush.waiting) return befriendNext(tick, world);
+    return goBack(world, { x: plush.at.x, y: plush.at.y - 0.085, z: plush.at.z }, 0.3) ?? IDLE;
+  };
   const beats: Beat[] = [
     visit("rest"),
     { done: (w) => w.chapter >= 2, act: befriend, patience: Infinity }, // walks up to a monkey: the first approach

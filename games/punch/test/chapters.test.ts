@@ -35,8 +35,8 @@ describe("chapters (pure)", () => {
   });
 
   it("holds the plush in a hug, under one arm to groom, and in his lap from dusk on", () => {
-    expect(anchorPose("ready", false)).toBe("hug");
-    expect(anchorPose("playing", false)).toBe("hug");
+    expect(anchorPose("ready", false)).toBe("hand");
+    expect(anchorPose("playing", false)).toBe("hand");
     expect(anchorPose("playing", true)).toBe("one-arm");
     expect(anchorPose("won", true)).toBe("lap");
     expect(anchorPose("released", false)).toBe("lap");
@@ -44,7 +44,7 @@ describe("chapters (pure)", () => {
 });
 
 describe("the day's chapters (sim)", () => {
-  it.each([1, 2, 3, 4])("moves through all five chapters in order, each once, with the plush held throughout (seed %i)", async (seed) => {
+  it.each([1, 2, 3, 4])("moves through all five chapters in order, each once; the plush is set down only from Chapter IV, and in his lap at dusk (seed %i)", async (seed) => {
     const run = await play(seed, wholeJourney(), { until: (w) => w.phase === "released" });
     expect(run.phase).toBe("released");
     expect(run.chapters).toEqual([1, 2, 3, 4]);
@@ -78,6 +78,6 @@ describe("the day's chapters (sim)", () => {
 
   it("keeps the anchor's pose steady while Punch just walks", async () => {
     const run = await play(2, befriendAll(), { ticks: 200 });
-    expect(run.anchors.every((pose) => pose === "one-arm" || pose === "hug")).toBe(true);
+    expect(run.anchors.every((pose) => pose === "one-arm" || pose === "hand")).toBe(true);
   });
 });

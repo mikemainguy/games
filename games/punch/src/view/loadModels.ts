@@ -30,3 +30,13 @@ export const loadMountain = async (scene: Scene): Promise<AssetContainer | undef
     return undefined;
   }
 };
+// Oran-Mama's model, models/plush.glb, modelled in Blender (media/oran_mama.blend): local only until R2 (dec-d1w07s3).
+// Without it, her soft shapes are drawn over the same ragdoll.
+export const loadPlush = async (scene: Scene): Promise<AssetContainer | undefined> => {
+  try {
+    await import("@babylonjs/loaders/glTF");
+    return await LoadAssetContainerAsync(`${import.meta.env.BASE_URL}models/plush.glb`, scene);
+  } catch {
+    return undefined;
+  }
+};

@@ -1,90 +1,132 @@
-import { type Material, type Mesh, MeshBuilder, type Scene, TransformNode } from "@babylonjs/core";
-import type { AnchorPose } from "../sim/anchor";
+import { type AssetContainer, Color3, Mesh, MeshBuilder, type PBRMaterial, type Scene, TransformNode } from "@babylonjs/core";
+import type { AnchorPose, AnchorState } from "../sim/anchor";
+import { PARTS, type PartName } from "../sim/ragdoll";
 import { COLORS, type Looks } from "./looks";
+import type { MonkeyModel } from "./monkeyModel";
+import { follow, lerp } from "./pose";
 
 type V3 = [number, number, number];
 
-/** Where the plush sits for each way Punch holds it, relative to his chest: offset (in body radii) and tilt. */
-export const PLUSH_POSES: Record<AnchorPose, { at: V3; tilt: V3 }> = {
-  hug: { at: [0, 0, 0], tilt: [0, 0, 0] },
-  "one-arm": { at: [-0.32, -0.12, -0.08], tilt: [0, 0.55, 0.25] },
-  lap: { at: [0, -0.42, 0.12], tilt: [0.35, 0, 0] },
-};
-
-/** Punch's arms for each pose (shoulder rotations): his grooming hand is animated on top of `one-arm`. */
-export const ARM_POSES: Record<AnchorPose, { armL: V3; armR: V3 }> = {
-  hug: { armL: [-1.25, 0, -0.55], armR: [-1.25, 0, 0.55] },
-  "one-arm": { armL: [-1.25, 0, -0.55], armR: [-1.25, 0, 0.55] },
+/**
+ * Punch's arms for each way he holds his plush (shoulder rotations). His right hand carries it, dangling
+ * by its paw; his left grooms (animated on top of `one-arm`). With it set down, his arms hang free.
+ */
+export const ARM_POSES: Record<AnchorPose | "free", { armL: V3; armR: V3 }> = {
+  hand: { armL: [0, 0, -0.18], armR: [-0.35, 0, 0.3] },
+  "one-arm": { armL: [-0.9, 0, -0.35], armR: [-0.7, 0, 0.45] },
   lap: { armL: [-0.75, 0, -0.45], armR: [-0.75, 0, 0.45] },
+  free: { armL: [0, 0, -0.18], armR: [0, 0, 0.18] },
 };
 
 /** How far a pose change has eased after `ms`: about a third of a second to settle. */
 export const poseEase = (ms: number) => 1 - Math.exp(-ms / 120);
 
-export interface Plush {
-  readonly root: TransformNode;
-  readonly meshes: readonly Mesh[];
-  /** The pose it's easing towards. */
-  readonly pose: AnchorPose;
-  /** Eases towards how the sim says Punch holds it. */
-  update(pose: AnchorPose, ms: number): void;
+/** Punch's arms follow how the sim says he holds the plush; `groom` swings his free (left) hand. */
+export function createHolding() {
+  const arms = { l: ARM_POSES.hand.armL[0], r: ARM_POSES.hand.armR[0] };
+  return {
+    reset() {
+      Object.assign(arms, { l: ARM_POSES.hand.armL[0], r: ARM_POSES.hand.armR[0] });
+    },
+    update(model: MonkeyModel, anchor: AnchorState, ms: number, groom: number) {
+      const target = ARM_POSES[anchor.held ? anchor.pose : "free"];
+      const k = poseEase(ms);
+      arms.l = lerp(arms.l, target.armL[0], k);
+      arms.r = lerp(arms.r, target.armR[0], k);
+      model.armL.rotation.x = arms.l + groom;
+      model.armR.rotation.x = arms.r;
+    },
+  };
 }
 
-/**
- * Punch's anchor (iss-53bmysb): his orange plush orangutan, an original, unbranded design
- * (pri-dyp04t4). This module owns its look and how it's held; every chapter uses it.
- * It's drawn in units of Punch's body radius `u`, parented to his rig at his chest.
- */
-export function createPlush(scene: Scene, looks: Looks, rig: TransformNode, u: number): Plush {
-  const root = new TransformNode("plush", scene);
-  root.parent = rig;
-  const meshes: Mesh[] = [];
-  const place = (mesh: Mesh, material: Material, at: V3, scale: V3 = [1, 1, 1], rot: V3 = [0, 0, 0]) => {
-    mesh.material = material;
-    mesh.parent = root;
-    mesh.position.set(at[0] * u, at[1] * u, at[2] * u);
-    mesh.scaling.set(...scale);
-    mesh.rotation.set(...rot);
-    mesh.isPickable = false;
-    meshes.push(mesh);
-  };
-  const ball = (part: string, d: number, m: Material, at: V3, scale?: V3) =>
-    place(MeshBuilder.CreateSphere(`plush-${part}`, { diameter: d * u, segments: 12 }, scene), m, at, scale);
-  const orange = looks.fur(COLORS.plush);
-  const face = looks.flat("plush-face", COLORS.plushFace);
-  const eye = looks.flat("eye", COLORS.eye);
-  ball("body", 0.95, orange, [0.12, -0.18, 0.7]);
-  ball("head", 0.72, orange, [0.3, 0.42, 0.78]);
-  ball("face", 0.5, face, [0.34, 0.38, 1.02], [1, 0.9, 0.45]);
-  for (const side of [-1, 1]) {
-    ball(`eye${side}`, 0.08, eye, [0.34 + side * 0.1, 0.46, 1.13]);
-    // Its long arms reach round Punch's shoulders and hang down his back, so it shows from behind too.
-    const arm = MeshBuilder.CreateCapsule(`plush-arm${side}`, { radius: 0.11 * u, height: 1.5 * u, tessellation: 10 }, scene);
-    place(arm, orange, [side * 0.55, 0.3, -0.05], [1, 1, 1], [-0.25, 0, side * 0.35]);
-    ball(`leg${side}`, 0.36, orange, [0.12 + side * 0.24, -0.62, 0.8]);
-  }
+export interface Plush {
+  readonly meshes: readonly Mesh[];
+  /** Whether it was drawn from the GLB. */
+  readonly fromModel: boolean;
+  /** Per frame: left behind (`waiting`), it glows softly, so it's never lost (and the hint says so). */
+  update(waiting: boolean, ms: number): void;
+  dispose(): void;
+}
 
-  let pose: AnchorPose = "hug";
+/** The GLB's node for a part: `plush-torso`, `plush-head`… (the instance adds a suffix). */
+const partNode = (roots: readonly TransformNode[], name: PartName) =>
+  roots.flatMap((r) => r.getDescendants(false)).find((n) => n.name.startsWith(`plush-${name}`)) as TransformNode | undefined;
+
+/**
+ * Punch's anchor (iss-53bmysb): his orange plush orangutan, Oran-Mama, an original, unbranded design
+ * (pri-dyp04t4), drawn over the sim's ragdoll (`ragdoll.ts`), one piece per part.
+ * From `model` (models/plush.glb: nodes named `plush-torso`, `plush-head`… each centred on its part,
+ * modelled in Blender facing -Y) when it's there, or else from soft shapes.
+ */
+export function createPlush(scene: Scene, looks: Looks, parts: Readonly<Record<PartName, Mesh>>, model?: AssetContainer): Plush {
+  const meshes: Mesh[] = [];
+  const holders: TransformNode[] = [];
+  const holder = (name: PartName) => {
+    const node = new TransformNode(`plush-${name}-look`, scene);
+    node.parent = parts[name];
+    holders.push(node);
+    parts[name].isVisible = false;
+    return node;
+  };
+  let glowing: PBRMaterial[] = [];
+  const made = model?.instantiateModelsToScene((n) => `${n}-${scene.getUniqueId()}`, false, { doNotInstantiate: true });
+  const roots = (made?.rootNodes ?? []) as TransformNode[];
+  const fromModel = !!made && PARTS.every((p) => partNode(roots, p.name));
+  if (fromModel) {
+    for (const part of PARTS) {
+      const node = partNode(roots, part.name)!;
+      const mirror = holder(part.name);
+      mirror.scaling.x = -1; // glTF to Babylon, as the loader's root would: Blender's x is the game's -x
+      node.parent = mirror;
+      node.position.setAll(0);
+      node.rotationQuaternion = null;
+      node.rotation.setAll(0);
+      node.scaling.setAll(1);
+      if (node instanceof Mesh) meshes.push(node);
+      for (const m of node.getChildMeshes(false)) meshes.push(m as Mesh);
+    }
+    for (const r of roots) r.dispose(); // the loader's empty root: the parts have their own now
+    glowing = [...new Set(meshes.map((m) => m.material as PBRMaterial).filter((m) => m && "emissiveColor" in m))];
+  } else {
+    made?.dispose();
+    const orange = looks.fur(COLORS.plush);
+    const face = looks.flat("plush-face", COLORS.plushFace);
+    const eye = looks.flat("eye", COLORS.eye);
+    const add = (mesh: Mesh, name: PartName, material: typeof orange, at: V3 = [0, 0, 0], scale: V3 = [1, 1, 1]) => {
+      mesh.material = material;
+      mesh.parent = holder(name);
+      mesh.position.set(...at);
+      mesh.scaling.set(...scale);
+      mesh.isPickable = false;
+      meshes.push(mesh);
+    };
+    for (const part of PARTS) {
+      const shape =
+        part.shape === "sphere"
+          ? MeshBuilder.CreateSphere(`plush-${part.name}-soft`, { diameter: part.radius * 2.15, segments: 12 }, scene)
+          : MeshBuilder.CreateCapsule(`plush-${part.name}-soft`, { radius: part.radius * 1.1, height: part.height! + 0.01, tessellation: 10 }, scene);
+      add(shape, part.name, orange, [0, 0, 0], part.name === "torso" ? [1, 1.15, 0.9] : [1, 1, 1]);
+    }
+    add(MeshBuilder.CreateSphere("plush-face", { diameter: 0.1, segments: 10 }, scene), "head", face, [0, -0.01, 0.05], [1, 0.85, 0.5]);
+    add(MeshBuilder.CreateSphere("plush-belly", { diameter: 0.12, segments: 10 }, scene), "torso", face, [0, -0.01, 0.06], [1, 1.2, 0.4]);
+    for (const side of [-1, 1]) add(MeshBuilder.CreateSphere(`plush-eye${side}`, { diameter: 0.016, segments: 6 }, scene), "head", eye, [side * 0.02, 0.005, 0.075]);
+    glowing = "emissiveColor" in orange ? [orange as unknown as PBRMaterial] : [];
+  }
+  const base = glowing.map((m) => m.emissiveColor.clone());
+  let glow = 0;
+  let last = 0;
   return {
-    root,
     meshes,
-    get pose() {
-      return pose;
+    fromModel,
+    update(waiting, ms) {
+      glow = lerp(glow, waiting ? 1 : 0, follow(Math.max(0, ms - last), 400));
+      last = ms;
+      const pulse = glow * (0.18 + 0.1 * Math.sin(ms / 400));
+      glowing.forEach((m, i) => m.emissiveColor.copyFrom(base[i]!.add(new Color3(pulse, pulse * 0.7, pulse * 0.35))));
     },
-    update(next, ms) {
-      pose = next;
-      const { at, tilt } = PLUSH_POSES[next];
-      const k = poseEase(ms);
-      root.position.set(
-        root.position.x + (at[0] * u - root.position.x) * k,
-        root.position.y + (at[1] * u - root.position.y) * k,
-        root.position.z + (at[2] * u - root.position.z) * k,
-      );
-      root.rotation.set(
-        root.rotation.x + (tilt[0] - root.rotation.x) * k,
-        root.rotation.y + (tilt[1] - root.rotation.y) * k,
-        root.rotation.z + (tilt[2] - root.rotation.z) * k,
-      );
+    dispose() {
+      glowing.forEach((m, i) => m.emissiveColor.copyFrom(base[i]!));
+      for (const h of holders) h.dispose();
     },
   };
 }

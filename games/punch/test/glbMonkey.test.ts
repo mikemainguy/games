@@ -91,7 +91,6 @@ describe("GLB monkeys (?monkeys=glb)", () => {
     expect(furMat.albedoColor.r).toBe(1);
     expect(furMat.albedoColor.b).toBeLessThan(1);
     expect((a.meshes[1]!.material as StandardMaterial).diffuseColor.r).toBe(1);
-    expect(punch.plush).toBeDefined();
     expect(punch.meshes[0]!.name).toBe("punch-babyfur"); // Punch is drawn from his own file
     expect(punch.meshes.filter((m) => /-fur\d+$/.test(m.name)).length).toBe(2); // with shell fur, and only him
     expect(a.meshes.some((m) => /-fur\d+$/.test(m.name))).toBe(false);

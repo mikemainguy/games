@@ -12,7 +12,7 @@ import { type ChapterTitle, createChapterTitle } from "./chapterTitle";
 import { counterText, createGallery, slideHtml, swipeStep } from "./gallery";
 import { type Controls, hintText } from "./hud";
 import { createKeyboardInput } from "./keyboard";
-import { loadMonkeys, loadMountain } from "./loadModels";
+import { loadMonkeys, loadMountain, loadPlush } from "./loadModels";
 import { type Session, canTogglePause, isRunning, memorialCard, overlayFor } from "./screens";
 import { type Reminisce, createReminisce } from "./reminisce";
 import { type Story, createStory } from "./story";
@@ -30,7 +30,7 @@ const canvas = $<HTMLCanvasElement>("game");
 const engine = new Engine(canvas, true);
 const scene = new Scene(engine);
 const physics = enablePhysics(scene, await initPhysics(), { stepMs: STEP_MS });
-const view = createView(scene, { canvas, monkeys: await loadMonkeys(scene, location.search) });
+const view = createView(scene, { canvas, monkeys: await loadMonkeys(scene, location.search), plush: await loadPlush(scene) });
 const keyboard = createKeyboardInput(window);
 // `?controls=turn`: Left and Right turn Punch, Up and Down walk him forward and back (steering.ts). Off: keys walk the way they point on screen.
 const steering = new URLSearchParams(location.search).get("controls") === "turn" ? createSteering() : undefined;

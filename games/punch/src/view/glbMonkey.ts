@@ -2,7 +2,6 @@ import { type AnimationGroup, type AssetContainer, Color3, Mesh, PBRMaterial, St
 import { type Motion, STAND_IN_CLIPS, clipRate, motionFor } from "./clips";
 import { type FurOptions, addFurShells } from "./furShells";
 import type { MonkeyFactory, MonkeyModel } from "./monkeyModel";
-import { createPlush } from "./plush";
 import { follow, lerp } from "./pose";
 
 /**
@@ -105,12 +104,6 @@ export function glbMonkeys(source: AssetContainer, { clips = STAND_IN_CLIPS, fac
       weights.set(g, g.weight);
     }
 
-    // The plush hangs under his chest, between his front legs, as he goes on all fours.
-    const chest = node("chest", rig);
-    chest.position.set(0, -0.45 * u, 0.5 * u);
-    const plush = baby ? createPlush(scene, looks, chest, u) : undefined;
-    if (plush) meshes.push(...plush.meshes);
-
     return {
       root,
       rig,
@@ -120,7 +113,6 @@ export function glbMonkeys(source: AssetContainer, { clips = STAND_IN_CLIPS, fac
       armR: node("armR", rig),
       rest: { armL: [0, 0, 0], armR: [0, 0, 0] },
       baby,
-      plush,
       meshes,
       drive(state, ms) {
         const motion = motionFor(state);

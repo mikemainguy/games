@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import type { Enclosure } from "../src/sim/layout";
 import { type Phase, type World, createWorld } from "../src/sim/world";
 import type { Player } from "./bots";
+import { LEAVING_CHAPTER } from "../src/sim/oranMama";
 
 export interface PlayResult {
   phase: Phase;
@@ -12,9 +13,13 @@ export interface PlayResult {
   /** Each chapter change, in order (forward only), and each change in how Punch holds his plush. */
   chapters: number[];
   anchors: string[];
-  /** Ticks on which the chapter was lower than on the tick before (should never happen), or the plush wasn't held. */
+  /** Ticks on which the chapter was lower than on the tick before (should never happen). */
   backwards: number;
+  /** Ticks on which the plush wasn't in his hand when it must be: before Chapter IV, and at dusk. */
   unheld: number;
+  /** Ticks on which it was set down (allowed from Chapter IV), and on which he'd walked on without it. */
+  setDown: number;
+  leftBehind: number;
   /** Ticks on which any monkey's trust fell: it never should (pri-jg82kvj). */
   trustDrops: number;
   start: ReturnType<typeof poseOf>;
@@ -41,17 +46,20 @@ export async function play(
   world.events.on("chapter", ({ chapter }) => chapters.push(chapter));
   world.events.on("anchor", ({ pose }) => anchors.push(pose));
   let backwards = 0;
-  let unheld = 0;
+  let [unheld, setDown, leftBehind] = [0, 0, 0];
   let trustDrops = 0;
   const bodies = () => [world.punch.mesh, ...world.troop.map((m) => m.mesh)];
   const start = poseOf(bodies());
   let tick = 0;
   while (tick < ticks && !until?.(world)) {
     const chapter = world.chapter;
+    const wasDusk = world.phase === "won" || world.phase === "released"; // it comes back the tick after the win
     const trust = world.troop.map((m) => m.trust);
     tick = runTicks(1, (t) => world.step(t, player(t, world)), undefined, tick);
     if (world.chapter < chapter) backwards++;
-    if (!world.anchor.held) unheld++;
+    if (!world.anchor.held && (world.chapter < LEAVING_CHAPTER || wasDusk)) unheld++;
+    if (!world.anchor.held) setDown++;
+    if (world.anchor.waiting) leftBehind++;
     if (world.troop.some((m, i) => m.trust < trust[i]!)) trustDrops++;
   }
   const result: PlayResult = {
@@ -63,6 +71,8 @@ export async function play(
     anchors,
     backwards,
     unheld,
+    setDown,
+    leftBehind,
     trustDrops,
     start,
     end: poseOf(bodies()),

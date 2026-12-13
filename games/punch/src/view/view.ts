@@ -1,7 +1,6 @@
-import { ArcRotateCamera, Camera, type Scene, TransformNode, Vector3 } from "@babylonjs/core";
+import { ArcRotateCamera, type AssetContainer, Camera, type Scene, TransformNode, Vector3 } from "@babylonjs/core";
 import { PUNCH_RADIUS } from "../sim/punch";
 import { TROOP_RADIUS } from "../sim/troop";
-import type { AnchorPose } from "../sim/anchor";
 import type { MonkeyState, World } from "../sim/world";
 import { type Daylight, createDaylight } from "./daylight";
 import { type Ending, createEnding } from "./ending";
@@ -9,7 +8,7 @@ import { type Hearts, createHearts } from "./effects";
 import { createDecor } from "./decor";
 import { COLORS, type Looks, createLooks } from "./looks";
 import { type MonkeyFactory, type MonkeyModel, createMonkeyModel } from "./monkeyModel";
-import { ARM_POSES, poseEase } from "./plush";
+import { type Plush, createHolding, createPlush } from "./plush";
 import { follow, lerp, turnToward, walkBob, yawOf } from "./pose";
 import { alphaBehind } from "./steering";
 import { type CameraRig, createCameraRig, createFollowCamera } from "./cameraRig";
@@ -41,6 +40,8 @@ export interface ViewOptions {
   glow?: boolean;
   /** Who makes the monkeys' models: the primitive macaque by default, or a GLB's (`?monkeys=glb`, iss-6pxe6hg). */
   monkeys?: MonkeyFactory;
+  /** Oran-Mama's model (models/plush.glb), drawn over her ragdoll; soft shapes without it. */
+  plush?: AssetContainer;
 }
 
 interface Actor {
@@ -60,7 +61,7 @@ export const WARMING = 0.5;
 const SUN_EASE_MS = 3000;
 
 /** Camera, lights, materials and the monkeys' models: standard Babylon, kept out of the sim. */
-export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = createMonkeyModel }: ViewOptions = {}): View {
+export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = createMonkeyModel, plush: plushModel }: ViewOptions = {}): View {
   scene.clearColor.set(0.06, 0.06, 0.16, 1);
   const looks = createLooks(scene, { textureSize });
   const daylight = createDaylight(scene, looks);
@@ -99,16 +100,8 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
     model.armR.rotation.x = airborne ? -2.6 : model.rest.armR[0];
   };
 
-  /** Punch's arms and plush follow how the sim says he holds it; `groom` swings his free hand. */
-  const arms = { l: ARM_POSES.hug.armL[0], r: ARM_POSES.hug.armR[0] };
-  const holdPlush = (model: MonkeyModel, anchor: AnchorPose, ms: number, groom: number) => {
-    model.plush?.update(anchor, ms);
-    const k = poseEase(ms);
-    arms.l = lerp(arms.l, ARM_POSES[anchor].armL[0], k);
-    arms.r = lerp(arms.r, ARM_POSES[anchor].armR[0], k);
-    model.armL.rotation.x = arms.l;
-    model.armR.rotation.x = arms.r + groom;
-  };
+  const holding = createHolding();
+  let plush: Plush | undefined;
 
   return {
     camera,
@@ -124,7 +117,9 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
       }
       hearts.dispose();
       ending.reset();
-      Object.assign(arms, { l: ARM_POSES.hug.armL[0], r: ARM_POSES.hug.armR[0] });
+      holding.reset();
+      plush?.dispose();
+      plush = createPlush(scene, looks, world.plush, plushModel);
       const t = world.terrain;
       t.ground.material = looks.ground;
       for (const m of [...t.mountain, ...t.perches, ...t.slabs]) m.material = looks.rock;
@@ -161,7 +156,8 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
       const at = world.punch.mesh.position;
       const groomed = world.grooming === undefined ? undefined : world.troop[world.grooming]!.mesh.position;
       pose(punch, ms, groomed ? yawOf(groomed.x - at.x, groomed.z - at.z) : heading, world, true);
-      holdPlush(punch.model, world.anchor.pose, ms, groomed ? Math.sin(clock / 90) * 0.35 - 0.5 : 0);
+      holding.update(punch.model, world.anchor, ms, groomed ? Math.sin(clock / 90) * 0.35 - 0.5 : 0);
+      plush?.update(world.anchor.waiting, clock);
       troop.forEach((actor, i) => {
         const p = actor.state.mesh.position;
         const near = Math.hypot(p.x - at.x, p.z - at.z);

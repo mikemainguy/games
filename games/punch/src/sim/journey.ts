@@ -16,7 +16,7 @@ export interface Journey {
 export function createJourney(events: EventBus<WorldEvents>): Journey {
   let milestones: Milestones = NO_MILESTONES;
   let chapter: ChapterIndex = 0;
-  let pose: AnchorPose = "hug";
+  let pose: AnchorPose = "hand";
   return {
     get chapter() {
       return chapter;

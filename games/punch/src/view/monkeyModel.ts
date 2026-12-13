@@ -1,7 +1,7 @@
 import { type Material, type Mesh, MeshBuilder, type Scene, TransformNode } from "@babylonjs/core";
 import type { MotionState } from "./clips";
 import { COLORS, type Looks } from "./looks";
-import { ARM_POSES, type Plush, createPlush } from "./plush";
+import { ARM_POSES } from "./plush";
 
 export interface MonkeyModel {
   /** Placed on the monkey's body each frame; turns to face where it's going. */
@@ -16,8 +16,6 @@ export interface MonkeyModel {
   rest: { armL: [number, number, number]; armR: [number, number, number] };
   /** Punch: his arms hold the plush. */
   baby: boolean;
-  /** Punch's plush, his anchor (src/view/plush.ts); undefined for the troop. */
-  plush: Plush | undefined;
   meshes: Mesh[];
   /** Models with their own animation clips (glbMonkey.ts) play them by motion; the view then leaves the joints alone. */
   drive?: (state: MotionState, ms: number) => void;
@@ -94,12 +92,10 @@ export function createMonkeyModel(scene: Scene, looks: Looks, { name, radius: u,
   const armR = node("armR", rig, [0.6, 0.18, 0.05]);
   limb("armL-limb", 0.17, 0.85, furMat, armL, [0, -0.36, 0]);
   limb("armR-limb", 0.17, 0.85, furMat, armR, [0, -0.36, 0]);
-  const rest: MonkeyModel["rest"] = baby ? ARM_POSES.hug : { armL: [0, 0, -0.18], armR: [0, 0, 0.18] }; // babies hug the plush
+  const rest: MonkeyModel["rest"] = baby ? ARM_POSES.hand : ARM_POSES.free; // Punch carries his plush in his right hand
   armL.rotation.set(...rest.armL);
   armR.rotation.set(...rest.armR);
 
-  const plush = baby ? createPlush(scene, looks, rig, u) : undefined;
-  if (plush) meshes.push(...plush.meshes);
 
   return {
     root,
@@ -109,7 +105,6 @@ export function createMonkeyModel(scene: Scene, looks: Looks, { name, radius: u,
     armR,
     rest,
     baby,
-    plush,
     meshes,
     dispose() {
       root.dispose();
