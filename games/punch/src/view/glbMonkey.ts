@@ -5,8 +5,13 @@ import type { MonkeyFactory, MonkeyModel } from "./monkeyModel";
 import { createPlush } from "./plush";
 import { follow, lerp } from "./pose";
 
-/** A GLB monkey is this many body radii tall, tail and all (its tall tail is most of the stand-in's height). */
-export const BODY_HEIGHT = 3.4;
+/**
+ * A GLB monkey is this many body radii tall, standing in its file's rest pose: a little under its sphere's
+ * height, so its body (longer than it is tall, on all fours) doesn't reach far past the sphere's ends.
+ */
+export const BODY_HEIGHT = 1.9;
+/** Punch's own model stands taller for his sphere: a baby's big head, and room to carry his plush. */
+export const BABY_HEIGHT = 2.6;
 /** Clips cross-fade over about this long. */
 const BLEND_MS = 150;
 /** How much of the fur colour tints the model's own texture: a little, so the troop isn't identical. */
@@ -36,7 +41,9 @@ function fit(source: AssetContainer) {
   return {
     source,
     height: Number.isFinite(min.y) && max.y > min.y ? max.y - min.y : 1,
-    floor: Number.isFinite(min.y) ? min.y : 0,
+    // A character file stands on its origin, and its clips put the feet there; its rest pose can stand
+    // higher (straight legs where the clips crouch), so the floor is the origin unless the model reaches below it.
+    floor: Number.isFinite(min.y) ? Math.min(min.y, 0) : 0,
     names: source.animationGroups.map((g) => g.name),
   };
 }
@@ -60,7 +67,7 @@ export function glbMonkeys(source: AssetContainer, { clips = STAND_IN_CLIPS, fac
     const root = new TransformNode(`${name}-model`, scene);
     const rig = node("rig", root);
     const body = node("glb", rig);
-    const s = (BODY_HEIGHT * u) / height;
+    const s = ((baby && babySource ? BABY_HEIGHT : BODY_HEIGHT) * u) / height;
     body.scaling.setAll(s);
     body.position.y = -u - floor * s; // feet on the ground, like the primitive model's
     body.rotation.y = facing;
@@ -135,3 +142,4 @@ export function glbMonkeys(source: AssetContainer, { clips = STAND_IN_CLIPS, fac
     };
   };
 }
+

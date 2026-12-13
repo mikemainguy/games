@@ -6,7 +6,7 @@ import { TEST_STEP_MS, createHeadlessScene, runTicks } from "@g/testing";
 import { describe, expect, it } from "vitest";
 import { createWorld } from "../src/sim/world";
 import { RUN_FROM, STAND_IN_CLIPS, clipRate, motionFor } from "../src/view/clips";
-import { BODY_HEIGHT, glbMonkeys } from "../src/view/glbMonkey";
+import { BABY_HEIGHT, BODY_HEIGHT, glbMonkeys } from "../src/view/glbMonkey";
 import { createLooks } from "../src/view/looks";
 import { createView } from "../src/view/view";
 import { befriendAll } from "./bots";
@@ -40,11 +40,11 @@ async function fakeGlb() {
   const hips = new TransformNode("hips", scene);
   hips.parent = root;
   const fur = MeshBuilder.CreateBox("fur", { width: 1, height: 2, depth: 1 }, scene);
-  fur.position.y = 1;
+  fur.position.y = 1.2; // its rest pose stands a little above its origin, where the clips put the feet
   fur.parent = hips;
   fur.material = new PBRMaterial("fur", scene);
   const tail = MeshBuilder.CreateBox("tail", { size: 0.2 }, scene);
-  tail.position.y = 0.1; // resting on the floor, like the body
+  tail.position.y = 0.3;
   tail.parent = hips;
   tail.material = new StandardMaterial("tail", scene);
   const container = new AssetContainer(scene);
@@ -85,7 +85,7 @@ describe("GLB monkeys (?monkeys=glb)", () => {
     expect(a.meshes.map((m) => m.name)).toEqual(["a-fur", "a-tail"]);
     const body = scene.getTransformNodeByName("a-glb")!;
     expect(body.scaling.y).toBeCloseTo((BODY_HEIGHT * 0.4) / 2);
-    expect(body.position.y).toBeCloseTo(-0.4); // feet at the sim sphere's bottom
+    expect(body.position.y).toBeCloseTo(-0.4); // its origin, where its feet go, at the sim sphere's bottom
     const furMat = a.meshes[0]!.material as PBRMaterial;
     expect(furMat).not.toBe(container.materials[0]); // its own copy, so each monkey's tint is its own
     expect(furMat.albedoColor.r).toBe(1);
@@ -95,7 +95,9 @@ describe("GLB monkeys (?monkeys=glb)", () => {
     expect(punch.meshes[0]!.name).toBe("punch-babyfur"); // Punch is drawn from his own file
     expect(punch.meshes.filter((m) => /-fur\d+$/.test(m.name)).length).toBe(2); // with shell fur, and only him
     expect(a.meshes.some((m) => /-fur\d+$/.test(m.name))).toBe(false);
-    expect(scene.getTransformNodeByName("punch-glb")!.scaling.y).toBeCloseTo((BODY_HEIGHT * 0.3) / 1);
+    const punchBody = scene.getTransformNodeByName("punch-glb")!;
+    expect(punchBody.scaling.y).toBeCloseTo((BABY_HEIGHT * 0.3) / 1);
+    expect(punchBody.position.y).toBeCloseTo(-0.3 + 0.5 * punchBody.scaling.y); // a model reaching below its origin stands on its lowest point
     expect(punch.meshes.length).toBeGreaterThan(2);
 
     const clip = (motion: keyof typeof STAND_IN_CLIPS) =>
