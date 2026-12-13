@@ -1,5 +1,5 @@
 // Browser entry point: wiring only. All logic lives in tested modules (sim/*, view/*).
-import { Engine, Scene } from "@babylonjs/core";
+import { Engine, LoadAssetContainerAsync, Scene } from "@babylonjs/core";
 import { createFixedStepper } from "@g/core";
 import { enablePhysics, initPhysics } from "@g/physics";
 import { createGameLoop } from "@g/render";
@@ -10,7 +10,9 @@ import { ALBUM } from "./album";
 import { type ChapterTitle, createChapterTitle } from "./chapterTitle";
 import { counterText, createGallery, slideHtml, swipeStep } from "./gallery";
 import { type Controls, hintText } from "./hud";
+import { glbMonkeys } from "./glbMonkey";
 import { createKeyboardInput } from "./keyboard";
+import type { MonkeyFactory } from "./monkeyModel";
 import { type Session, canTogglePause, isRunning, memorialCard, overlayFor } from "./screens";
 import { type Reminisce, createReminisce } from "./reminisce";
 import { type Story, createStory } from "./story";
@@ -24,7 +26,20 @@ const canvas = $<HTMLCanvasElement>("game");
 const engine = new Engine(canvas, true);
 const scene = new Scene(engine);
 const physics = enablePhysics(scene, await initPhysics(), { stepMs: STEP_MS });
-const view = createView(scene, { canvas });
+// `?monkeys=glb` draws the troop from a rigged GLB instead of primitives (iss-6pxe6hg). The stand-in file is
+// licensed for use, not redistribution, so it isn't in git: copy it to public/models/ (see CLAUDE.md).
+// Without the file, the primitive macaques stay.
+const loadMonkeys = async (): Promise<MonkeyFactory | undefined> => {
+  if (new URLSearchParams(location.search).get("monkeys") !== "glb") return undefined;
+  try {
+    await import("@babylonjs/loaders/glTF");
+    return glbMonkeys(await LoadAssetContainerAsync(`${import.meta.env.BASE_URL}models/stand-in-monkey.glb`, scene));
+  } catch (e) {
+    console.warn("[punch] ?monkeys=glb: no stand-in model, drawing the primitive macaques", e);
+    return undefined;
+  }
+};
+const view = createView(scene, { canvas, monkeys: await loadMonkeys() });
 const keyboard = createKeyboardInput(window);
 const controls: Controls = matchMedia("(pointer: coarse)").matches ? "touch" : "keys";
 const touch = createTouchInput({ stick: $("stick"), jump: $("jump-btn"), groom: $("groom-btn") });

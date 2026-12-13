@@ -8,7 +8,7 @@ import { type Ending, createEnding } from "./ending";
 import { type Hearts, createHearts } from "./effects";
 import { createDecor } from "./decor";
 import { COLORS, type Looks, createLooks } from "./looks";
-import { type MonkeyModel, createMonkeyModel } from "./monkeyModel";
+import { type MonkeyFactory, type MonkeyModel, createMonkeyModel } from "./monkeyModel";
 import { ARM_POSES, poseEase } from "./plush";
 import { follow, lerp, turnToward, walkBob, yawOf } from "./pose";
 
@@ -35,6 +35,8 @@ export interface ViewOptions {
   /** Tests pass a tiny texture size and no glow, to stay fast on CI. */
   textureSize?: number;
   glow?: boolean;
+  /** Who makes the monkeys' models: the primitive macaque by default, or a GLB's (`?monkeys=glb`, iss-6pxe6hg). */
+  monkeys?: MonkeyFactory;
 }
 
 interface Actor {
@@ -54,7 +56,7 @@ export const WARMING = 0.5;
 const SUN_EASE_MS = 3000;
 
 /** Camera, lights, materials and the monkeys' models: standard Babylon, kept out of the sim. */
-export function createView(scene: Scene, { canvas, textureSize, glow }: ViewOptions = {}): View {
+export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = createMonkeyModel }: ViewOptions = {}): View {
   scene.clearColor.set(0.06, 0.06, 0.16, 1);
   const looks = createLooks(scene, { textureSize });
   const daylight = createDaylight(scene, looks);
@@ -82,10 +84,14 @@ export function createView(scene: Scene, { canvas, textureSize, glow }: ViewOpti
     const speed = Math.hypot(v.x, v.z);
     const yaw = (always && face !== undefined) || speed <= 0.4 ? face : yawOf(v.x, v.z);
     if (yaw !== undefined) model.root.rotation.y = turnToward(model.root.rotation.y, yaw, (ms / 1000) * 9);
+    const groomed = world.grooming !== undefined && world.troop[world.grooming]?.mesh === state.mesh;
+    if (model.drive) {
+      model.drive({ speed, grounded: state.grounded, grooming: model.baby && world.grooming !== undefined, groomed }, ms);
+      return; // its clips move the body, head and arms
+    }
     actor.stride += (speed * ms) / 1000 / radius;
     model.rig.position.y = state.grounded ? walkBob(actor.stride * 1.6, radius * 0.18) : 0;
     const airborne = !state.grounded && v.y > 0;
-    const groomed = world.grooming !== undefined && world.troop[world.grooming]?.mesh === state.mesh;
     model.head.rotation.z = groomed ? 0.3 : lerp(model.head.rotation.z, 0, follow(ms, 120));
     if (model.baby) return; // Punch keeps hugging his plush (his grooming hand is set in animate)
     model.armL.rotation.x = airborne ? -2.6 : model.rest.armL[0];
@@ -122,14 +128,14 @@ export function createView(scene: Scene, { canvas, textureSize, glow }: ViewOpti
       for (const m of [...t.mountain, ...t.perches]) m.material = looks.rock;
       for (const m of t.walls) m.isVisible = false; // the decor's low fence stands in for the sim's tall wall
       const punch: Actor = {
-        model: createMonkeyModel(scene, looks, { name: "punch", radius: PUNCH_RADIUS, fur: COLORS.babyFur, baby: true }),
+        model: monkeys(scene, looks, { name: "punch", radius: PUNCH_RADIUS, fur: COLORS.babyFur, baby: true }),
         state: world.punch,
         stride: 0,
         radius: PUNCH_RADIUS,
         trust: 1,
       };
       const troop = world.troop.map((state, i) => ({
-        model: createMonkeyModel(scene, looks, { name: `monkey-${i}`, radius: TROOP_RADIUS, fur: COLORS.adultFur[i % COLORS.adultFur.length]! }),
+        model: monkeys(scene, looks, { name: `monkey-${i}`, radius: TROOP_RADIUS, fur: COLORS.adultFur[i % COLORS.adultFur.length]! }),
         state,
         stride: i,
         radius: TROOP_RADIUS,

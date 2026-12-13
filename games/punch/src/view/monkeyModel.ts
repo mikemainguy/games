@@ -1,4 +1,5 @@
 import { type Material, type Mesh, MeshBuilder, type Scene, TransformNode } from "@babylonjs/core";
+import type { MotionState } from "./clips";
 import { COLORS, type Looks } from "./looks";
 import { ARM_POSES, type Plush, createPlush } from "./plush";
 
@@ -18,8 +19,13 @@ export interface MonkeyModel {
   /** Punch's plush, his anchor (src/view/plush.ts); undefined for the troop. */
   plush: Plush | undefined;
   meshes: Mesh[];
+  /** Models with their own animation clips (glbMonkey.ts) play them by motion; the view then leaves the joints alone. */
+  drive?: (state: MotionState, ms: number) => void;
   dispose(): void;
 }
+
+/** Makes one monkey's model: `createMonkeyModel` (primitives), or `glbMonkeys(file)` behind `?monkeys=glb`. */
+export type MonkeyFactory = (scene: Scene, looks: Looks, options: ModelOptions) => MonkeyModel;
 
 type V3 = [number, number, number];
 
