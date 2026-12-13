@@ -34,6 +34,8 @@ describe("planning a sync", () => {
     expect(p.undocumented).toEqual(["mountain.glb"]);
     expect(plan(previous, [{ name: "plush.glb", sha256: B, bytes: 10 }]).upload).toHaveLength(1); // changed content
     expect(plan(previous, [{ name: "plush.glb", sha256: A, bytes: 10 }], { all: true }).upload).toHaveLength(1);
+    const stopped = { assets: [{ ...previous.assets[0]!, license: "" }] }; // the last sync stopped before uploading
+    expect(plan(stopped, [{ name: "plush.glb", sha256: A, bytes: 10 }]).upload).toHaveLength(1);
   });
 });
 

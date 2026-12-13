@@ -85,7 +85,10 @@ export function plan(previous: Manifest, scanned: ScannedFile[], { all = false }
       return { name: s.name, key: keyFor(s.sha256, s.name), bytes: s.bytes, type: contentType(s.name), source: old?.source ?? "", license: old?.license ?? "" };
     });
   const undocumented = files.filter((f) => !f.source.trim() || !f.license.trim()).map((f) => f.name);
-  const upload = files.filter((f) => all || before.get(f.name)?.key !== f.key);
+  // A manifest with an undocumented entry was written by a sync that stopped before uploading anything, so its
+  // keys say nothing about what's in R2: upload everything this time.
+  const stopped = previous.assets.some((f) => !f.source.trim() || !f.license.trim());
+  const upload = files.filter((f) => all || stopped || before.get(f.name)?.key !== f.key);
   return { manifest: { assets: files }, undocumented, upload };
 }
 
