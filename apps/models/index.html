@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Model viewer</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1219; color: #e8ecf4;
+        font: 14px system-ui, sans-serif; }
+      #view { width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+      #panel { position: fixed; top: 12px; left: 12px; width: 230px; max-height: calc(100% - 24px); overflow: auto;
+        background: rgba(15, 18, 25, 0.85); border: 1px solid #2a3140; border-radius: 8px; padding: 10px 12px; }
+      #panel h1 { font-size: 16px; margin: 0 0 6px; }
+      #panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #8a94a8; margin: 12px 0 4px; }
+      #panel label.file { display: block; margin: 4px 0; padding: 6px 8px; border: 1px dashed #3a4558; border-radius: 6px;
+        cursor: pointer; text-align: center; }
+      #panel label.file:hover { background: #1b2130; }
+      #panel input[type=file] { display: none; }
+      #clips button { display: block; width: 100%; text-align: left; background: none; border: 0; color: inherit;
+        padding: 3px 6px; border-radius: 4px; cursor: pointer; font: inherit; overflow: hidden; text-overflow: ellipsis;
+        white-space: nowrap; }
+      #clips button:hover { background: #2a3140; }
+      #clips button.on { background: #e07b39; color: #fff; }
+      #clips small { color: #8a94a8; }
+      #stats { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; font-size: 13px; }
+      #stats dt { color: #8a94a8; }
+      #stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+      .row { display: flex; gap: 10px; align-items: center; margin: 4px 0; }
+      .row input[type=range] { flex: 1; }
+      .row button { font: inherit; color: inherit; background: #1b2130; border: 1px solid #2a3140; border-radius: 4px;
+        padding: 3px 8px; cursor: pointer; }
+      #status { color: #8a94a8; font-size: 12px; margin: 6px 0; overflow-wrap: anywhere; }
+      #drop { position: fixed; inset: 0; display: none; place-items: center; font-size: 22px;
+        background: rgba(224, 123, 57, 0.25); border: 3px dashed #e07b39; pointer-events: none; }
+      body.dragging #drop { display: grid; }
+      a { color: #7fb4ff; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="panel">
+      <h1>Model viewer</h1>
+      <label class="file">Open a GLB or glTF…<input id="open" type="file" accept=".glb,.gltf" /></label>
+      <label class="file" title="Animations from another file with the same bone names, such as Tripo retarget clips"
+        >Add animations from a file…<input id="add" type="file" accept=".glb,.gltf" multiple /></label>
+      <div id="status">Drop a .glb anywhere, or pass ?url=/path/to/model.glb. Files stay on your computer.</div>
+      <h2>Model</h2>
+      <dl id="stats"></dl>
+      <h2>Animations</h2>
+      <div id="clips"></div>
+      <div class="row"><span>Speed</span><input id="speed" type="range" min="0.1" max="2" step="0.05" value="1" /><span id="speedValue">1×</span></div>
+      <div class="row">
+        <label><input id="loop" type="checkbox" checked /> Loop</label>
+        <label><input id="bones" type="checkbox" /> Bones</label>
+        <label><input id="wire" type="checkbox" /> Wireframe</label>
+      </div>
+      <div class="row"><button id="frame" title="Or press F">Frame the model</button></div>
+      <p><a href="/">← Games</a></p>
+    </div>
+    <div id="drop">Drop to open</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

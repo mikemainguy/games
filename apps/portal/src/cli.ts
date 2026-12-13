@@ -11,7 +11,10 @@ const games = assemblePortal({
   outDir,
   includeDrafts: !production,
   repoUrl: "https://github.com/mikemainguy/games",
-  extras: [{ dir: "apps/gallery", path: "materials", title: "Material gallery" }],
+  extras: [
+    { dir: "apps/gallery", path: "materials", title: "Material gallery" },
+    { dir: "apps/models", path: "models", title: "Model viewer" },
+  ],
 });
 const summary = games.map((g) => `${g.slug}${g.status === "draft" ? " (draft)" : ""}`).join(", ") || "no games";
 console.log(`✓ Portal built${production ? " for production" : ""}: ${summary}`);

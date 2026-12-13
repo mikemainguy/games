@@ -12,6 +12,7 @@
   },
   "devDependencies": {
     "@app/gallery": "workspace:*",
+    "@app/models": "workspace:*",
     "@g/config": "workspace:*",
     "@game/punch": "workspace:*",
     "@game/rolly": "workspace:*",
