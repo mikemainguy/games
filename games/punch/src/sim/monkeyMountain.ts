@@ -56,8 +56,10 @@ const MEMORIES: Record<MemoryId, Vec3> = {
 const START = p(2.5, -10.8);
 
 /** The seed turns the whole enclosure, so each day sees it from a new side. */
-export function createMonkeyMountain(seed: number): Layout {
-  const angle = createRng(seed).range(0, Math.PI * 2);
+export const createMonkeyMountain = (seed: number): Layout => monkeyMountainAt(createRng(seed).range(0, Math.PI * 2));
+
+/** Monkey Mountain turned `angle` radians: 0 is as the numbers above say (Blender's blockout, tools/blockout.ts). */
+export function monkeyMountainAt(angle: number): Layout {
   const turn = turner(angle);
   const memories: Memory[] = Object.entries(MEMORIES).map(([id, spot]) => ({ id: id as MemoryId, ...turn(spot) }));
   return {
