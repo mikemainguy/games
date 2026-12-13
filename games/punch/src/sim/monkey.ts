@@ -1,7 +1,7 @@
 import { type Mesh, MeshBuilder, PhysicsAggregate, PhysicsShapeType, type Scene, Vector3 } from "@babylonjs/core";
 import { type Vec3, isGrounded, steer } from "./rules";
 
-/** Collision groups: monkeys stand on the terrain but pass through each other, so friends never shove Punch off a ledge. */
+/** Collision groups: monkeys stand on the terrain but pass through each other, so friends never shove Punch off a ledge; they keep apart by steering instead (`space.ts`, dec-jkc7g1h). */
 export const TERRAIN_GROUP = 0x1;
 export const MONKEY_GROUP = 0x2;
 

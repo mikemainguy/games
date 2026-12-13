@@ -14,6 +14,7 @@ import { type Terrain, createTerrain } from "./terrain";
 import { type MonkeyState, type TroopState, stateOf, troopStateOf } from "./states";
 import { type TroopMonkey, createTroop, speedFor } from "./troop";
 import { applySocialRules } from "./social";
+import { personalSpace } from "./space";
 
 /**
  * ready: waiting for the first move. playing: the journey through the day. won: the whole troop is with
@@ -138,8 +139,6 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, cha
       currentTick = tick;
       const input = clampInput(rawInput);
       if (phase.state === "ready" && !isIdle(input)) phase.send("start");
-      if (phase.state === "playing") punch.control(input);
-      else punch.rest();
       if (phase.state === "won") {
         gathered++;
         // A fresh press, once the troop has gathered: holding jump through the win doesn't count.
@@ -147,7 +146,14 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, cha
       }
       wasJumpHeld = input.jump;
       const at = punch.body.feet();
-      for (const m of troop) m.go(targetOf(m, at), speedFor(m));
+      // The troop makes room for each other and Punch; the one he's grooming stays put; he slides past them.
+      const room = personalSpace([punch.body, ...troop.map((m) => m.body)], grooming === undefined ? undefined : grooming + 1);
+      if (phase.state === "playing") punch.control(input, room.walls[0]);
+      else punch.rest();
+      troop.forEach((m, i) => {
+        const target = i === grooming ? m.body.feet() : targetOf(m, at); // being groomed, it sits where it is
+        m.go(target, speedFor(m), { push: room.push[i + 1]!, walls: room.walls[i + 1]! });
+      });
 
       physics.step();
 

@@ -149,7 +149,7 @@ describe("GLB monkeys (?monkeys=glb)", () => {
     // Headless (no rendering) until Punch is grooming, then rendered frames: he grooms, the other sits.
     let tick = 30;
     while (world.grooming === undefined) tick = runTicks(1, (t) => world.step(t, bot(t, world)), undefined, tick);
-    for (let i = 0; i < 30; i++) loop.frame(TEST_STEP_MS);
+    for (let i = 0; i < 60; i++) loop.frame(TEST_STEP_MS); // time to shuffle out of his way (dec-jkc7g1h), then sit
     const weight = (name: string) => scene.animationGroups.find((g) => g.name === name)!.weight;
     expect(weight(`punch-${STAND_IN_CLIPS.groom}`)).toBeGreaterThan(0.9);
     expect(weight(`monkey-${world.grooming}-${STAND_IN_CLIPS.sit}`)).toBeGreaterThan(0.9);

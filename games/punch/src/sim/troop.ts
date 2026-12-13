@@ -1,6 +1,7 @@
 import type { Scene } from "@babylonjs/core";
 import { type Monkey, createMonkey } from "./monkey";
-import { type Vec3, horizontalDistance, horizontalSpeed, seekVelocity } from "./rules";
+import { type Vec2, type Vec3, horizontalDistance, horizontalSpeed, seekVelocity } from "./rules";
+import { slide } from "./space";
 
 export const TROOP_RADIUS = 0.4;
 /** Shy monkeys amble home; friends hurry a little faster than Punch walks, so they keep up. */
@@ -28,7 +29,8 @@ export interface TroopMonkey {
   readonly go: Legs;
 }
 
-export type Legs = (target: Vec3, maxSpeed: number) => void;
+/** `room`: a steer out of the others' way, and the bodies it mustn't walk into (`space.ts`). */
+export type Legs = (target: Vec3, maxSpeed: number, room?: { push: Vec2; walls: readonly Vec2[] }) => void;
 
 export const isFriend = (m: TroopMonkey) => m.slot !== undefined;
 
@@ -46,10 +48,10 @@ export const speedFor = (m: TroopMonkey) => (isFriend(m) ? FOLLOW_SPEED : HOME_S
 export function createLegs(monkey: Monkey): Legs {
   let stuck = 0;
   let cooldown = 0;
-  return (target: Vec3, maxSpeed: number) => {
+  return (target: Vec3, maxSpeed: number, room = { push: { x: 0, z: 0 }, walls: [] }) => {
     const feet = monkey.feet();
-    const want = seekVelocity(feet, target, maxSpeed);
-    monkey.walk(want.x, want.z);
+    const want = slide(seekVelocity(feet, target, maxSpeed), room.walls);
+    monkey.walk(want.x + room.push.x, want.z + room.push.z);
     if (cooldown > 0) cooldown--;
     const trying = horizontalSpeed(want) > 1;
     stuck = trying && horizontalSpeed(monkey.velocity) < 0.4 ? stuck + 1 : 0;
