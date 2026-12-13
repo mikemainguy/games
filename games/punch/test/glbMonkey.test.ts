@@ -1,4 +1,4 @@
-import { Animation, AnimationGroup, AssetContainer, MeshBuilder, PBRMaterial, StandardMaterial, TransformNode } from "@babylonjs/core";
+import { Animation, AnimationGroup, AssetContainer, MeshBuilder, PBRMaterial, Skeleton, StandardMaterial, TransformNode } from "@babylonjs/core";
 import { allowRawCubeTextures } from "@g/materials/testing";
 import { createFixedStepper } from "@g/core";
 import { createGameLoop } from "@g/render";
@@ -72,9 +72,13 @@ describe("GLB monkeys (?monkeys=glb)", () => {
     const looks = createLooks(scene, { textureSize: 8 });
     const baby = new AssetContainer(scene);
     const babyFur = MeshBuilder.CreateBox("babyfur", { size: 1 }, scene);
+    babyFur.material = new PBRMaterial("babyfur", scene);
+    babyFur.skeleton = new Skeleton("babybones", "babybones", scene);
     baby.meshes.push(babyFur);
+    baby.materials.push(babyFur.material);
+    baby.skeletons.push(babyFur.skeleton);
     baby.removeAllFromScene();
-    const make = glbMonkeys(container, { baby });
+    const make = glbMonkeys(container, { baby, babyFur: { layers: 2 } });
     const a = make(scene, looks, { name: "a", radius: 0.4, fur: "#7a6a5a" });
     const punch = make(scene, looks, { name: "punch", radius: 0.3, fur: "#a08a72", baby: true });
 
@@ -89,6 +93,8 @@ describe("GLB monkeys (?monkeys=glb)", () => {
     expect((a.meshes[1]!.material as StandardMaterial).diffuseColor.r).toBe(1);
     expect(punch.plush).toBeDefined();
     expect(punch.meshes[0]!.name).toBe("punch-babyfur"); // Punch is drawn from his own file
+    expect(punch.meshes.filter((m) => /-fur\d+$/.test(m.name)).length).toBe(2); // with shell fur, and only him
+    expect(a.meshes.some((m) => /-fur\d+$/.test(m.name))).toBe(false);
     expect(scene.getTransformNodeByName("punch-glb")!.scaling.y).toBeCloseTo((BODY_HEIGHT * 0.3) / 1);
     expect(punch.meshes.length).toBeGreaterThan(2);
 

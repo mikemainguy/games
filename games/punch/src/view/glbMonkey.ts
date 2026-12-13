@@ -1,5 +1,6 @@
 import { type AnimationGroup, type AssetContainer, Color3, Mesh, PBRMaterial, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import { type Motion, STAND_IN_CLIPS, clipRate, motionFor } from "./clips";
+import { type FurOptions, addFurShells } from "./furShells";
 import type { MonkeyFactory, MonkeyModel } from "./monkeyModel";
 import { createPlush } from "./plush";
 import { follow, lerp } from "./pose";
@@ -17,6 +18,8 @@ export interface GlbOptions {
   facing?: number;
   /** Punch's own model, a baby with the same rig and clips; without it he's a copy of the troop's. */
   baby?: AssetContainer;
+  /** Soft shell fur on Punch (`furShells.ts`), over his model's own fur cards. */
+  babyFur?: FurOptions;
 }
 
 /** How tall a file's model stands, and where its floor is, so each copy can be fitted to its sphere. */
@@ -43,7 +46,7 @@ function fit(source: AssetContainer) {
  * of the primitive macaque. The file's clips play by motion (`clips.ts`), cross-fading. They're drawn over
  * the same sim spheres, so the sim never knows (pri-w7jevfq).
  */
-export function glbMonkeys(source: AssetContainer, { clips = STAND_IN_CLIPS, facing = 0, baby: babySource }: GlbOptions = {}): MonkeyFactory {
+export function glbMonkeys(source: AssetContainer, { clips = STAND_IN_CLIPS, facing = 0, baby: babySource, babyFur }: GlbOptions = {}): MonkeyFactory {
   const adult = fit(source);
   const young = babySource ? fit(babySource) : adult;
 
@@ -74,6 +77,13 @@ export function glbMonkeys(source: AssetContainer, { clips = STAND_IN_CLIPS, fac
       else if (m instanceof StandardMaterial) m.diffuseColor = tint;
     }
     for (const m of meshes) m.isPickable = false;
+    if (baby && babyFur) {
+      for (const m of meshes.filter((x) => x.skeleton)) {
+        const fur = addFurShells(m, babyFur);
+        meshes.push(...fur.meshes);
+        for (const x of fur.materials) materials.add(x);
+      }
+    }
 
     const groups = new Map<Motion, AnimationGroup>();
     for (const [motion, clip] of Object.entries(clips) as [Motion, string][]) {
