@@ -5,7 +5,7 @@ import { enablePhysics, initPhysics } from "@g/physics";
 import { createGameLoop } from "@g/render";
 import "@g/shell/shell.css";
 import { createOverlays, fillCard, isPauseKey, numberParam, pauseWhenHidden, screenToWorld, seedParam } from "@g/shell";
-import { IDLE } from "../sim/input";
+import { createDirector } from "../sim/director";
 import { type World, createWorld } from "../sim/world";
 import { ALBUM } from "./album";
 import { type ChapterTitle, createChapterTitle } from "./chapterTitle";
@@ -44,13 +44,12 @@ const fit = () => {
 window.addEventListener("resize", fit);
 fit();
 
-// `?seed=123` replays one layout (a URL switch, docs/framework/shell.md).
-let seed = seedParam(location.search, Math.random);
+let seed = seedParam(location.search, Math.random); // `?seed=123` replays one layout (docs/framework/shell.md)
 let world!: World;
 let story: Story | undefined;
 // A first visit plays Punch's story in five chapters; after it, free play (dec-xy9rrg6). `?story=1` or `?story=0` chooses.
-const store = deviceStore();
-let mode = visitMode(location.search, store);
+let mode = visitMode(location.search, deviceStore());
+let director = createDirector(); // Punch, acting out his story
 let rise = 0; // 0–1: how far the camera has risen to look over the enclosure for the story's opening
 // `?enclosure=2`: the real Monkey Mountain (dec-8jj0qe6), off until it's ready.
 const enclosure = numberParam(location.search, "enclosure", { min: 1, max: 2, integer: true }) === 2 ? 2 : 1;
@@ -58,8 +57,7 @@ const mountainGlb = enclosure === 2 ? await loadMountain(scene) : undefined;
 const mountain = mountainGlb && createMountainModel(scene, mountainGlb);
 // Looking down over the enclosure for the opening, then over the pit wall, without taking the player's angles.
 view.rig.nudge = chain((w) => overlook(rise)(w), mountain?.nudge(view.camera));
-let chapterTitle: ChapterTitle | undefined;
-let reminisce: Reminisce | undefined;
+let [chapterTitle, reminisce]: [ChapterTitle | undefined, Reminisce | undefined] = [undefined, undefined];
 const gallery = createGallery();
 const session = { started: false, paused: false };
 const now = (): Session => ({ ...session, viewing: gallery.open, phase: world.phase, releasedMs: view.ending.releasedMs });
@@ -72,7 +70,11 @@ const newDay = () => {
   world = createWorld(scene, physics, { seed: seed++, chapters: mode === "story", enclosure });
   story = createStory(world, mode);
   chapterTitle = mode === "story" ? createChapterTitle() : undefined;
-  reminisce = createReminisce(world, ALBUM, mode === "story");
+  reminisce = mode === "story" ? undefined : createReminisce(world, ALBUM, false); // the story only listens: the album waits for its end
+  director = createDirector();
+  document.body.classList.toggle("story", mode === "story");
+  if (mode === "story") view.camera.detachControl(); // the story turns no camera: it only listens for clicks
+  else view.camera.attachControl(canvas, true);
   $("replay-story").hidden = mode === "story";
   session.paused = false;
   view.dress(world);
@@ -115,7 +117,7 @@ window.addEventListener(
 );
 $("remember").addEventListener("click", () => reminisce && openAlbum(reminisce.take()));
 $("look-back").addEventListener("click", () => openAlbum(ALBUM));
-$("skip").addEventListener("click", () => story?.skipOpening());
+canvas.addEventListener("click", () => mode === "story" && story?.advance()); // the story's one control: on to the next line
 $("close-gallery").addEventListener("click", closeAlbum);
 $("next").addEventListener("click", () => gallery.next());
 $("previous").addEventListener("click", () => gallery.previous());
@@ -126,7 +128,6 @@ const galleryBox = $("gallery");
 const slide = $("slide");
 const counter = $("counter");
 const remember = $<HTMLButtonElement>("remember");
-const skip = $("skip");
 let shownSlide = "";
 const drawAlbum = () => {
   galleryBox.classList.toggle("shown", gallery.open);
@@ -145,6 +146,7 @@ const drawAlbum = () => {
 window.addEventListener("keydown", (event) => {
   if (!session.started && (event.key === "Enter" || event.key === " ")) begin();
   else if (isPauseKey(event.key)) setPaused(!session.paused);
+  else if (mode === "story" && (event.key === "Enter" || event.key === " ") && overlayFor(now()) === "none") story?.advance();
   else if (event.key === "Enter" && overlayFor(now()) === "memorial") newDay();
 });
 pauseWhenHidden(document, () => setPaused(true));
@@ -162,7 +164,7 @@ const showOverlay = () => {
   const overlay = overlayFor(now());
   if (!overlays.show(overlay) || overlay !== "memorial") return;
   fillCard(document, $("memorial-title"), $("memorial-lines"), memorialCard());
-  if (mode === "story") rememberStoryTold(store); // told to the end: free play from here on, and next visit
+  if (mode === "story") rememberStoryTold(deviceStore()); // told to the end: free play from here on, and next visit
   mode = "free";
 };
 
@@ -172,7 +174,7 @@ createGameLoop({
   step: (tick) => {
     if (!isRunning(now())) return;
     const onScreen = (keys: ReturnType<typeof keyboard.read>) => screenToWorld(keys, view.camera.alpha);
-    if (story?.opening) return world.step(tick, IDLE); // the day waits while the opening is told
+    if (mode === "story") return world.step(tick, director(tick, world, story?.quiet ?? true)); // he acts out his story
     if (!steering) return world.step(tick, onScreen(combineInputs(keyboard.read(), touch.read())));
     world.step(tick, combineInputs(steering.step(keyboard.read(), STEP_MS), onScreen(touch.read())));
     view.steer(steering.heading);
@@ -193,7 +195,6 @@ createGameLoop({
     chapterHeading.textContent = chapterTitle?.text ?? "";
     chapterHeading.style.opacity = String(chapterTitle?.opacity ?? 0);
     reminisce?.update(ms);
-    skip.hidden = !(session.started && story?.opening);
     drawAlbum();
   },
 }).start();

@@ -88,10 +88,12 @@ export const readingMs = (text: string) => 3200 + text.length * 45;
 export type StoryMode = "story" | "free";
 
 export interface Story {
-  /** The story's opening (Chapter I) is still being told: the day waits for it, and the camera looks over the enclosure. */
+  /** The story's opening (Chapter I) is still being told: the camera looks down over the enclosure. */
   readonly opening: boolean;
-  /** Ends the opening now (its Skip button). */
-  skipOpening(): void;
+  /** Nothing is being told or waiting to be: Punch can act out the next part of his story. */
+  readonly quiet: boolean;
+  /** The player clicked: the line showing now gives way to the next. */
+  advance(): void;
   /** The moment showing now, if any. */
   readonly current: Moment | undefined;
   /** 0–1: fades the line in and out. */
@@ -139,9 +141,11 @@ export function createStory(world: World, mode: StoryMode = "story"): Story {
     get opening() {
       return (current !== undefined && opening.has(current)) || queue.some((m) => opening.has(m));
     },
-    skipOpening() {
-      for (let i = queue.length - 1; i >= 0; i--) if (opening.has(queue[i]!)) queue.splice(i, 1);
-      if (current && opening.has(current)) next();
+    get quiet() {
+      return current === undefined && queue.length === 0;
+    },
+    advance() {
+      if (current) next();
     },
     get current() {
       return current;

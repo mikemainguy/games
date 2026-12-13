@@ -66,17 +66,20 @@ describe("story", () => {
     dispose();
   });
 
-  it("can skip the opening, and in free play tells only the memories and the lantern", async () => {
+  it("moves on a line at a click, is quiet once all is told, and in free play tells only the memories and the lantern", async () => {
     const { scene, physics, dispose } = await createHeadlessScene();
     const world = createWorld(scene, physics, { seed: 1 });
     const story = createStory(world);
     story.update(world, 0);
-    story.update(world, 1000);
-    story.skipOpening();
+    expect(story.quiet).toBe(false);
+    for (const line of CHAPTER_LINES[0]) {
+      expect(story.current?.id).toBe(line.id);
+      story.advance();
+    }
     expect(story.opening).toBe(false);
-    expect(story.current).toBeUndefined();
-    story.update(world, 1000);
-    expect(story.told).toEqual(["born"]);
+    expect(story.quiet).toBe(true);
+    story.advance(); // nothing showing: nothing to do
+    expect(story.told).toEqual(CHAPTER_LINES[0].map((m) => m.id));
     story.dispose();
     const free = createStory(world, "free");
     expect(free.opening).toBe(false);
