@@ -9,18 +9,20 @@ describe("chapters (pure)", () => {
   it("climbs like a ladder: each chapter needs the one before it", () => {
     expect(CHAPTERS).toHaveLength(5);
     expect(chapterReached(NO_MILESTONES)).toBe(0);
-    expect(chapterReached({ ...NO_MILESTONES, approached: true })).toBe(1);
-    expect(chapterReached({ ...NO_MILESTONES, approached: true, befriended: true })).toBe(2);
-    expect(chapterReached({ ...NO_MILESTONES, wholeTroop: true })).toBe(0); // out of turn: it waits for its rung
-    expect(chapterReached({ ...NO_MILESTONES, approached: true, wholeTroop: true })).toBe(1);
-    expect(chapterReached({ approached: true, befriended: true, wholeTroop: true, released: true })).toBe(4);
+    expect(chapterReached({ ...NO_MILESTONES, arrived: true })).toBe(1);
+    expect(chapterReached({ ...NO_MILESTONES, arrived: true, approached: true })).toBe(2);
+    expect(chapterReached({ ...NO_MILESTONES, approached: true })).toBe(0); // out of turn: it waits for its rung
+    expect(chapterReached({ ...NO_MILESTONES, arrived: true, approached: true, wholeTroop: true })).toBe(2);
+    expect(chapterReached({ arrived: true, approached: true, befriended: true, wholeTroop: true })).toBe(4);
   });
 
   it("opens each memory spot with its chapter, and keeps it open after", () => {
-    expect(memoryOpen("rest", 0)).toBe(true);
-    expect(memoryOpen("climb", 0)).toBe(false);
-    expect(memoryOpen("climb", 1)).toBe(true);
-    expect(memoryOpen("lookout", 1)).toBe(false);
+    expect(memoryOpen("rest", 0)).toBe(false); // the opening: he isn't on the mountain yet
+    expect(memoryOpen("rest", 1)).toBe(true);
+    expect(memoryOpen("watched", 1)).toBe(false);
+    expect(memoryOpen("watched", 2)).toBe(true);
+    expect(memoryOpen("lookout", 2)).toBe(false);
+    expect(memoryOpen("lookout", 3)).toBe(true);
     for (const id of MEMORY_IDS) expect(memoryOpen(id, 4)).toBe(true);
     expect(Object.keys(MEMORY_CHAPTER).sort()).toEqual([...MEMORY_IDS].sort());
   });
@@ -62,7 +64,7 @@ describe("the day's chapters (sim)", () => {
   });
 
   it("with chapters on, a memory spot from a later chapter waits for it; once there, every spot can be found", async () => {
-    const early = await play(2, visitMemories(), { ticks: 2500, chapters: true }); // the mountain top first: a chapter III spot
+    const early = await play(2, visitMemories(), { ticks: 2500, chapters: true }); // the mountain top first: a chapter IV spot
     expect(early.events.some((e) => e === "remembered:lookout")).toBe(false);
     const off = await play(2, visitMemories(), { ticks: 2500 }); // v1, without the switch: found at once
     expect(off.events).toContain("remembered:lookout");

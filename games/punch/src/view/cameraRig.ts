@@ -24,6 +24,20 @@ export interface CameraAngles {
 /** A passing nudge away from the player's angles, e.g. to see over the pit wall: it gets the angles wanted, returns the ones to show. */
 export type Nudge = (wanted: CameraAngles) => CameraAngles;
 
+/** How high the story's opening (Chapter I) looks down over the enclosure (the camera's beta). */
+export const OVERLOOK_BETA = 0.5;
+
+/** The story's opening looks down over the enclosure; `amount` (0–1) lets it settle gently back to the player's angle as play begins. */
+export const overlook =
+  (amount: number): Nudge =>
+  ({ alpha, beta }) => ({ alpha, beta: beta + (OVERLOOK_BETA - beta) * amount });
+
+/** Nudges one after another (any may be missing): each gets the angles the one before it gave. */
+export const chain =
+  (...nudges: (Nudge | undefined)[]): Nudge =>
+  (wanted) =>
+    nudges.reduce((angles, nudge) => (nudge ? nudge(angles) : angles), wanted);
+
 /** How quickly the camera eases to where it should be, after a nudge or as it follows Punch round (ms). */
 const EASE_MS = 160;
 

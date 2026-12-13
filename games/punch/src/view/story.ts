@@ -1,3 +1,4 @@
+import type { ChapterIndex } from "../sim/chapters";
 import type { MemoryId } from "../sim/layout";
 import type { World } from "../sim/world";
 
@@ -22,16 +23,47 @@ export interface Moment {
 }
 
 export const MOMENTS = {
-  waking: { id: "waking", text: "Morning in the enclosure. Punch woke with his plush held close." },
-  watching: { id: "watching", text: "The others were busy with their own day. Punch watched them from a distance." },
   approach: { id: "approach", text: "He went closer, slowly. Sometimes slow is brave." },
   grooming: { id: "grooming", text: "Punch reached out, and began to groom." },
-  firstFriend: { id: "first-friend", text: "Someone stayed. Punch wasn't walking alone anymore." },
+  firstFriend: { id: "first-friend", text: "Someone stayed. Punch wasn't alone anymore." },
   anotherFriend: { id: "another-friend", text: "Another one followed." },
-  findingPlace: { id: "finding-place", text: "Bit by bit, he found his place." },
+  findingPlace: { id: "finding-place", text: "Bit by bit, the grown-ups of the troop accepted him." },
   wholeTroop: { id: "whole-troop", text: "By evening, the whole troop sat with him." },
   lantern: { id: "lantern", text: "Let a lantern go." },
 } satisfies Record<string, Moment>;
+
+/**
+ * Each chapter of his life opens with these lines (dec-xy9rrg6), from the user's outline: the dates are
+ * in the chapter titles. Chapter I is the opening, told before play over the enclosure. The cause of his
+ * death stays out of the game, and his death is told, never shown (ver-qeeqjvq).
+ */
+export const CHAPTER_LINES: Record<ChapterIndex, readonly Moment[]> = {
+  0: [
+    { id: "born", text: "In a summer heatwave, a baby macaque was born at Ichikawa City Zoo." },
+    { id: "named", text: "He was named Punch, after the mangaka Monkey Punch." },
+    { id: "bottle", text: "His mother turned him away. The keepers raised him by hand, with a baby bottle." },
+    { id: "determined", text: "He was small and fragile, and quietly determined." },
+  ],
+  1: [
+    { id: "monkey-mountain", text: "Punch came to Monkey Mountain, among sixty other Japanese macaques." },
+    { id: "turned-away", text: "The troop turned him away. To help him feel safe, the keepers gave him a plush orangutan." },
+    { id: "oran-mama", text: "He held it tight. People called it Oran-Mama." },
+  ],
+  2: [
+    { id: "viral", text: "Photos of the little monkey and his plush went around the world: #HangInTherePunch." },
+    { id: "millions", text: "Millions saw their own loneliness in him, and their own perseverance." },
+    { id: "visitors", text: "Visitors to the zoo doubled. IKEA sent thirty-three more plushies." },
+  ],
+  3: [
+    { id: "strong", text: "His keepers called him mentally strong." },
+    { id: "less", text: "He needed Oran-Mama a little less. He ate on his own, and played with the others." },
+  ],
+  4: [
+    { id: "farewell", text: "On December 11, 2026, at sixteen months old, Punch passed away." },
+    { id: "laid-to-rest", text: "He was laid to rest with his orangutan." },
+    { id: "remembered", text: "People still come with flowers and fruit, for a gentle monkey who held on." },
+  ],
+};
 
 /** The quiet places Punch can find, one line each (the sim's layout places them). */
 export const MEMORIES: Record<MemoryId, Moment> = {
@@ -52,7 +84,14 @@ export function friendMoment(friends: number, troopSize: number): Moment | undef
 /** How long a line stays: long enough to read slowly. */
 export const readingMs = (text: string) => 3200 + text.length * 45;
 
+/** Punch's story, for a first visit (dec-xy9rrg6), or free play after it: no chapters, just the memories. */
+export type StoryMode = "story" | "free";
+
 export interface Story {
+  /** The story's opening (Chapter I) is still being told: the day waits for it, and the camera looks over the enclosure. */
+  readonly opening: boolean;
+  /** Ends the opening now (its Skip button). */
+  skipOpening(): void;
   /** The moment showing now, if any. */
   readonly current: Moment | undefined;
   /** 0–1: fades the line in and out. */
@@ -65,29 +104,45 @@ export interface Story {
 }
 
 /** Listens to the journey and tells it, one line at a time; nothing is skipped, and nothing repeats. */
-export function createStory(world: World): Story {
+export function createStory(world: World, mode: StoryMode = "story"): Story {
   const queue: Moment[] = [];
   const told: string[] = [];
   let current: Moment | undefined;
   let shownMs = 0;
   let groomed = false;
   let lanternAsked = false;
+  const opening = new Set(CHAPTER_LINES[0]);
+  const story = mode === "story";
   const tell = (m: Moment | undefined) => {
     if (m && !told.includes(m.id) && !queue.includes(m) && current !== m) queue.push(m);
   };
   // Some lines repeat by design (another friend): those are re-told whenever they come up.
   const tellAgain = (m: Moment | undefined) => m && queue.push(m);
 
-  tell(MOMENTS.waking);
-  const offs = [
-    world.events.on("started", () => tell(MOMENTS.watching)),
-    world.events.on("approached", ({ first }) => first && tell(MOMENTS.approach)),
-    world.events.on("befriended", ({ friends }) => (friends === 1 ? tell : tellAgain)(friendMoment(friends, world.troop.length))),
-    world.events.on("remembered", ({ memory }) => tell(MEMORIES[memory])),
-    world.events.on("won", () => tell(MOMENTS.wholeTroop)),
-  ];
+  const offs = [world.events.on("remembered", ({ memory }) => tell(MEMORIES[memory]))];
+  if (story) {
+    for (const m of CHAPTER_LINES[0]) tell(m);
+    offs.push(
+      world.events.on("approached", ({ first }) => first && tell(MOMENTS.approach)),
+      world.events.on("befriended", ({ friends }) => (friends === 1 ? tell : tellAgain)(friendMoment(friends, world.troop.length))),
+      world.events.on("won", () => tell(MOMENTS.wholeTroop)),
+      world.events.on("chapter", ({ chapter }) => CHAPTER_LINES[chapter].forEach(tell)),
+    );
+  }
+  const next = () => {
+    current = queue.shift();
+    shownMs = 0;
+    if (current) told.push(current.id);
+  };
 
   return {
+    get opening() {
+      return (current !== undefined && opening.has(current)) || queue.some((m) => opening.has(m));
+    },
+    skipOpening() {
+      for (let i = queue.length - 1; i >= 0; i--) if (opening.has(queue[i]!)) queue.splice(i, 1);
+      if (current && opening.has(current)) next();
+    },
     get current() {
       return current;
     },
@@ -98,7 +153,7 @@ export function createStory(world: World): Story {
     },
     told,
     update(w, ms) {
-      if (!groomed && w.grooming !== undefined) {
+      if (story && !groomed && w.grooming !== undefined) {
         groomed = true;
         tell(MOMENTS.grooming);
       }
@@ -108,9 +163,7 @@ export function createStory(world: World): Story {
       }
       shownMs += ms;
       if (current && shownMs < readingMs(current.text)) return;
-      current = queue.shift();
-      shownMs = 0;
-      if (current) told.push(current.id);
+      next();
     },
     dispose() {
       for (const off of offs) off();

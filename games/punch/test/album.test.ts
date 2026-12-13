@@ -4,7 +4,7 @@ import { createEventBus } from "@g/core";
 import { describe, expect, it } from "vitest";
 import type { ChapterIndex } from "../src/sim/chapters";
 import type { World, WorldEvents } from "../src/sim/world";
-import { ALBUM, type AlbumItem, PROMPT_AT_CHAPTER, forChapter, forMemory } from "../src/view/album";
+import { ALBUM, type AlbumItem, forChapter, forMemory } from "../src/view/album";
 import { embedProblem, pbsEmbed, youtubeEmbed, youtubeId } from "../src/view/embeds";
 import { counterText, createGallery, mediaUrl, slideHtml, swipeStep } from "../src/view/gallery";
 import { PROMPT_MS, createReminisce } from "../src/view/reminisce";
@@ -44,11 +44,11 @@ describe("the album (the file the user edits)", () => {
     for (const item of ALBUM) if (item.kind === "youtube" || item.kind === "pbs") expect(embedProblem(item.kind, item.src)).toBeUndefined();
   });
 
-  it("offers a chapter's pictures when it begins, except Chapter IV for now, and a memory spot's when it's found", () => {
-    expect(PROMPT_AT_CHAPTER[3]).toBe(false);
-    expect(forChapter(3)).toEqual([]);
-    expect(forChapter(0).every((i) => i.chapter === 0)).toBe(true);
-    expect(forChapter(0).length).toBeGreaterThan(0);
+  it("has pictures for every chapter of his life, and offers a memory spot's when it's found", () => {
+    for (const chapter of [0, 1, 2, 3, 4] as const) {
+      expect(forChapter(chapter).length).toBeGreaterThan(0);
+      expect(forChapter(chapter).every((i) => i.chapter === chapter)).toBe(true);
+    }
     expect(forMemory("lookout").every((i) => i.memory === "lookout")).toBe(true);
   });
 });
@@ -106,12 +106,11 @@ describe("the Remember prompt", () => {
   };
   const album = [photo("morning"), photo("place", { memory: "rest" }), photo("friends", { chapter: 2 }), photo("dusk", { chapter: 3 })];
 
-  it("offers a chapter's pictures as the day begins and as each chapter begins, then fades away if left", () => {
+  it("offers a chapter's pictures as the story opens and as each chapter begins, then fades away if left", () => {
     const { events, world } = fakeWorld();
     const r = createReminisce(world, album);
-    expect(r.opacity).toBe(0);
-    events.emit("started", { tick: 0 });
     expect(r.offer.map((i) => i.caption)).toEqual(["morning", "place"]);
+    expect(r.opacity).toBe(0);
     r.update(PROMPT_MS / 2);
     expect(r.opacity).toBe(1);
     r.update(PROMPT_MS);
@@ -119,8 +118,19 @@ describe("the Remember prompt", () => {
     expect(r.opacity).toBe(0);
     events.emit("chapter", { tick: 1, chapter: 2 });
     expect(r.offer.map((i) => i.caption)).toEqual(["friends"]);
-    events.emit("chapter", { tick: 2, chapter: 3 }); // Chapter IV offers nothing for now: the last offer stays
-    expect(r.offer.map((i) => i.caption)).toEqual(["friends"]);
+    events.emit("chapter", { tick: 2, chapter: 3 });
+    expect(r.offer.map((i) => i.caption)).toEqual(["dusk"]);
+    r.dispose();
+  });
+
+  it("in free play, offers only the memory spots' pictures", () => {
+    const { events, world } = fakeWorld();
+    const r = createReminisce(world, album, false);
+    expect(r.offer).toEqual([]);
+    events.emit("chapter", { tick: 1, chapter: 2 });
+    expect(r.offer).toEqual([]);
+    events.emit("remembered", { tick: 2, memory: "rest" });
+    expect(r.offer.map((i) => i.caption)).toEqual(["place"]);
     r.dispose();
   });
 

@@ -81,15 +81,19 @@ The seed places the five rocks: their angles, distances, sizes and heights, Punc
 - [x] Procedural macaques, Punch's plush, rocks and enclosure
 - [x] Title card with the dedication, pause
 
-### Five chapters (dark, behind `?chapters=1`: dec-67axm3h, dec-tq468tk)
+### Punch's story, then free play (dec-xy9rrg6)
 
-The day is told in five chapters, phases of the same day: I First Light & Anchor (morning, until the first approach), II Friction & Crossing (until the first friend), III Quiet Resilience (until the whole troop), IV The Earthly Threshold (dusk, until the lantern), V The Unknowable Horizon. Each begins automatically when its milestone is reached; its title fades in over play, which never stops, and the story never goes back (pri-jg82kvj).
+A first visit plays Punch's real life in five chapters, told through the one day: I A Difficult Beginning (July 2025: born, abandoned, hand-raised; a narrated opening over the enclosure before play, with a Skip button), II Oran-Mama (January 2026: on Monkey Mountain, alone with his plush; until his first approach), III The World Watching (February 2026: #HangInTherePunch; until the first friend), IV Growing Up (spring 2026: until the whole troop), V Farewell (December 2026: dusk, the lantern, the dedication). Each begins automatically when its milestone is reached; its title fades in over play, which never stops, and the story never goes back (pri-jg82kvj). The cause of his death stays out of the game, and his death is told, never shown.
+
+Once the story has reached the memorial card on a device, later visits (and "Walk through the day again") start in free play: the same day with no titles or chapter narration, every memory spot open; the title card offers "Replay Punch's story". `?story=1` or `?story=0` chooses.
 
 - [x] The forward-only chapter engine and the title fade (iss-pvva81h)
 - [x] The plush as the anchor in every chapter: hug, one arm while grooming, lap from dusk (iss-53bmysb)
 - [x] A ladder: each chapter needs the one before it; each memory spot opens with its chapter
-- [x] The album: a "Remember" prompt at each chapter and memory spot opens a slideshow of photos and videos (`src/view/album.ts`); the memorial card offers the whole album. Placeholder pictures until the real ones arrive; Chapter IV offers none by itself for now (dec-avbyc67)
-- [ ] Each chapter's own narration and moments (iss-zk89x88 … iss-yakksk6), reviewed by the user
+- [x] The album: a "Remember" prompt at each chapter and memory spot opens a slideshow of photos and videos (`src/view/album.ts`); the memorial card offers the whole album. Placeholder pictures until the real ones arrive
+- [x] Each chapter's narration, from the user's outline (`CHAPTER_LINES` in `src/view/story.ts`)
+- [ ] Visitors at the railing in Chapter III, flowers and fruit in Chapter V
+- [ ] The real photos for the album
 
 ### Next (iss-r72fcnm and after)
 

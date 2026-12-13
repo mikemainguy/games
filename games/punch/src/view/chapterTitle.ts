@@ -1,12 +1,12 @@
 import type { ChapterIndex } from "../sim/chapters";
 
-/** The chapter titles, shown softly as each begins (dec-67axm3h). Words for the user to review. */
+/** The chapters of Punch's life, shown softly as each begins (dec-xy9rrg6, from the user's outline). */
 export const CHAPTER_TITLES: Record<ChapterIndex, string> = {
-  0: "I · First Light & Anchor",
-  1: "II · Friction & Crossing",
-  2: "III · Quiet Resilience",
-  3: "IV · The Earthly Threshold",
-  4: "V · The Unknowable Horizon",
+  0: "I · A Difficult Beginning · July 2025",
+  1: "II · Oran-Mama · January 2026",
+  2: "III · The World Watching · February 2026",
+  3: "IV · Growing Up · Spring 2026",
+  4: "V · Farewell · December 2026",
 };
 
 /** A title fades in, rests, then fades out: never a cut, never a stop (dec-8gmkvqv). */

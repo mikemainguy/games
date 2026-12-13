@@ -18,11 +18,11 @@ export interface Reminisce {
 }
 
 /**
- * The "Remember" prompt: when a chapter begins or Punch finds a
- * memory spot that has pictures, it offers them. The newest offer replaces an older one; nothing is
+ * The "Remember" prompt: as the story opens, when a chapter begins, or when Punch finds a memory spot
+ * that has pictures, it offers them (in free play, `chapters` false: only at the memory spots). The newest offer replaces an older one; nothing is
  * lost, since the whole album is there at the end.
  */
-export function createReminisce(world: World, album: readonly AlbumItem[] = ALBUM): Reminisce {
+export function createReminisce(world: World, album: readonly AlbumItem[] = ALBUM, chapters = true): Reminisce {
   let offer: readonly AlbumItem[] = [];
   let label = "";
   let ms = 0;
@@ -32,11 +32,11 @@ export function createReminisce(world: World, album: readonly AlbumItem[] = ALBU
     label = text;
     ms = 0;
   };
-  const offs = [
-    world.events.on("started", () => make(forChapter(world.chapter, album), "Remember")),
-    world.events.on("chapter", ({ chapter }) => make(forChapter(chapter, album), "Remember")),
-    world.events.on("remembered", ({ memory }) => make(forMemory(memory, album), "Remember this place")),
-  ];
+  const offs = [world.events.on("remembered", ({ memory }) => make(forMemory(memory, album), "Remember this place"))];
+  if (chapters) {
+    make(forChapter(world.chapter, album), "Remember"); // the story's opening
+    offs.push(world.events.on("chapter", ({ chapter }) => make(forChapter(chapter, album), "Remember")));
+  }
   return {
     get offer() {
       return offer;

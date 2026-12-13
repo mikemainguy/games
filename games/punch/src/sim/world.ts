@@ -38,7 +38,7 @@ export interface WorldEvents {
 
 export interface WorldOptions {
   seed: number;
-  /** `?chapters=1` (dec-tq468tk): memory spots open rung by rung, with their chapter. Off: all open, as in v1. */
+  /** Punch's story (dec-xy9rrg6): memory spots open rung by rung, with their chapter. Off (free play): all open. */
   chapters?: boolean;
   /** `?enclosure=2`: the real Monkey Mountain (dec-8jj0qe6). Default 1, v1's round mountain. */
   enclosure?: Enclosure;
@@ -59,7 +59,7 @@ export interface World {
   readonly canRelease: boolean;
   /** The monkey Punch groomed this tick, if any. */
   readonly grooming: number | undefined;
-  /** Which of the five chapters the day is in (dec-67axm3h); it only moves forward. */
+  /** Which of the five chapters of his life the day is in (dec-xy9rrg6); it only moves forward. */
   readonly chapter: ChapterIndex;
   /** The plush, his anchor: always held; how he holds it. */
   readonly anchor: AnchorState;
@@ -95,8 +95,8 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, cha
       if (to === "playing") events.emit("started", { tick: currentTick });
       else if (to === "won") events.emit("won", { tick: currentTick });
       else if (to === "released") events.emit("released", { tick: currentTick });
-      if (to === "won") journey.reach("wholeTroop", currentTick);
-      else if (to === "released") journey.reach("released", currentTick);
+      if (to === "playing") journey.reach("arrived", currentTick);
+      else if (to === "won") journey.reach("wholeTroop", currentTick);
     },
   });
 

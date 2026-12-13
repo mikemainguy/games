@@ -1,7 +1,7 @@
 import { TransformNode } from "@babylonjs/core";
 import { createHeadlessScene } from "@g/testing";
 import { describe, expect, it } from "vitest";
-import { CAMERA_BETA, CAMERA_RADIUS, createCameraRig, createFollowCamera } from "../src/view/cameraRig";
+import { CAMERA_BETA, CAMERA_RADIUS, OVERLOOK_BETA, chain, createCameraRig, createFollowCamera, overlook } from "../src/view/cameraRig";
 
 const settle = (rig: ReturnType<typeof createCameraRig>, frames = 120, behind?: number) => {
   for (let i = 0; i < frames; i++) rig.frame(16, behind);
@@ -69,5 +69,16 @@ describe("the camera keeps the player's angles", () => {
     expect(rig.yaw).toBeCloseTo(0.3);
     expect(camera.alpha).toBeCloseTo(2.8);
     dispose();
+  });
+});
+
+describe("the story's opening", () => {
+  it("looks down over the enclosure, settles back to the player's angle, and chains with other nudges", () => {
+    const wanted = { alpha: 1, beta: 1.2 };
+    expect(overlook(1)(wanted)).toEqual({ alpha: 1, beta: OVERLOOK_BETA });
+    expect(overlook(0)(wanted)).toEqual(wanted);
+    expect(overlook(0.5)(wanted).beta).toBeCloseTo((1.2 + OVERLOOK_BETA) / 2);
+    const turn = ({ alpha, beta }: { alpha: number; beta: number }) => ({ alpha: alpha + 1, beta });
+    expect(chain(overlook(1), undefined, turn)(wanted)).toEqual({ alpha: 2, beta: OVERLOOK_BETA });
   });
 });

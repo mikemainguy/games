@@ -1,36 +1,36 @@
 import type { MemoryId } from "./layout";
 
 /**
- * The five chapters of Punch's day (dec-67axm3h): phases of the one continuous day, not scenes.
+ * The five chapters of Punch's life (dec-xy9rrg6), told through the one continuous day (dec-67axm3h).
  * Each begins when the journey reaches a milestone, and the story only ever moves forward
  * (pri-jg82kvj): nothing the player does can return to an earlier chapter, fail one or reset it.
- * Plain data and numbers; the view owns the titles and the fade (iss-pvva81h).
+ * Plain data and numbers; the view owns the titles, the words and the fade (iss-pvva81h).
  */
-export const CHAPTERS = ["first-light", "friction", "resilience", "threshold", "horizon"] as const;
+export const CHAPTERS = ["beginning", "oran-mama", "world-watching", "growing-up", "farewell"] as const;
 export type ChapterId = (typeof CHAPTERS)[number];
-/** 0 (I, First Light & Anchor) to 4 (V, The Unknowable Horizon). */
+/** 0 (I, A Difficult Beginning) to 4 (V, Farewell and Legacy). */
 export type ChapterIndex = 0 | 1 | 2 | 3 | 4;
 
 /** What the journey has reached so far. Each only ever turns true. */
 export interface Milestones {
-  /** Punch has come near a shy monkey for the first time: he's reaching out (II). */
+  /** The day has begun: he's on Monkey Mountain with his plush (II). In the story, after the opening (I) is told. */
+  arrived: boolean;
+  /** Punch has come near a shy monkey for the first time, and the world is watching him try (III). */
   approached: boolean;
-  /** At least one monkey has stayed (III). */
+  /** At least one monkey has stayed: he's growing up, fitting in (IV). */
   befriended: boolean;
-  /** The whole troop is with him at dusk (IV). */
+  /** The whole troop is with him at dusk: the farewell (V). */
   wholeTroop: boolean;
-  /** He has let his lantern go (V). */
-  released: boolean;
 }
 
-export const NO_MILESTONES: Milestones = Object.freeze({ approached: false, befriended: false, wholeTroop: false, released: false });
+export const NO_MILESTONES: Milestones = Object.freeze({ arrived: false, approached: false, befriended: false, wholeTroop: false });
 
 /**
  * The chapter the milestones reach, as a ladder: each chapter needs the one before it, so the story
  * climbs one rung at a time in the order of Punch's life, and a milestone out of turn waits for its rung.
  */
-export function chapterReached({ approached, befriended, wholeTroop, released }: Milestones): ChapterIndex {
-  const rungs = [approached, befriended, wholeTroop, released];
+export function chapterReached({ arrived, approached, befriended, wholeTroop }: Milestones): ChapterIndex {
+  const rungs = [arrived, approached, befriended, wholeTroop];
   const climbed = rungs.indexOf(false);
   return (climbed === -1 ? rungs.length : climbed) as ChapterIndex;
 }
@@ -40,11 +40,11 @@ export function chapterReached({ approached, befriended, wholeTroop, released }:
  * With chapters on, a spot opens once its chapter has begun and stays open after.
  */
 export const MEMORY_CHAPTER: Record<MemoryId, ChapterIndex> = {
-  rest: 0, // a quiet corner by the fence: alone, with his plush
-  watched: 0, // open ground, where the world watched him
-  climb: 1, // the foot of the mountain: the first crossings
-  edge: 1, // the edge of where the troop gathers
-  lookout: 2, // the top of the mountain: his place, found
+  rest: 1, // a quiet corner by the wall: alone, with Oran-Mama
+  climb: 1, // the foot of the mountain, so tall when he was small
+  watched: 2, // open ground, where the world watched him
+  edge: 3, // the edge of where the troop gathers, until someone made room
+  lookout: 3, // the top of the mountain: his place, found
 };
 
 export const memoryOpen = (memory: MemoryId, chapter: ChapterIndex) => MEMORY_CHAPTER[memory] <= chapter;

@@ -13,7 +13,7 @@
         font: italic 400 22px Georgia, "Times New Roman", serif; color: #fff7ec; line-height: 1.45;
         text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 14px rgba(0, 0, 0, 0.45); transition: opacity 0.2s linear; }
       @media (max-width: 600px) { #narration { font-size: 18px; } }
-      /* A chapter's title (?chapters=1): soft, high in the view, fading over play without stopping it. */
+      /* A chapter's title: soft, high in the view, fading over play without stopping it. */
       #chapter { position: fixed; left: 0; right: 0; top: 16vh; text-align: center; pointer-events: none; opacity: 0;
         font: 300 30px Georgia, "Times New Roman", serif; letter-spacing: 0.08em; color: #fff6e6;
         text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55); }
@@ -46,7 +46,9 @@
       #overlay-memorial { place-items: end center; background: linear-gradient(rgba(10, 8, 25, 0) 45%, rgba(10, 8, 25, 0.82)); }
       #overlay-memorial > div { margin-bottom: 4vh; }
       #overlay-memorial #memorial-lines p { font: italic 20px Georgia, "Times New Roman", serif; color: #fff7ec; }
-      /* The album (?chapters=1): a "Remember" prompt under the chapter title, and a slideshow over the day. */
+      /* The album: a "Remember" prompt under the chapter title, and a slideshow over the day. */
+      /* The story's opening can be skipped: quiet, low in a corner. */
+      #skip { position: fixed; right: 18px; bottom: 18px; opacity: 0.75; }
       #remember { position: fixed; left: 50%; top: 25vh; transform: translateX(-50%); opacity: 0; transition: none;
         font: italic 18px Georgia, "Times New Roman", serif; color: #fff6e6; background: rgba(20, 16, 30, 0.45);
         border: 1px solid rgba(255, 240, 220, 0.5); border-radius: 999px; padding: 8px 20px; cursor: pointer; }
@@ -75,6 +77,7 @@
     <div id="narration" aria-live="polite"></div>
     <div id="chapter" aria-live="polite"></div>
     <button id="remember" type="button" hidden>✦ Remember</button>
+    <button id="skip" type="button" hidden>Skip ›</button>
     <div id="touch">
       <div id="stick" aria-label="Walk"><div id="knob"></div></div>
       <button id="groom-btn" class="act" type="button">Groom</button>
@@ -94,6 +97,7 @@
         <p class="controls touch-only">Drag the circle to walk · Jump · hold Groom · drag the scene to look around</p>
         <div class="row">
           <button id="begin" type="button" class="primary">Begin</button>
+          <button id="replay-story" type="button" hidden>Replay Punch's story</button>
         </div>
       </div>
     </div>
@@ -113,8 +117,8 @@
         <div id="memorial-lines"></div>
         <p class="memorial">In memory of Punch · 2025 – December 11, 2026</p>
         <div class="row">
-          <button id="look-back" type="button" hidden>Look back at Punch's album</button>
-          <a id="share-thoughts" class="button" href="remember/" hidden>Share your thoughts about Punch</a>
+          <button id="look-back" type="button">Look back at Punch's album</button>
+          <a id="share-thoughts" class="button" href="remember/">Share your thoughts about Punch</a>
           <button id="again" type="button" class="primary">Walk through the day again</button>
         </div>
       </div>

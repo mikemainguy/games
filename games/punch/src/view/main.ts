@@ -5,6 +5,7 @@ import { enablePhysics, initPhysics } from "@g/physics";
 import { createGameLoop } from "@g/render";
 import "@g/shell/shell.css";
 import { createOverlays, fillCard, isPauseKey, numberParam, pauseWhenHidden, screenToWorld, seedParam } from "@g/shell";
+import { IDLE } from "../sim/input";
 import { type World, createWorld } from "../sim/world";
 import { ALBUM } from "./album";
 import { type ChapterTitle, createChapterTitle } from "./chapterTitle";
@@ -19,6 +20,8 @@ import { createMountainModel } from "./mountainModel";
 import { createSteering, headingFrom } from "./steering";
 import { combineInputs, createTouchInput } from "./touch";
 import { createView } from "./view";
+import { chain, overlook } from "./cameraRig";
+import { deviceStore, rememberStoryTold, visitMode } from "./visit";
 
 const STEP_MS = 1000 / 60;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -45,13 +48,16 @@ fit();
 let seed = seedParam(location.search, Math.random);
 let world!: World;
 let story: Story | undefined;
-// `?chapters=1` shows the five chapters' titles as the day moves through them (dec-tq468tk): off by default until they're ready.
-const chapters = numberParam(location.search, "chapters", { min: 0, max: 1, integer: true }) === 1;
+// A first visit plays Punch's story in five chapters; after it, free play (dec-xy9rrg6). `?story=1` or `?story=0` chooses.
+const store = deviceStore();
+let mode = visitMode(location.search, store);
+let rise = 0; // 0–1: how far the camera has risen to look over the enclosure for the story's opening
 // `?enclosure=2`: the real Monkey Mountain (dec-8jj0qe6), off until it's ready.
 const enclosure = numberParam(location.search, "enclosure", { min: 1, max: 2, integer: true }) === 2 ? 2 : 1;
 const mountainGlb = enclosure === 2 ? await loadMountain(scene) : undefined;
 const mountain = mountainGlb && createMountainModel(scene, mountainGlb);
-if (mountain) view.rig.nudge = mountain.nudge(view.camera); // seeing over the pit wall, without taking the player's angles
+// Looking down over the enclosure for the opening, then over the pit wall, without taking the player's angles.
+view.rig.nudge = chain((w) => overlook(rise)(w), mountain?.nudge(view.camera));
 let chapterTitle: ChapterTitle | undefined;
 let reminisce: Reminisce | undefined;
 const gallery = createGallery();
@@ -63,10 +69,11 @@ const newDay = () => {
   story?.dispose();
   reminisce?.dispose();
   gallery.close();
-  world = createWorld(scene, physics, { seed: seed++, chapters, enclosure });
-  story = createStory(world);
-  chapterTitle = chapters ? createChapterTitle() : undefined;
-  reminisce = chapters ? createReminisce(world) : undefined;
+  world = createWorld(scene, physics, { seed: seed++, chapters: mode === "story", enclosure });
+  story = createStory(world, mode);
+  chapterTitle = mode === "story" ? createChapterTitle() : undefined;
+  reminisce = createReminisce(world, ALBUM, mode === "story");
+  $("replay-story").hidden = mode === "story";
   session.paused = false;
   view.dress(world);
   mountain?.dress(world);
@@ -108,8 +115,7 @@ window.addEventListener(
 );
 $("remember").addEventListener("click", () => reminisce && openAlbum(reminisce.take()));
 $("look-back").addEventListener("click", () => openAlbum(ALBUM));
-$("look-back").hidden = !chapters;
-$("share-thoughts").hidden = !chapters; // the "Remember Punch" page (remember/index.html)
+$("skip").addEventListener("click", () => story?.skipOpening());
 $("close-gallery").addEventListener("click", closeAlbum);
 $("next").addEventListener("click", () => gallery.next());
 $("previous").addEventListener("click", () => gallery.previous());
@@ -120,6 +126,7 @@ const galleryBox = $("gallery");
 const slide = $("slide");
 const counter = $("counter");
 const remember = $<HTMLButtonElement>("remember");
+const skip = $("skip");
 let shownSlide = "";
 const drawAlbum = () => {
   galleryBox.classList.toggle("shown", gallery.open);
@@ -142,6 +149,7 @@ window.addEventListener("keydown", (event) => {
 });
 pauseWhenHidden(document, () => setPaused(true));
 $("begin").addEventListener("click", begin);
+$("replay-story").addEventListener("click", () => [(mode = "story"), newDay(), begin()]);
 $("pause").addEventListener("click", () => setPaused(true));
 $("resume").addEventListener("click", () => setPaused(false));
 for (const id of ["restart", "again"]) $(id).addEventListener("click", newDay);
@@ -152,7 +160,10 @@ const narration = $("narration");
 const chapterHeading = $("chapter");
 const showOverlay = () => {
   const overlay = overlayFor(now());
-  if (overlays.show(overlay) && overlay === "memorial") fillCard(document, $("memorial-title"), $("memorial-lines"), memorialCard());
+  if (!overlays.show(overlay) || overlay !== "memorial") return;
+  fillCard(document, $("memorial-title"), $("memorial-lines"), memorialCard());
+  if (mode === "story") rememberStoryTold(store); // told to the end: free play from here on, and next visit
+  mode = "free";
 };
 
 createGameLoop({
@@ -161,6 +172,7 @@ createGameLoop({
   step: (tick) => {
     if (!isRunning(now())) return;
     const onScreen = (keys: ReturnType<typeof keyboard.read>) => screenToWorld(keys, view.camera.alpha);
+    if (story?.opening) return world.step(tick, IDLE); // the day waits while the opening is told
     if (!steering) return world.step(tick, onScreen(combineInputs(keyboard.read(), touch.read())));
     world.step(tick, combineInputs(steering.step(keyboard.read(), STEP_MS), onScreen(touch.read())));
     view.steer(steering.heading);
@@ -168,11 +180,12 @@ createGameLoop({
   onFrame: () => {
     // Real time, not ticks: the evening and the narration keep their pace however the sim runs.
     const ms = session.started && !session.paused && !gallery.open ? Math.min(100, engine.getDeltaTime()) : 0;
+    rise = Math.max(0, Math.min(1, rise + (story?.opening ? ms : -ms) / 2500));
     view.animate(world, ms);
     mountain?.update(view.ending.dusk, view.camera);
     story?.update(world, ms);
     showOverlay();
-    status.textContent = session.started ? hintText(world, controls) : "";
+    status.textContent = session.started && !story?.opening ? hintText(world, controls) : "";
     knob.style.transform = `translate(${touch.knob.x}px, ${touch.knob.y}px)`;
     narration.textContent = session.started ? (story?.current?.text ?? "") : "";
     narration.style.opacity = String(story?.opacity ?? 0);
@@ -180,6 +193,7 @@ createGameLoop({
     chapterHeading.textContent = chapterTitle?.text ?? "";
     chapterHeading.style.opacity = String(chapterTitle?.opacity ?? 0);
     reminisce?.update(ms);
+    skip.hidden = !(session.started && story?.opening);
     drawAlbum();
   },
 }).start();
