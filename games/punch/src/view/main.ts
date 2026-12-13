@@ -168,7 +168,7 @@ createGameLoop({
     // Real time, not ticks: the evening and the narration keep their pace however the sim runs.
     const ms = session.started && !session.paused && !gallery.open ? Math.min(100, engine.getDeltaTime()) : 0;
     view.animate(world, ms);
-    mountain?.light(view.ending.dusk);
+    mountain?.update(view.ending.dusk, view.camera);
     story?.update(world, ms);
     showOverlay();
     status.textContent = session.started ? hintText(world, controls) : "";

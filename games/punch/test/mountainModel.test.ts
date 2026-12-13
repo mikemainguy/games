@@ -1,35 +1,50 @@
 import { existsSync, readFileSync } from "node:fs";
-import { AssetContainer, LoadAssetContainerAsync, MeshBuilder, PointLight, Ray, SpotLight, TransformNode, Vector3 } from "@babylonjs/core";
+import { ArcRotateCamera, AssetContainer, LoadAssetContainerAsync, MeshBuilder, PointLight, Ray, SpotLight, TransformNode, Vector3 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { allowRawCubeTextures } from "@g/materials/testing";
 import { createHeadlessScene } from "@g/testing";
 import { describe, expect, it } from "vitest";
 import { groundAt } from "../src/sim/layout";
 import { createWorld } from "../src/sim/world";
-import { LAMP_INTENSITY, createMountainModel } from "../src/view/mountainModel";
+import { LAMP_INTENSITY, PIT_DEPTH, SIGHTLINE, WALL_FACE, createMountainModel, sightBlocked } from "../src/view/mountainModel";
 import { createView } from "../src/view/view";
 
-/** A stand-in for the GLB: a rock with a marker child one metre east, a spotlight and a point lamp, under one root. */
+/** A stand-in for the GLB: rock with a marker one metre east, a floor, two wall segments (nodes over their meshes) east and west, and lamps. */
 function fakeMountain(scene: Parameters<typeof createMountainModel>[0]) {
   const container = new AssetContainer(scene);
   const root = new TransformNode("__root__", scene);
   const rock = MeshBuilder.CreateBox("mountain-rock", { size: 1 }, scene);
+  const floor = MeshBuilder.CreateGround("enclosure-floor", { width: 2, height: 2 }, scene);
   const marker = new TransformNode("marker", scene);
   marker.position.x = 1;
+  const segment = (name: string, x: number) => {
+    const node = new TransformNode(name, scene);
+    const part = MeshBuilder.CreateBox(`${name}_primitive0`, { size: 1 }, scene);
+    part.position.set(x, 1.5, 0);
+    part.parent = node;
+    node.parent = root;
+    scene.removeMesh(part);
+    scene.removeTransformNode(node);
+    container.meshes.push(part);
+    container.transformNodes.push(node);
+    return part;
+  };
+  const east = segment("pit-wall-00", 13.3);
+  const west = segment("pit-wall-01", -13.3);
   const spot = new SpotLight("lamp-railing-1", Vector3.Zero(), Vector3.Down(), 1, 1, scene);
   const point = new PointLight("lamp-shelter", Vector3.Zero(), scene);
   point.metadata = { gltf: { extras: { range: 3 } } };
-  for (const node of [rock, marker, spot, point]) node.parent = root;
-  scene.removeMesh(rock);
+  for (const node of [rock, floor, marker, spot, point]) node.parent = root;
+  for (const m of [rock, floor]) scene.removeMesh(m);
   scene.removeTransformNode(root);
   scene.removeTransformNode(marker);
   scene.removeLight(spot);
   scene.removeLight(point);
-  container.meshes.push(rock);
+  container.meshes.push(rock, floor);
   container.transformNodes.push(root, marker);
   container.lights.push(spot, point);
   container.rootNodes.push(root);
-  return { container, rock, marker, spot, point };
+  return { container, rock, marker, spot, point, east, west };
 }
 
 describe("Monkey Mountain's sculpted model (?enclosure=2, iss-jzygpb2)", () => {
@@ -37,13 +52,16 @@ describe("Monkey Mountain's sculpted model (?enclosure=2, iss-jzygpb2)", () => {
     const { engine, scene, physics, dispose } = await createHeadlessScene();
     allowRawCubeTextures(engine);
     const view = createView(scene, { textureSize: 8, glow: false });
-    const { container, marker, spot, point } = fakeMountain(scene);
+    const { container, marker, spot, point, east, west } = fakeMountain(scene);
     const model = createMountainModel(scene, container);
 
     const v1 = createWorld(scene, physics, { seed: 1 });
     view.dress(v1);
     model.dress(v1);
     expect(scene.getTransformNodeByName("mountain-model")!.isEnabled()).toBe(false);
+    const decor = scene.getTransformNodeByName("decor")!;
+    expect(decor.position.y).toBe(0); // v1 keeps its fence and meadow on the ground
+    expect(scene.getMeshByName("meadow")!.isVisible).toBe(true);
     v1.dispose();
 
     const world = createWorld(scene, physics, { seed: 3, enclosure: 2 });
@@ -56,15 +74,51 @@ describe("Monkey Mountain's sculpted model (?enclosure=2, iss-jzygpb2)", () => {
     expect(at.z).toBeCloseTo(Math.sin(turn));
     world.layout.slabs.forEach((slab, i) => expect(world.terrain.slabs[i]!.isVisible).toBe(slab.kind !== "rock"));
     for (const boulder of world.terrain.perches) expect(boulder.isVisible).toBe(false);
+    expect(world.terrain.ground.isVisible).toBe(false); // the GLB's dirt floor stands in for the sim's
+    expect(decor.position.y).toBe(PIT_DEPTH); // the trees stand up at the visitors' level
+    expect(scene.getMeshByName("meadow")!.isVisible).toBe(false);
+    expect(scene.getMeshByName("fence-0")!.isVisible).toBe(false);
 
-    model.light(0);
+    // A camera outside the wall, low, looking in at a monkey near it: it rises until it sees over the wall.
+    east.computeWorldMatrix(true);
+    const side = east.getBoundingInfo().boundingBox.centerWorld;
+    const bearing = Math.atan2(side.z, side.x);
+    const focus = new TransformNode("focus", scene); // the view's camera follows a node over Punch, as here
+    focus.position.set(Math.cos(bearing) * 10, 0.3, Math.sin(bearing) * 10);
+    const camera = new ArcRotateCamera("cam", bearing, 1.35, 12, Vector3.Zero(), scene);
+    camera.lockedTarget = focus;
+    camera.lowerBetaLimit = 0.35;
+    model.update(0, camera);
+    expect(camera.beta).toBeLessThan(1.35);
+    const reach = (WALL_FACE - 10) / (camera.radius * Math.sin(camera.beta)); // where the sightline crosses the wall
+    expect(0.3 + reach * camera.radius * Math.cos(camera.beta)).toBeGreaterThanOrEqual(SIGHTLINE - 0.05);
+    camera.getViewMatrix(true);
+    model.update(0, camera); // with the camera's new place: the railing between it and the pit lifts away
+    expect(east.isVisible).toBe(false);
+    expect(west.isVisible).toBe(true);
+    // Punch right at the wall's foot, the camera behind him outside: no tilt clears it, so the camera swings round over the pit.
+    focus.position.set(Math.cos(bearing) * 12.7, 0.3, Math.sin(bearing) * 12.7);
+    camera.beta = 1.2;
+    for (let frame = 0; frame < 200; frame++) {
+      model.update(0, camera);
+      camera.getViewMatrix(true);
+    }
+    expect(sightBlocked(focus.position, camera.alpha, camera.beta, camera.radius)).toBe(false);
+    expect(camera.alpha).not.toBeCloseTo(bearing); // it had to swing round
+    expect(sightBlocked(focus.position, bearing, 0.35, 12)).toBe(true); // where tipping up alone couldn't see him
+    const inside = new ArcRotateCamera("inside", 0, 1, 5, new Vector3(0, 0.3, 0), scene);
+    inside.getViewMatrix(true);
+    model.update(0, inside); // the camera inside the wall: all of it stands, and it isn't moved
+    expect(inside.beta).toBe(1);
+    expect(east.isVisible).toBe(true);
+    model.update(0, inside);
     expect(spot.isEnabled()).toBe(false); // off by day
-    model.light(1);
+    model.update(1, inside);
     expect(spot.isEnabled()).toBe(true);
     expect(spot.intensity).toBe(LAMP_INTENSITY.spot);
     expect(point.intensity).toBe(LAMP_INTENSITY.point);
     expect(point.range).toBe(3); // from the GLB's extras
-    expect(spot.includedOnlyMeshes.map((m) => m.name)).toEqual(["mountain-rock"]);
+    expect(spot.includedOnlyMeshes.map((m) => m.name).sort()).toEqual(["enclosure-floor", "mountain-rock"]);
     world.dispose();
     dispose();
   });
@@ -87,6 +141,20 @@ describe("Monkey Mountain's sculpted model (?enclosure=2, iss-jzygpb2)", () => {
     for (const spot of [...world.layout.homes, ...world.layout.memories]) {
       expect(Math.abs(top(spot.x, spot.z) - groundAt(world.layout, spot.x, spot.z))).toBeLessThan(0.03);
     }
+    // Cutting away segment 00 (the one the others instance) must leave the rest of the wall drawn.
+    const first = scene.getMeshByName("pit-wall-00_primitive0")!;
+    first.computeWorldMatrix(true);
+    const c = first.getBoundingInfo().boundingBox.centerWorld;
+    const camera = new ArcRotateCamera("look", Math.atan2(c.z, c.x), 1, 22, Vector3.Zero(), scene);
+    scene.activeCamera = camera;
+    camera.getViewMatrix(true);
+    model.update(0, camera);
+    scene.render();
+    const drawn = new Set<string>();
+    const active = scene.getActiveMeshes();
+    for (let i = 0; i < active.length; i++) drawn.add(active.data[i]!.name);
+    expect(first.isVisible).toBe(false);
+    expect([...drawn].filter((n) => /^pit-wall-\d+_primitive0$/.test(n)).length).toBeGreaterThan(12);
     world.dispose();
     dispose();
   });
