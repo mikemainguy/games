@@ -51,7 +51,7 @@ function fit(source: AssetContainer) {
 }
 
 /**
- * Monkeys made from a rigged, animated GLB (when the stand-in file is here, iss-6pxe6hg), one copy each, in place
+ * Monkeys made from a rigged, animated GLB (macaque.glb from R2, iss-6pxe6hg), one copy each, in place
  * of the primitive macaque. The file's clips play by motion (`clips.ts`), cross-fading. They're drawn over
  * the same sim spheres, so the sim never knows (pri-w7jevfq).
  */

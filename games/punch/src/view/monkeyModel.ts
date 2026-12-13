@@ -24,7 +24,7 @@ export interface MonkeyModel {
   dispose(): void;
 }
 
-/** Makes one monkey's model: `createMonkeyModel` (primitives), or `glbMonkeys(file)` when the stand-in file is here. */
+/** Makes one monkey's model: `createMonkeyModel` (primitives), or `glbMonkeys(file)` from the asset macaque.glb. */
 export type MonkeyFactory = (scene: Scene, looks: Looks, options: ModelOptions) => MonkeyModel;
 
 type V3 = [number, number, number];

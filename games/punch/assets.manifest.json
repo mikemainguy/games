@@ -1,6 +1,14 @@
 {
   "assets": [
     {
+      "name": "macaque.glb",
+      "key": "sha256/5767309e7d318941818a5c106a1a0f2850641582a229c5731a50ef28b7f54be2.glb",
+      "bytes": 4290572,
+      "type": "model/gltf-binary",
+      "source": "The troop: CGTrader's stylized monkey (SK_Monkey_Stylized), reshaped in Blender toward a Japanese macaque (media/SK_Monkey_macaque.blend, iss-6pxe6hg)",
+      "license": "CGTrader Royalty Free License, held by the project owner, who has the rights to modify it; used and modified in this game"
+    },
+    {
       "name": "monkey-mountain.glb",
       "key": "sha256/e0d198d1a923e9c468760a7b318f4c5d3985fa6e846ac9772570f4adff312292.glb",
       "bytes": 1086036,
@@ -15,6 +23,14 @@
       "type": "model/gltf-binary",
       "source": "Oran-Mama, an original unbranded plush orangutan modelled in Blender for this game (media/oran_mama.blend, dec-92xxdvn)",
       "license": "Original work made for this project; all rights reserved by its owner"
+    },
+    {
+      "name": "punch-baby.glb",
+      "key": "sha256/ba04673b0e609199c5f30a06f61cda19e7c350df6aa5b6e9b808ecb308bf28ac.glb",
+      "bytes": 4229156,
+      "type": "model/gltf-binary",
+      "source": "Punch: the same CGTrader monkey's rig and clips, reshaped in Blender into a baby with a big head and pink face, with an original texture (media/SK_Monkey_punch_baby.blend, media/T_Punch_baby.png)",
+      "license": "CGTrader Royalty Free License, held by the project owner, who has the rights to modify it; used and modified in this game"
     }
   ]
 }
