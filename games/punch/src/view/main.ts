@@ -28,12 +28,14 @@ const scene = new Scene(engine);
 const physics = enablePhysics(scene, await initPhysics(), { stepMs: STEP_MS });
 // `?monkeys=glb` draws the troop from a rigged GLB instead of primitives (iss-6pxe6hg). The stand-in file is
 // licensed for use, not redistribution, so it isn't in git: copy it to public/models/ (see CLAUDE.md).
-// Without the file, the primitive macaques stay.
+// Without the file, the primitive macaques stay. Punch uses models/punch-baby.glb when it's there.
 const loadMonkeys = async (): Promise<MonkeyFactory | undefined> => {
   if (new URLSearchParams(location.search).get("monkeys") !== "glb") return undefined;
   try {
     await import("@babylonjs/loaders/glTF");
-    return glbMonkeys(await LoadAssetContainerAsync(`${import.meta.env.BASE_URL}models/stand-in-monkey.glb`, scene));
+    const load = (file: string) => LoadAssetContainerAsync(`${import.meta.env.BASE_URL}models/${file}`, scene);
+    const [troop, baby] = await Promise.all([load("stand-in-monkey.glb"), load("punch-baby.glb").catch(() => undefined)]);
+    return glbMonkeys(troop, { baby });
   } catch (e) {
     console.warn("[punch] ?monkeys=glb: no stand-in model, drawing the primitive macaques", e);
     return undefined;

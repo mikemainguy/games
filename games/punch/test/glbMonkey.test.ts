@@ -70,7 +70,11 @@ describe("GLB monkeys (?monkeys=glb)", () => {
     const { engine, scene, container, dispose } = await fakeGlb();
     allowRawCubeTextures(engine);
     const looks = createLooks(scene, { textureSize: 8 });
-    const make = glbMonkeys(container);
+    const baby = new AssetContainer(scene);
+    const babyFur = MeshBuilder.CreateBox("babyfur", { size: 1 }, scene);
+    baby.meshes.push(babyFur);
+    baby.removeAllFromScene();
+    const make = glbMonkeys(container, { baby });
     const a = make(scene, looks, { name: "a", radius: 0.4, fur: "#7a6a5a" });
     const punch = make(scene, looks, { name: "punch", radius: 0.3, fur: "#a08a72", baby: true });
 
@@ -84,6 +88,8 @@ describe("GLB monkeys (?monkeys=glb)", () => {
     expect(furMat.albedoColor.b).toBeLessThan(1);
     expect((a.meshes[1]!.material as StandardMaterial).diffuseColor.r).toBe(1);
     expect(punch.plush).toBeDefined();
+    expect(punch.meshes[0]!.name).toBe("punch-babyfur"); // Punch is drawn from his own file
+    expect(scene.getTransformNodeByName("punch-glb")!.scaling.y).toBeCloseTo((BODY_HEIGHT * 0.3) / 1);
     expect(punch.meshes.length).toBeGreaterThan(2);
 
     const clip = (motion: keyof typeof STAND_IN_CLIPS) =>
@@ -101,7 +107,7 @@ describe("GLB monkeys (?monkeys=glb)", () => {
     expect(scene.getTransformNodeByName("a-glb")).toBeNull();
     expect(scene.animationGroups.some((g) => g.name.startsWith("a-"))).toBe(false);
     expect(scene.materials).not.toContain(furMat);
-    expect(scene.getMeshByName("punch-fur")).not.toBeNull(); // the others keep theirs
+    expect(scene.getMeshByName("punch-babyfur")).not.toBeNull(); // the others keep theirs
     punch.dispose();
     dispose();
   });

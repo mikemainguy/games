@@ -15,14 +15,12 @@ export interface GlbOptions {
   clips?: Record<Motion, string>;
   /** Turns the model to face +z, like the primitive one, if its file faces elsewhere. */
   facing?: number;
+  /** Punch's own model, a baby with the same rig and clips; without it he's a copy of the troop's. */
+  baby?: AssetContainer;
 }
 
-/**
- * Monkeys made from a rigged, animated GLB (behind `?monkeys=glb`, iss-6pxe6hg), one copy each, in place
- * of the primitive macaque. The file's clips play by motion (`clips.ts`), cross-fading. They're drawn over
- * the same sim spheres, so the sim never knows (pri-w7jevfq).
- */
-export function glbMonkeys(source: AssetContainer, { clips = STAND_IN_CLIPS, facing = 0 }: GlbOptions = {}): MonkeyFactory {
+/** How tall a file's model stands, and where its floor is, so each copy can be fitted to its sphere. */
+function fit(source: AssetContainer) {
   const min = new Vector3(Infinity, Infinity, Infinity);
   const max = new Vector3(-Infinity, -Infinity, -Infinity);
   for (const m of source.meshes) {
@@ -32,11 +30,25 @@ export function glbMonkeys(source: AssetContainer, { clips = STAND_IN_CLIPS, fac
     min.minimizeInPlace(box.minimumWorld);
     max.maximizeInPlace(box.maximumWorld);
   }
-  const height = Number.isFinite(min.y) && max.y > min.y ? max.y - min.y : 1;
-  const floor = Number.isFinite(min.y) ? min.y : 0;
-  const names = source.animationGroups.map((g) => g.name);
+  return {
+    source,
+    height: Number.isFinite(min.y) && max.y > min.y ? max.y - min.y : 1,
+    floor: Number.isFinite(min.y) ? min.y : 0,
+    names: source.animationGroups.map((g) => g.name),
+  };
+}
+
+/**
+ * Monkeys made from a rigged, animated GLB (behind `?monkeys=glb`, iss-6pxe6hg), one copy each, in place
+ * of the primitive macaque. The file's clips play by motion (`clips.ts`), cross-fading. They're drawn over
+ * the same sim spheres, so the sim never knows (pri-w7jevfq).
+ */
+export function glbMonkeys(source: AssetContainer, { clips = STAND_IN_CLIPS, facing = 0, baby: babySource }: GlbOptions = {}): MonkeyFactory {
+  const adult = fit(source);
+  const young = babySource ? fit(babySource) : adult;
 
   return (scene, looks, { name, radius: u, fur, baby = false }): MonkeyModel => {
+    const { source, height, floor, names } = baby ? young : adult;
     const node = (part: string, parent: TransformNode) => {
       const n = new TransformNode(`${name}-${part}`, scene);
       n.parent = parent;
