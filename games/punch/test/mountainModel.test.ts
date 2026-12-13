@@ -79,7 +79,7 @@ describe("Monkey Mountain's sculpted model (?enclosure=2, iss-jzygpb2)", () => {
     expect(scene.getMeshByName("meadow")!.isVisible).toBe(false);
     expect(scene.getMeshByName("fence-0")!.isVisible).toBe(false);
 
-    // A camera outside the wall, low, looking in at a monkey near it: it rises until it sees over the wall.
+    // A camera outside the wall, low, looking in at a monkey near it: the nudge tips it up to see over the wall.
     east.computeWorldMatrix(true);
     const side = east.getBoundingInfo().boundingBox.centerWorld;
     const bearing = Math.atan2(side.z, side.x);
@@ -88,28 +88,29 @@ describe("Monkey Mountain's sculpted model (?enclosure=2, iss-jzygpb2)", () => {
     const camera = new ArcRotateCamera("cam", bearing, 1.35, 12, Vector3.Zero(), scene);
     camera.lockedTarget = focus;
     camera.lowerBetaLimit = 0.35;
-    model.update(0, camera);
-    expect(camera.beta).toBeLessThan(1.35);
-    const reach = (WALL_FACE - 10) / (camera.radius * Math.sin(camera.beta)); // where the sightline crosses the wall
-    expect(0.3 + reach * camera.radius * Math.cos(camera.beta)).toBeGreaterThanOrEqual(SIGHTLINE - 0.05);
+    const nudge = model.nudge(camera);
+    const over = nudge({ alpha: bearing, beta: 1.35 });
+    expect(over.alpha).toBe(bearing);
+    expect(over.beta).toBeLessThan(1.35);
+    expect(sightBlocked(focus.position, over.alpha, over.beta, 12)).toBe(false);
+    const reach = (WALL_FACE - 10) / (12 * Math.sin(over.beta)); // where the sightline crosses the wall
+    expect(0.3 + reach * 12 * Math.cos(over.beta)).toBeGreaterThanOrEqual(SIGHTLINE - 0.05);
+    expect(camera.beta).toBe(1.35); // a nudge only answers: the camera, and the player's angles, are the rig's
+    Object.assign(camera, over);
     camera.getViewMatrix(true);
-    model.update(0, camera); // with the camera's new place: the railing between it and the pit lifts away
+    model.update(0, camera); // the railing between the camera and the pit lifts away
     expect(east.isVisible).toBe(false);
     expect(west.isVisible).toBe(true);
-    // Punch right at the wall's foot, the camera behind him outside: no tilt clears it, so the camera swings round over the pit.
+    // Punch right at the wall's foot, the camera behind him outside: no tilt clears it, so the nudge swings round.
     focus.position.set(Math.cos(bearing) * 12.7, 0.3, Math.sin(bearing) * 12.7);
-    camera.beta = 1.2;
-    for (let frame = 0; frame < 200; frame++) {
-      model.update(0, camera);
-      camera.getViewMatrix(true);
-    }
-    expect(sightBlocked(focus.position, camera.alpha, camera.beta, camera.radius)).toBe(false);
-    expect(camera.alpha).not.toBeCloseTo(bearing); // it had to swing round
-    expect(sightBlocked(focus.position, bearing, 0.35, 12)).toBe(true); // where tipping up alone couldn't see him
+    expect(sightBlocked(focus.position, bearing, 0.35, 12)).toBe(true);
+    const round = nudge({ alpha: bearing, beta: 1.2 });
+    expect(sightBlocked(focus.position, round.alpha, round.beta, 12)).toBe(false);
+    expect(round.alpha).not.toBeCloseTo(bearing);
     const inside = new ArcRotateCamera("inside", 0, 1, 5, new Vector3(0, 0.3, 0), scene);
     inside.getViewMatrix(true);
-    model.update(0, inside); // the camera inside the wall: all of it stands, and it isn't moved
-    expect(inside.beta).toBe(1);
+    model.update(0, inside); // the camera inside the wall: all of it stands
+    expect(model.nudge(inside)({ alpha: 0, beta: 1 })).toEqual({ alpha: 0, beta: 1 }); // and nothing needs nudging
     expect(east.isVisible).toBe(true);
     model.update(0, inside);
     expect(spot.isEnabled()).toBe(false); // off by day

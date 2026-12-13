@@ -51,6 +51,7 @@ const chapters = numberParam(location.search, "chapters", { min: 0, max: 1, inte
 const enclosure = numberParam(location.search, "enclosure", { min: 1, max: 2, integer: true }) === 2 ? 2 : 1;
 const mountainGlb = enclosure === 2 ? await loadMountain(scene) : undefined;
 const mountain = mountainGlb && createMountainModel(scene, mountainGlb);
+if (mountain) view.rig.nudge = mountain.nudge(view.camera); // seeing over the pit wall, without taking the player's angles
 let chapterTitle: ChapterTitle | undefined;
 let reminisce: Reminisce | undefined;
 const gallery = createGallery();

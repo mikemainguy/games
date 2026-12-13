@@ -1,5 +1,6 @@
 import { type AbstractMesh, type ArcRotateCamera, type AssetContainer, type Light, type Material, type Scene, SpotLight, TransformNode, type Vector3 } from "@babylonjs/core";
 import type { World } from "../sim/world";
+import type { CameraAngles, Nudge } from "./cameraRig";
 
 /** How bright the lamps get at full dusk: the GLB says where they are and their colour, the game says how bright (iss-0am8850). */
 export const LAMP_INTENSITY = { spot: 60, point: 8 } as const;
@@ -12,9 +13,9 @@ export const CUTAWAY = 0.6;
 /** The pit wall's inner face, and how high a sightline into the pit must pass over it (its cap, with room to spare). */
 export const WALL_FACE = 13;
 export const SIGHTLINE = PIT_DEPTH + 0.45;
-/** How far the camera tips up per step while its view is still blocked, and how far it swings round per frame when that isn't enough. */
+/** Steps for finding a clear view: tipping the camera up, then swinging it round. */
 const TIP = 0.02;
-const SWING = 0.04;
+const SWING = 0.05;
 
 /**
  * Whether the line from `target` out to an ArcRotateCamera at (alpha, beta, radius) passes under the pit wall's
@@ -32,11 +33,31 @@ export function sightBlocked(target: { x: number; y: number; z: number }, alpha:
   return k > 0 && k < 1 && target.y + out.y * k < SIGHTLINE;
 }
 
+/**
+ * The nearest angles to `wanted` from which the camera sees `target` over the wall: tipped up as far as the
+ * camera allows, and if that isn't enough (Punch at the wall's foot), swung round the shortest way, over the pit.
+ */
+export function clearView(target: { x: number; y: number; z: number }, wanted: CameraAngles, radius: number, lowest: number): CameraAngles {
+  const tip = (alpha: number) => {
+    for (let beta = wanted.beta; beta >= lowest; beta -= TIP) if (!sightBlocked(target, alpha, beta, radius)) return beta;
+    return undefined;
+  };
+  for (let swing = 0; swing <= Math.PI; swing += SWING) {
+    for (const alpha of swing === 0 ? [wanted.alpha] : [wanted.alpha + swing, wanted.alpha - swing]) {
+      const beta = tip(alpha);
+      if (beta !== undefined) return { alpha, beta };
+    }
+  }
+  return wanted;
+}
+
 export interface MountainModel {
   /** The sculpted lamp-lit rock, when this world is Monkey Mountain; it stands over the sim's plain pieces and hides them. */
   dress(world: World): void;
-  /** Per frame: the lamps are off by day and come up with the dusk (0–1); the wall between the camera and the pit lifts away. */
+  /** Per frame: the lamps are off by day and come up with the dusk (0–1); the railing between the camera and the pit lifts away. */
   update(dusk: number, camera: ArcRotateCamera): void;
+  /** For the camera rig: in Monkey Mountain, nudges the player's angles just enough to see over the wall; the angles stay theirs. */
+  nudge(camera: ArcRotateCamera): Nudge;
 }
 
 /**
@@ -80,7 +101,6 @@ export function createMountainModel(scene: Scene, container: AssetContainer): Mo
     locked?.computeWorldMatrix?.(true); // this frame's, not the last render's
     return locked?.getAbsolutePosition?.() ?? camera.target;
   };
-  const blocked = (camera: ArcRotateCamera, beta: number) => sightBlocked(targetOf(camera), camera.alpha, beta, camera.radius);
   const angleOf = (m: AbstractMesh) => {
     const c = m.getBoundingInfo().boundingBox.centerWorld;
     return Math.atan2(c.z, c.x);
@@ -98,20 +118,15 @@ export function createMountainModel(scene: Scene, container: AssetContainer): Mo
       });
       for (const boulder of world.terrain.perches) boulder.isVisible = false;
     },
+    nudge(camera) {
+      return (wanted) => (root.isEnabled() ? clearView(targetOf(camera), wanted, camera.radius, camera.lowerBetaLimit ?? 0) : wanted);
+    },
     update(dusk, camera) {
       for (const lamp of lamps) {
         lamp.intensity = peak(lamp) * dusk;
         lamp.setEnabled(dusk > 0.01);
       }
       if (!root.isEnabled()) return;
-      const floor = camera.lowerBetaLimit ?? 0;
-      while (camera.beta - TIP > floor && blocked(camera, camera.beta)) camera.beta -= TIP;
-      // Tipped up as far as it goes and still blocked (Punch at the wall's foot): swing round over the pit to look out at him.
-      if (blocked(camera, camera.beta)) {
-        const t = targetOf(camera);
-        const inward = Math.atan2(-t.z, -t.x);
-        camera.alpha += Math.max(-SWING, Math.min(SWING, Math.atan2(Math.sin(inward - camera.alpha), Math.cos(inward - camera.alpha))));
-      }
       const at = camera.position;
       const outside = Math.hypot(at.x, at.z) > WALL_FACE;
       const facing = Math.atan2(at.z, at.x);

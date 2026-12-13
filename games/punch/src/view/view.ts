@@ -12,13 +12,14 @@ import { type MonkeyFactory, type MonkeyModel, createMonkeyModel } from "./monke
 import { ARM_POSES, poseEase } from "./plush";
 import { follow, lerp, turnToward, walkBob, yawOf } from "./pose";
 import { alphaBehind } from "./steering";
+import { type CameraRig, createCameraRig, createFollowCamera } from "./cameraRig";
 
-/** Where the camera starts each day: behind Punch, looking over the fence towards the mountain. */
-export const CAMERA_BETA = 0.88;
-export const CAMERA_RADIUS = 9;
+export { CAMERA_BETA, CAMERA_RADIUS } from "./cameraRig";
 
 export interface View {
   camera: ArcRotateCamera;
+  /** Whose the camera's angles are: the player's, nudged for a moment (`cameraRig.ts`). */
+  rig: CameraRig;
   looks: Looks;
   ending: Ending;
   hearts: Hearts;
@@ -67,12 +68,8 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
   const hearts = createHearts(scene, looks);
   createDecor(scene, looks);
   const focus = new TransformNode("camera-focus", scene);
-  const camera = new ArcRotateCamera("camera", -Math.PI / 2, CAMERA_BETA, CAMERA_RADIUS, Vector3.Zero(), scene);
-  camera.lockedTarget = focus;
-  camera.minZ = 0.1;
-  Object.assign(camera, { lowerRadiusLimit: 5, upperRadiusLimit: 22, lowerBetaLimit: 0.35, upperBetaLimit: 1.42, panningSensibility: 0 });
-  camera.inputs.removeByType("ArcRotateCameraKeyboardMoveInput"); // the arrows walk Punch; they don't turn the camera
-  if (canvas) camera.attachControl(canvas, true);
+  const camera = createFollowCamera(scene, focus, canvas);
+  const rig = createCameraRig(camera);
   let actors: Actor[] = [];
   let unsubscribe = () => {};
   let clock = 0;
@@ -114,6 +111,7 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
 
   return {
     camera,
+    rig,
     looks,
     ending,
     hearts,
@@ -152,9 +150,7 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
       }
       const start = world.punch.mesh.position;
       focus.position.copyFrom(start);
-      camera.alpha = Math.atan2(start.z, start.x); // behind Punch, looking in towards the mountain
-      camera.beta = CAMERA_BETA;
-      camera.radius = CAMERA_RADIUS;
+      rig.reset(Math.atan2(start.z, start.x)); // behind Punch, looking in towards the mountain, at the player's angles
       unsubscribe = world.events.on("befriended", ({ monkey }) => hearts.burst(world.troop[monkey]!.mesh.position.add(new Vector3(0, 0.9, 0))));
     },
     animate(world, ms) {
@@ -184,10 +180,11 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
       const lift = evening ? Math.min(1.4, ending.ms / 2500) : 0.3;
       focus.position.set(lerp(focus.position.x, at.x, k), lerp(focus.position.y, at.y + lift, k), lerp(focus.position.z, at.z, k));
       if (evening) {
+        rig.release(); // the ending's slow orbit isn't the player's
         camera.alpha += ms * 0.00006;
         camera.beta = lerp(camera.beta, 1.22, follow(ms, 2500));
         camera.radius = lerp(camera.radius, 12, follow(ms, 2500));
-      } else if (heading !== undefined) camera.alpha = turnToward(camera.alpha, alphaBehind(heading), (ms / 1000) * 4);
+      } else rig.frame(ms, heading === undefined ? undefined : alphaBehind(heading));
     },
     steer(h) {
       heading = h;
