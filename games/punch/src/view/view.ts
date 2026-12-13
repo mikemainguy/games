@@ -11,6 +11,7 @@ import { COLORS, type Looks, createLooks } from "./looks";
 import { type MonkeyFactory, type MonkeyModel, createMonkeyModel } from "./monkeyModel";
 import { ARM_POSES, poseEase } from "./plush";
 import { follow, lerp, turnToward, walkBob, yawOf } from "./pose";
+import { alphaBehind } from "./steering";
 
 /** Where the camera starts each day: behind Punch, looking over the fence towards the mountain. */
 export const CAMERA_BETA = 0.88;
@@ -28,6 +29,8 @@ export interface View {
   animate(world: World, ms: number): void;
   /** Fits the view to the screen: by width when the screen is taller than wide. */
   fit(aspect: number): void;
+  /** Turn-and-walk keys (`?controls=turn`): Punch faces `heading` and the camera swings behind him. Undefined: off. */
+  steer(heading: number | undefined): void;
 }
 
 export interface ViewOptions {
@@ -70,11 +73,11 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
   Object.assign(camera, { lowerRadiusLimit: 5, upperRadiusLimit: 22, lowerBetaLimit: 0.35, upperBetaLimit: 1.42, panningSensibility: 0 });
   camera.inputs.removeByType("ArcRotateCameraKeyboardMoveInput"); // the arrows walk Punch; they don't turn the camera
   if (canvas) camera.attachControl(canvas, true);
-
   let actors: Actor[] = [];
   let unsubscribe = () => {};
   let clock = 0;
   let sun = 0;
+  let heading: number | undefined;
 
   /** `face`: where to look when standing still; `always` looks there even while moving (Punch, grooming). */
   const pose = (actor: Actor, ms: number, face: number | undefined, world: World, always = false) => {
@@ -160,7 +163,7 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
       clock += ms;
       const at = world.punch.mesh.position;
       const groomed = world.grooming === undefined ? undefined : world.troop[world.grooming]!.mesh.position;
-      pose(punch, ms, groomed && yawOf(groomed.x - at.x, groomed.z - at.z), world, true);
+      pose(punch, ms, groomed ? yawOf(groomed.x - at.x, groomed.z - at.z) : heading, world, true);
       holdPlush(punch.model, world.anchor.pose, ms, groomed ? Math.sin(clock / 90) * 0.35 - 0.5 : 0);
       troop.forEach((actor, i) => {
         const p = actor.state.mesh.position;
@@ -184,7 +187,10 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
         camera.alpha += ms * 0.00006;
         camera.beta = lerp(camera.beta, 1.22, follow(ms, 2500));
         camera.radius = lerp(camera.radius, 12, follow(ms, 2500));
-      }
+      } else if (heading !== undefined) camera.alpha = turnToward(camera.alpha, alphaBehind(heading), (ms / 1000) * 4);
+    },
+    steer(h) {
+      heading = h;
     },
     fit(aspect) {
       camera.fovMode = aspect < 1 ? Camera.FOVMODE_HORIZONTAL_FIXED : Camera.FOVMODE_VERTICAL_FIXED;

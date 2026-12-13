@@ -16,6 +16,7 @@ import type { MonkeyFactory } from "./monkeyModel";
 import { type Session, canTogglePause, isRunning, memorialCard, overlayFor } from "./screens";
 import { type Reminisce, createReminisce } from "./reminisce";
 import { type Story, createStory } from "./story";
+import { createSteering, headingFrom } from "./steering";
 import { combineInputs, createTouchInput } from "./touch";
 import { createView } from "./view";
 
@@ -44,7 +45,9 @@ const loadMonkeys = async (): Promise<MonkeyFactory | undefined> => {
 };
 const view = createView(scene, { canvas, monkeys: await loadMonkeys() });
 const keyboard = createKeyboardInput(window);
-const controls: Controls = matchMedia("(pointer: coarse)").matches ? "touch" : "keys";
+// `?controls=turn`: Left and Right turn Punch, Up and Down walk him forward and back (steering.ts). Off: keys walk the way they point on screen.
+const steering = new URLSearchParams(location.search).get("controls") === "turn" ? createSteering() : undefined;
+const controls: Controls = matchMedia("(pointer: coarse)").matches ? "touch" : steering ? "turn" : "keys";
 const touch = createTouchInput({ stick: $("stick"), jump: $("jump-btn"), groom: $("groom-btn") });
 const knob = $("knob");
 const fit = () => {
@@ -77,6 +80,8 @@ const newDay = () => {
   reminisce = chapters ? createReminisce(world) : undefined;
   session.paused = false;
   view.dress(world);
+  steering?.reset(headingFrom(view.camera.alpha)); // facing where the camera looks: in, towards the mountain
+  view.steer(steering?.heading);
 };
 newDay();
 
@@ -164,7 +169,11 @@ createGameLoop({
   scene,
   stepper: createFixedStepper({ stepMs: STEP_MS }),
   step: (tick) => {
-    if (isRunning(now())) world.step(tick, screenToWorld(combineInputs(keyboard.read(), touch.read()), view.camera.alpha));
+    if (!isRunning(now())) return;
+    const onScreen = (keys: ReturnType<typeof keyboard.read>) => screenToWorld(keys, view.camera.alpha);
+    if (!steering) return world.step(tick, onScreen(combineInputs(keyboard.read(), touch.read())));
+    world.step(tick, combineInputs(steering.step(keyboard.read(), STEP_MS), onScreen(touch.read())));
+    view.steer(steering.heading);
   },
   onFrame: () => {
     // Real time, not ticks: the evening and the narration keep their pace however the sim runs.

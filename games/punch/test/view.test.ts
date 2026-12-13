@@ -47,6 +47,7 @@ describe("smoke: the whole game renders headless", () => {
     expect(view.camera.radius).toBe(CAMERA_RADIUS);
     expect(hintText(world)).toMatch(/^Arrows or WASD/);
     expect(hintText(world, "touch")).toMatch(/^Drag the circle/);
+    expect(hintText(world, "turn")).toMatch(/^Left and Right to turn/);
 
     const bot = befriendAll();
     const loop = createGameLoop({

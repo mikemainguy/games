@@ -53,3 +53,4 @@ A reflection on resilience, not a casual game (dec-w4t8p29): one continuous day,
 ## Keep files small
 
 Each file has one job and stays well under 200 lines (pri-9t8ezmh). Split a file before it grows past that.
+- **Turn-and-walk keys** (behind `?controls=turn`): `src/view/steering.ts`. Left and Right turn Punch, Up and Down walk him forward and back the way he faces, and the camera swings behind him (`view.steer`). It's view-side: the sim still gets world-axis input. Touch is unchanged.

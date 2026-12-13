@@ -14,10 +14,12 @@ export function nearestShy(world: World, within = 2.4): { index: number; distanc
   return best;
 }
 
-export type Controls = "keys" | "touch";
+/** keys: walk the way the arrows point on screen; turn: Left and Right turn, Up and Down walk (`?controls=turn`). */
+export type Controls = "keys" | "turn" | "touch";
 
 const WORDS = {
   keys: { ready: "Arrows or WASD to walk · Space to jump", lantern: "Press Space to let your lantern go", groom: "Hold E to groom" },
+  turn: { ready: "Left and Right to turn · Up and Down to walk · Space to jump", lantern: "Press Space to let your lantern go", groom: "Hold E to groom" },
   touch: { ready: "Drag the circle to walk · Jump to climb", lantern: "Tap Jump to let your lantern go", groom: "Hold Groom" },
 } as const;
 
