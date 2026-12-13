@@ -4,7 +4,7 @@ import type { Vec2, Vec3 } from "./rules";
 import { type Slab, plateau, ramp, turnSlab, turner } from "./slab";
 
 /**
- * The real Monkey Mountain at Ichikawa City Zoo, as the sim sees it (`?enclosure=2`, dec-8jj0qe6): one
+ * The real Monkey Mountain at Ichikawa City Zoo, as the sim sees it (the game's enclosure, dec-8jj0qe6): one
  * irregular massif of faux rock in three tiers, with sloping slabs to walk up and a ledge to hop onto,
  * boulders round it, a fallen log, and the concrete shelter by the wall. The pieces are fixed numbers
  * (metres, before the seed turns the whole enclosure), so the same seed always builds the same place.

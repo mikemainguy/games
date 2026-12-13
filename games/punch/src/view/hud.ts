@@ -14,11 +14,10 @@ export function nearestShy(world: World, within = 2.4): { index: number; distanc
   return best;
 }
 
-/** keys: walk the way the arrows point on screen; turn: Left and Right turn, Up and Down walk (`?controls=turn`). */
-export type Controls = "keys" | "turn" | "touch";
+/** turn: the keys, Left and Right turn and Up and Down walk (steering.ts); touch: the stick walks the way it points on screen. */
+export type Controls = "turn" | "touch";
 
 const WORDS = {
-  keys: { ready: "Arrows or WASD to walk · Space to jump", lantern: "Press Space to let your lantern go", groom: "Hold E to groom" },
   turn: { ready: "Left and Right to turn · Up and Down to walk · Space to jump", lantern: "Press Space to let your lantern go", groom: "Hold E to groom" },
   touch: { ready: "Drag the circle to walk · Jump to climb", lantern: "Tap Jump to let your lantern go", groom: "Hold Groom" },
 } as const;
@@ -27,7 +26,7 @@ const WORDS = {
  * The quiet hint at the top: only what to press, only when it matters. No counters, clocks or
  * scores (dec-2wc4h9x): the narration tells the story, and this only helps the hands.
  */
-export function hintText(world: World, controls: Controls = "keys"): string {
+export function hintText(world: World, controls: Controls = "turn"): string {
   const words = WORDS[controls];
   if (world.phase === "ready") return words.ready;
   if (world.canRelease) return words.lantern;

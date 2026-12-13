@@ -61,7 +61,7 @@ export interface MountainModel {
 }
 
 /**
- * Monkey Mountain's look (`?enclosure=2`, dec-8jj0qe6), sculpted in Blender over the sim's blockout and
+ * Monkey Mountain's look (the game's enclosure, dec-8jj0qe6), sculpted in Blender over the sim's blockout and
  * loaded once. Its axes already match the game's, so the view only turns it by the layout's `turn`. The
  * sim's pieces stay the truth for where monkeys stand; the GLB only draws them (iss-jzygpb2).
  */

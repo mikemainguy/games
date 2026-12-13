@@ -7,7 +7,7 @@ import { createView } from "../src/view/view";
 
 const keys = (x: number, z: number) => ({ x, z, jump: false, groom: false });
 
-describe("turn-and-walk keys (?controls=turn)", () => {
+describe("turn-and-walk keys (the keyboard's controls)", () => {
   it("turn with Left and Right, and walk forward and back the way Punch faces", () => {
     const steer = createSteering(0);
     expect(steer.step(keys(0, 1), 16)).toEqual(keys(0, 1)); // facing +z: Up walks that way

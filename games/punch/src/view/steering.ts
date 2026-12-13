@@ -13,7 +13,7 @@ export interface Steering {
 }
 
 /**
- * Turn-and-walk keys (`?controls=turn`): Left and Right turn Punch, Up and Down walk him forward and back,
+ * Turn-and-walk keys, the keyboard's controls: Left and Right turn Punch, Up and Down walk him forward and back,
  * the way he faces. The result is in world axes, like any other input, so the sim never knows (pri-w7jevfq).
  */
 export function createSteering(heading = 0): Steering {

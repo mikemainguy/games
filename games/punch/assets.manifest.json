@@ -1,1 +1,20 @@
-{ "assets": [] }
+{
+  "assets": [
+    {
+      "name": "monkey-mountain.glb",
+      "key": "sha256/e0d198d1a923e9c468760a7b318f4c5d3985fa6e846ac9772570f4adff312292.glb",
+      "bytes": 1086036,
+      "type": "model/gltf-binary",
+      "source": "Monkey Mountain's rock, pit wall, railing and lamps, modelled in Blender for this game over the sim's blockout, its textures baked from procedural shaders (media/monkey_mountain.blend, iss-jzygpb2)",
+      "license": "Original work made for this project; all rights reserved by its owner"
+    },
+    {
+      "name": "plush.glb",
+      "key": "sha256/f2b34fd21b26022ee87a03d3d149d36c3f63e89f4fc79b871be3c54f2ee58b5c.glb",
+      "bytes": 1250772,
+      "type": "model/gltf-binary",
+      "source": "Oran-Mama, an original unbranded plush orangutan modelled in Blender for this game (media/oran_mama.blend, dec-92xxdvn)",
+      "license": "Original work made for this project; all rights reserved by its owner"
+    }
+  ]
+}

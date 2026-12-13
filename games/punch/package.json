@@ -16,6 +16,7 @@
     "@babylonjs/core": "^9.39.0",
     "@babylonjs/loaders": "^9.39.0",
     "@babylonjs/materials": "^9.39.0",
+    "@g/assets": "workspace:*",
     "@g/core": "workspace:*",
     "@g/materials": "workspace:*",
     "@g/physics": "workspace:*",

@@ -12,7 +12,7 @@ export interface Terrain {
   readonly walls: readonly Mesh[];
   readonly mountain: readonly Mesh[];
   readonly perches: readonly Mesh[];
-  /** Monkey Mountain's pieces, in the layout's order: plain hulls the view draws over (`?enclosure=2`). */
+  /** Monkey Mountain's pieces, in the layout's order: plain hulls the view draws over (enclosure 2). */
   readonly slabs: readonly Mesh[];
   dispose(): void;
 }

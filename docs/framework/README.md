@@ -30,9 +30,10 @@ Work goes to `main` in small steps, not on long-lived branches (pri-7d33t1c, dec
 | `@g/render` | view | `createGameLoop({ scene, stepper, step })`: real time → ticks → render | [render.md](render.md) |
 | `@g/materials` | view | `makeMaterial(scene, "polishedGold", { tint, seed, scale })`: 20 procedural PBR/toon presets; `createSkyEnvironment(scene)` for reflections | [materials.md](materials.md) |
 | `@g/shell` | view | The browser shell games share: `screenToWorld`, `createHeldKeys`, `isPauseKey`, `createOverlays`, `pauseWhenHidden`, `createBest`, `numberParam`/`seedParam` switches, and `shell.css` | [shell.md](shell.md) |
+| `@g/assets` | view | `createAssets(manifest)` → `.url(name)`, `.preload()`; `loadMesh` / `tryLoadMesh(scene, assets, name)`: binary assets from R2 by name; `pnpm assets:sync <slug>` uploads | [assets.md](assets.md) |
 | `@g/testing` | tests | `createHeadlessScene`, `runTicks`, `scriptInputs`, `poseOf`, `assertDeterministic`, `keyEvent`, `pointerEvent` | [testing.md](testing.md) |
 | `apps/portal` | site | The launcher: game cards, each game served at `/games/<slug>/`, the material gallery at `/materials/` (`apps/gallery`), and the model viewer at `/models/` (`apps/models`) | [portal.md](portal.md) |
-| CI deploy | ops | Every green push to main deploys the portal to Cloudflare (assets-only Worker) | [deploy.md](deploy.md) |
+| CI deploy | ops | Every green push to main deploys the portal to Cloudflare (static assets, plus a script for `/assets/*` from R2) | [deploy.md](deploy.md) |
 | `@g/config` | tooling | Shared tsconfig, ESLint (boundary rules), Vitest (90% coverage), Vite | [README](../../packages/config/README.md) |
 
 Everything else is **standard Babylon** (pri-1frjy3q): `MeshBuilder`, `PhysicsAggregate`, `ArcRotateCamera`, `StandardMaterial` and so on. Babylon's own docs and the plugin's USAGE.md (it's a Havok drop-in) apply unchanged.
@@ -43,4 +44,4 @@ The working rules, the principles behind them and the decisions in force live in
 
 ## Not built yet
 
-Touch and tilt input (each lives in one game so far), XR, multiplayer (`@g/net`), leaderboards and cloud saves (saved bests on the device are in `@g/shell`), and loaded assets (procedural materials are in `@g/materials`). Each is added when the first game needs it (dec-fyxzczm). Until then, a game does it locally in its own `src/view`.
+Touch and tilt input (each lives in one game so far), XR, multiplayer (`@g/net`), leaderboards and cloud saves (saved bests on the device are in `@g/shell`). Each is added when the first game needs it (dec-fyxzczm). Until then, a game does it locally in its own `src/view`.

@@ -1,13 +1,19 @@
-// The portal is an assets-only Cloudflare Worker: no script, just dist/ (iss-fbj9zed).
-// CI passes the Worker's name with --name, from the repo variable CLOUDFLARE_WORKER_NAME.
+// The portal: the static build (dist/) for every path, plus one small script that runs only for /assets/*,
+// streaming content-hashed files from R2 (dec-z2j927f, iss-aqq2ez1). CI passes the Worker's name with --name,
+// from the repo variable CLOUDFLARE_WORKER_NAME.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "games",
+  "main": "src/worker.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
     // /games/<slug> redirects to /games/<slug>/, so each game's relative URLs resolve.
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "none"
-  }
+    "not_found_handling": "none",
+    // Only these paths run the script; everything else is served as static assets, free.
+    "run_worker_first": ["/assets/*"]
+  },
+  // The bucket the user created for every game's binary assets (`pnpm assets:sync` uploads to it).
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "games-assets" }]
 }

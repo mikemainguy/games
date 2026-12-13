@@ -1,12 +1,12 @@
 # Deploying
 
-Every push to `main` that passes CI deploys the portal to Cloudflare as an **assets-only Worker**: the launcher, plus every **live** game at `/games/<slug>/` (dec-qakw8pj). It has no server code; `apps/portal/wrangler.jsonc` points the Worker at `apps/portal/dist`. Pull requests never deploy. There are no per-game deploys.
+Every push to `main` that passes CI deploys the portal to Cloudflare as a Worker: the launcher, plus every **live** game at `/games/<slug>/` (dec-qakw8pj), as static assets from `apps/portal/dist`. Its one script runs only for `/assets/*`, serving the games' binary assets from the R2 bucket `games-assets` (dec-z2j927f, [assets.md](assets.md)); every other path never runs it. Pull requests never deploy. There are no per-game deploys.
 
 The `deploy` job in `.github/workflows/ci.yml`:
 1. runs only after the `check` job passes (pri-jjea527);
 2. builds with `PORTAL_ENV=production`, so drafts and the template are left out, and refuses to publish if a draft slipped through;
 3. runs `wrangler deploy` (wrangler is pinned exactly in `apps/portal`);
-4. smoke-tests the deployment: HTTP 200, serving the launcher.
+4. smoke-tests the deployment: HTTP 200, serving the launcher, and `/assets/` answering 404 for an unknown key.
 
 It is **skipped** until the repo variable `CLOUDFLARE_WORKER_NAME` is set.
 
@@ -14,7 +14,7 @@ It is **skipped** until the repo variable `CLOUDFLARE_WORKER_NAME` is set.
 
 Secrets go only into GitHub, never into the repo, Vrek or a commit message: this repo and its history are public (dec-epg93qp). Do every step while signed in to the Cloudflare account that should host the games.
 
-1. **API token.** My Profile → API Tokens → Create Token → the **"Edit Cloudflare Workers"** template. Set Account Resources to that one account, and Zone Resources to none, or the zone of a custom domain if you add one.
+1. **API token.** My Profile → API Tokens → Create Token → the **"Edit Cloudflare Workers"** template, plus **Workers R2 Storage: Edit** (the Worker binds the bucket). Set Account Resources to that one account, and Zone Resources to none, or the zone of a custom domain if you add one.
 2. **Account ID.** The `<account-id>` in the dashboard URL (`dash.cloudflare.com/<account-id>/…`), or Workers & Pages → right-hand sidebar.
 3. **The Worker** doesn't have to exist beforehand. The first deploy creates it. If one with that name already exists, the deploy replaces its content.
 4. **GitHub settings,** from the repo root:

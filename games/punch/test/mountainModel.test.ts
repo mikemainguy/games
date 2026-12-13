@@ -125,7 +125,7 @@ describe("Monkey Mountain's sculpted model (?enclosure=2, iss-jzygpb2)", () => {
   });
 
   // The real model isn't in git (binary assets go to R2, dec-d1w07s3): this runs where it's been copied in.
-  const glb = new URL("../public/models/monkey-mountain.glb", import.meta.url);
+  const glb = new URL("../assets/monkey-mountain.glb", import.meta.url);
   it.skipIf(!existsSync(glb))("matches the sim's ground where the troop lives and Punch remembers", async () => {
     const { scene, physics, dispose } = await createHeadlessScene();
     const container = await LoadAssetContainerAsync(new Uint8Array(readFileSync(glb)), scene, { pluginExtension: ".glb" });

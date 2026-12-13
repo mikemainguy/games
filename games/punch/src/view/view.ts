@@ -40,9 +40,9 @@ export interface ViewOptions {
   /** Tests pass a tiny texture size and no glow, to stay fast on CI. */
   textureSize?: number;
   glow?: boolean;
-  /** Who makes the monkeys' models: the primitive macaque by default, or a GLB's (`?monkeys=glb`, iss-6pxe6hg). */
+  /** Who makes the monkeys' models: the primitive macaque by default, or a GLB's when the file is here (iss-6pxe6hg). */
   monkeys?: MonkeyFactory;
-  /** Oran-Mama's model (models/plush.glb), drawn over her ragdoll; soft shapes without it. */
+  /** Oran-Mama's model (the asset plush.glb, from R2), drawn over her ragdoll; soft shapes without it. */
   plush?: AssetContainer;
   /** Whether the flowers and fruit are there all day (free play, after the story); else from Chapter V. */
   offeringsAlways?: () => boolean;

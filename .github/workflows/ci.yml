@@ -99,7 +99,11 @@ jobs:
         run: |
           for attempt in 1 2 3 4 5 6; do
             if curl -fsS "$URL/" -o page.html && grep -q '<title>Games</title>' page.html; then
-              echo "✓ $URL serves the launcher"; exit 0
+              echo "✓ $URL serves the launcher"
+              # The /assets/* script answers (iss-aqq2ez1): an unknown hashed key is 404, not the static 404 page or a 5xx.
+              code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/assets/sha256/$(printf '0%.0s' $(seq 64)).glb")
+              test "$code" = 404 || { echo "::error::/assets/ answered $code for an unknown key, not 404"; exit 1; }
+              echo "✓ /assets/ answers 404 for an unknown key"; exit 0
             fi
             echo "Not ready yet (attempt $attempt), retrying in 10 s"; sleep 10
           done

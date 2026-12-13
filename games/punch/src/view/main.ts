@@ -4,7 +4,7 @@ import { createFixedStepper } from "@g/core";
 import { enablePhysics, initPhysics } from "@g/physics";
 import { createGameLoop } from "@g/render";
 import "@g/shell/shell.css";
-import { createOverlays, fillCard, isPauseKey, numberParam, pauseWhenHidden, screenToWorld, seedParam } from "@g/shell";
+import { createOverlays, fillCard, isPauseKey, pauseWhenHidden, screenToWorld, seedParam } from "@g/shell";
 import { createDirector } from "../sim/director";
 import { type World, createWorld } from "../sim/world";
 import { ALBUM } from "./album";
@@ -30,11 +30,12 @@ const canvas = $<HTMLCanvasElement>("game");
 const engine = new Engine(canvas, true);
 const scene = new Scene(engine);
 const physics = enablePhysics(scene, await initPhysics(), { stepMs: STEP_MS });
-const view = createView(scene, { canvas, monkeys: await loadMonkeys(scene, location.search), plush: await loadPlush(scene), offeringsAlways: () => mode === "free" });
+const view = createView(scene, { canvas, monkeys: await loadMonkeys(scene), plush: await loadPlush(scene), offeringsAlways: () => mode === "free" });
 const keyboard = createKeyboardInput(window);
-// `?controls=turn`: Left and Right turn Punch, Up and Down walk him forward and back (steering.ts). Off: keys walk the way they point on screen.
-const steering = new URLSearchParams(location.search).get("controls") === "turn" ? createSteering() : undefined;
-const controls: Controls = matchMedia("(pointer: coarse)").matches ? "touch" : steering ? "turn" : "keys";
+// Keys: Left and Right turn Punch, Up and Down walk him forward and back (steering.ts). Touch: the stick walks the way it points on screen.
+const coarse = matchMedia("(pointer: coarse)").matches;
+const steering = coarse ? undefined : createSteering();
+const controls: Controls = coarse ? "touch" : "turn";
 const touch = createTouchInput({ stick: $("stick"), jump: $("jump-btn"), groom: $("groom-btn") });
 const knob = $("knob");
 const fit = () => {
@@ -51,9 +52,7 @@ let story: Story | undefined;
 let mode = visitMode(location.search, deviceStore());
 let director = createDirector(); // Punch, acting out his story
 let rise = 0; // 0–1: how far the camera has risen to look over the enclosure for the story's opening
-// `?enclosure=2`: the real Monkey Mountain (dec-8jj0qe6), off until it's ready.
-const enclosure = numberParam(location.search, "enclosure", { min: 1, max: 2, integer: true }) === 2 ? 2 : 1;
-const mountainGlb = enclosure === 2 ? await loadMountain(scene) : undefined;
+const mountainGlb = await loadMountain(scene); // Monkey Mountain (dec-8jj0qe6), its sculpted look from R2
 const mountain = mountainGlb && createMountainModel(scene, mountainGlb);
 // Looking down over the enclosure for the opening, then over the pit wall, without taking the player's angles.
 view.rig.nudge = chain((w) => overlook(rise)(w), mountain?.nudge(view.camera));
@@ -67,7 +66,7 @@ const newDay = () => {
   story?.dispose();
   reminisce?.dispose();
   gallery.close();
-  world = createWorld(scene, physics, { seed: seed++, chapters: mode === "story", enclosure });
+  world = createWorld(scene, physics, { seed: seed++, chapters: mode === "story", enclosure: 2 });
   story = createStory(world, mode);
   chapterTitle = mode === "story" ? createChapterTitle() : undefined;
   reminisce = mode === "story" ? undefined : createReminisce(world, ALBUM, false); // the story only listens: the album waits for its end

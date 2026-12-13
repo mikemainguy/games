@@ -25,7 +25,7 @@ export interface Layout {
   mountain: readonly Rock[];
   /** The rocks around the mountain, one troop monkey on each. */
   perches: readonly Rock[];
-  /** Irregular pieces with flat or sloping tops: Monkey Mountain's massif, its ramps and props (`?enclosure=2`). None in v1. */
+  /** Irregular pieces with flat or sloping tops: Monkey Mountain's massif, its ramps and props (enclosure 2). None in v1. */
   slabs: readonly Slab[];
   /** Where each troop monkey lives (feet height in y): the summit first, then each perch. */
   homes: readonly Vec3[];
@@ -47,7 +47,7 @@ export const MOUNTAIN: readonly Rock[] = [
   { x: 0, z: 0, radius: 1.2, top: 3 },
 ];
 
-/** Which enclosure: 1, the round v1 mountain of stacked tiers; 2, the real Monkey Mountain (`?enclosure=2`, dec-8jj0qe6). */
+/** Which enclosure: 1, the round v1 mountain of stacked tiers; 2, the real Monkey Mountain (the game's enclosure, dec-8jj0qe6). */
 export type Enclosure = 1 | 2;
 
 /** The seed places the perches (angle, distance, size, height) and so where Punch starts; in Monkey Mountain it turns the place. */

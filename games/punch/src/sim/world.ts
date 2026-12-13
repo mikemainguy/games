@@ -43,7 +43,7 @@ export interface WorldOptions {
   seed: number;
   /** Punch's story (dec-xy9rrg6): memory spots open rung by rung, with their chapter. Off (free play): all open. */
   chapters?: boolean;
-  /** `?enclosure=2`: the real Monkey Mountain (dec-8jj0qe6). Default 1, v1's round mountain. */
+  /** 2: the real Monkey Mountain (dec-8jj0qe6), the game's; 1 (the default here), v1's round mountain, kept for tests. */
   enclosure?: Enclosure;
 }
 

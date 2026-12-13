@@ -45,7 +45,7 @@ describe("smoke: the whole game renders headless", () => {
     expect(world.punch.mesh.isVisible).toBe(false);
     expect(world.terrain.ground.material).toBe(view.looks.ground);
     expect(view.camera.radius).toBe(CAMERA_RADIUS);
-    expect(hintText(world)).toMatch(/^Arrows or WASD/);
+    expect(hintText(world)).toMatch(/^Left and Right to turn/);
     expect(hintText(world, "touch")).toMatch(/^Drag the circle/);
     expect(hintText(world, "turn")).toMatch(/^Left and Right to turn/);
 

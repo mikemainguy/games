@@ -12,7 +12,10 @@ coverage/
 .dev.vars
 .wrangler/
 
-# asset cache (assets live in R2, see dec-d1w07s3)
+# binary assets live in R2 (dec-d1w07s3): each game's source folder and the local cache stay out of git;
+# its assets.manifest.json is committed
+games/*/assets/
+templates/*/assets/
 .asset-cache/
 
 # local tool state

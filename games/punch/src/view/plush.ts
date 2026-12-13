@@ -55,7 +55,7 @@ const partNode = (roots: readonly TransformNode[], name: PartName) =>
 /**
  * Punch's anchor (iss-53bmysb): his orange plush orangutan, Oran-Mama, an original, unbranded design
  * (pri-dyp04t4), drawn over the sim's ragdoll (`ragdoll.ts`), one piece per part.
- * From `model` (models/plush.glb: nodes named `plush-torso`, `plush-head`… each centred on its part,
+ * From `model` (the asset plush.glb: nodes named `plush-torso`, `plush-head`… each centred on its part,
  * modelled in Blender facing -Y) when it's there, or else from soft shapes.
  */
 export function createPlush(scene: Scene, looks: Looks, parts: Readonly<Record<PartName, Mesh>>, model?: AssetContainer): Plush {
