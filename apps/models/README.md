@@ -11,5 +11,7 @@ triangles, vertices, bones, materials, textures and size. The portal serves it a
 - **Bones:** draws the skeleton on top of the mesh. A file with no mesh (only a skeleton and clips) shows its bones automatically.
 - **Console:** `viewer.scene`, `viewer.model` (the `AssetContainer`) and `viewer.player`.
 
+**Run it locally:** `pnpm --filter @app/models preview` builds it and serves it at http://localhost:4173/models/.
+
 `src/main.ts` is browser wiring only. `inspect.ts` (stats and bounds), `bones.ts` (the bone lines) and
 `player.ts` (one clip at a time) are tested headless in `test/`.

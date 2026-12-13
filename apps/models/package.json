@@ -6,6 +6,7 @@
   "description": "Model viewer: open a GLB or glTF, play its animations, see its size and bones. Served by the portal at /models/.",
   "scripts": {
     "build": "vite build",
+    "preview": "vite build && vite preview",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --coverage"
