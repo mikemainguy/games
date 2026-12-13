@@ -1,5 +1,7 @@
 import { createRng } from "@g/core";
+import { createMonkeyMountain } from "./monkeyMountain";
 import type { Vec2, Vec3 } from "./rules";
+import { type Slab, slabTop } from "./slab";
 
 /** A cylinder of rock standing on the ground: its centre, radius and the height of its flat top. */
 export interface Rock {
@@ -23,6 +25,8 @@ export interface Layout {
   mountain: readonly Rock[];
   /** The rocks around the mountain, one troop monkey on each. */
   perches: readonly Rock[];
+  /** Irregular pieces with flat or sloping tops: Monkey Mountain's massif, its ramps and props (`?enclosure=2`). None in v1. */
+  slabs: readonly Slab[];
   /** Where each troop monkey lives (feet height in y): the summit first, then each perch. */
   homes: readonly Vec3[];
   /** Punch starts here on the ground, between two perches near the wall. */
@@ -41,8 +45,12 @@ export const MOUNTAIN: readonly Rock[] = [
   { x: 0, z: 0, radius: 1.2, top: 3 },
 ];
 
-/** The seed places the perches (angle, distance, size, height) and so where Punch starts. */
-export function createLayout(seed: number): Layout {
+/** Which enclosure: 1, the round v1 mountain of stacked tiers; 2, the real Monkey Mountain (`?enclosure=2`, dec-8jj0qe6). */
+export type Enclosure = 1 | 2;
+
+/** The seed places the perches (angle, distance, size, height) and so where Punch starts; in Monkey Mountain it turns the place. */
+export function createLayout(seed: number, enclosure: Enclosure = 1): Layout {
+  if (enclosure === 2) return createMonkeyMountain(seed);
   const rng = createRng(seed);
   const turn = rng.range(0, Math.PI * 2);
   const step = (Math.PI * 2) / PERCH_COUNT;
@@ -75,14 +83,14 @@ export function createLayout(seed: number): Layout {
     ground("edge", at(Math.atan2(gather.z, gather.x), inward - gather.radius - 1)), // the edge of where the troop gathers
     ground("watched", at(between(3), 6)), // open ground
   ];
-  return { mountain: MOUNTAIN, perches, homes, start, memories };
+  return { mountain: MOUNTAIN, perches, slabs: [], homes, start, memories };
 }
 
 /** Every rock, mountain tiers included. */
 export const rocksOf = (layout: Layout): readonly Rock[] => [...layout.mountain, ...layout.perches];
 
 /**
- * The height of the ground at (x, z): the top of the highest rock there, or 0.
+ * The height of the ground at (x, z): the top of the highest rock or slab there, or 0.
  * `pad` widens every rock, for a round body whose centre is just past an edge it stands on.
  */
 export function groundAt(layout: Layout, x: number, z: number, pad = 0): number {
@@ -90,5 +98,6 @@ export function groundAt(layout: Layout, x: number, z: number, pad = 0): number 
   for (const rock of rocksOf(layout)) {
     if (rock.top > top && Math.hypot(x - rock.x, z - rock.z) <= rock.radius + pad) top = rock.top;
   }
+  for (const slab of layout.slabs) top = Math.max(top, slabTop(slab, x, z, pad) ?? 0);
   return top;
 }

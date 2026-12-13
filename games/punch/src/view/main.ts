@@ -63,6 +63,8 @@ let world!: World;
 let story: Story | undefined;
 // `?chapters=1` shows the five chapters' titles as the day moves through them (dec-tq468tk): off by default until they're ready.
 const chapters = numberParam(location.search, "chapters", { min: 0, max: 1, integer: true }) === 1;
+// `?enclosure=2`: the real Monkey Mountain (dec-8jj0qe6), off until it's ready.
+const enclosure = numberParam(location.search, "enclosure", { min: 1, max: 2, integer: true }) === 2 ? 2 : 1;
 let chapterTitle: ChapterTitle | undefined;
 let reminisce: Reminisce | undefined;
 const gallery = createGallery();
@@ -74,7 +76,7 @@ const newDay = () => {
   story?.dispose();
   reminisce?.dispose();
   gallery.close();
-  world = createWorld(scene, physics, { seed: seed++, chapters });
+  world = createWorld(scene, physics, { seed: seed++, chapters, enclosure });
   story = createStory(world);
   chapterTitle = chapters ? createChapterTitle() : undefined;
   reminisce = chapters ? createReminisce(world) : undefined;

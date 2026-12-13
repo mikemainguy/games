@@ -54,3 +54,4 @@ A reflection on resilience, not a casual game (dec-w4t8p29): one continuous day,
 
 Each file has one job and stays well under 200 lines (pri-9t8ezmh). Split a file before it grows past that.
 - **Turn-and-walk keys** (behind `?controls=turn`): `src/view/steering.ts`. Left and Right turn Punch, Up and Down walk him forward and back the way he faces, and the camera swings behind him (`view.steer`). It's view-side: the sim still gets world-axis input. Touch is unchanged.
+- **Monkey Mountain** (behind `?enclosure=2`, dec-8jj0qe6, iss-yakv601): `src/sim/monkeyMountain.ts` lays out the real enclosure from `Slab`s (`src/sim/slab.ts`: convex footprints with flat or sloping tops, built as convex hulls; `groundAt` reads them exactly). The seed turns the whole place. Step 1 (the sim) is done; the rock look, ground and wall, and props come next, drawn over these pieces.

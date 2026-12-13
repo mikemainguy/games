@@ -1,5 +1,6 @@
 import { createHeadlessScene, poseOf, runTicks } from "@g/testing";
 import { expect } from "vitest";
+import type { Enclosure } from "../src/sim/layout";
 import { type Phase, type World, createWorld } from "../src/sim/world";
 import type { Player } from "./bots";
 
@@ -24,10 +25,10 @@ export interface PlayResult {
 export async function play(
   seed: number,
   player: Player,
-  { ticks = 6000, until, chapters: chaptersOn = false }: { ticks?: number; until?: (world: World) => boolean; chapters?: boolean } = {},
+  { ticks = 6000, until, chapters: chaptersOn = false, enclosure = 1 }: { ticks?: number; until?: (world: World) => boolean; chapters?: boolean; enclosure?: Enclosure } = {},
 ): Promise<PlayResult> {
   const { scene, physics, dispose } = await createHeadlessScene();
-  const world = createWorld(scene, physics, { seed, chapters: chaptersOn });
+  const world = createWorld(scene, physics, { seed, chapters: chaptersOn, enclosure });
   const events: string[] = [];
   world.events.on("started", ({ tick }) => events.push(`started@${tick}`));
   world.events.on("approached", ({ monkey, first }) => events.push(`approached:${monkey}${first ? ":first" : ""}`));

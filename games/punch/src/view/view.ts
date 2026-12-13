@@ -128,7 +128,7 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
       Object.assign(arms, { l: ARM_POSES.hug.armL[0], r: ARM_POSES.hug.armR[0] });
       const t = world.terrain;
       t.ground.material = looks.ground;
-      for (const m of [...t.mountain, ...t.perches]) m.material = looks.rock;
+      for (const m of [...t.mountain, ...t.perches, ...t.slabs]) m.material = looks.rock;
       for (const m of t.walls) m.isVisible = false; // the decor's low fence stands in for the sim's tall wall
       const punch: Actor = {
         model: monkeys(scene, looks, { name: "punch", radius: PUNCH_RADIUS, fur: COLORS.babyFur, baby: true }),

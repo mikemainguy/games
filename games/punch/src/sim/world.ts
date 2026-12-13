@@ -5,7 +5,7 @@ import type { AnchorPose, AnchorState } from "./anchor";
 import { type ChapterIndex, memoryOpen } from "./chapters";
 import { createJourney } from "./journey";
 import { type Input, clampInput, isIdle } from "./input";
-import { type Layout, type MemoryId, createLayout, groundAt } from "./layout";
+import { type Enclosure, type Layout, type MemoryId, createLayout, groundAt } from "./layout";
 import { createPunch } from "./punch";
 import { GATHER_TICKS, MEMORY_HEIGHT, MEMORY_RADIUS, type Vec3, horizontalDistance, ringSlot, storyProgress } from "./rules";
 
@@ -40,6 +40,8 @@ export interface WorldOptions {
   seed: number;
   /** `?chapters=1` (dec-tq468tk): memory spots open rung by rung, with their chapter. Off: all open, as in v1. */
   chapters?: boolean;
+  /** `?enclosure=2`: the real Monkey Mountain (dec-8jj0qe6). Default 1, v1's round mountain. */
+  enclosure?: Enclosure;
 }
 
 export interface World {
@@ -69,8 +71,8 @@ export interface World {
 }
 
 /** Builds the enclosure from the seed, with Punch at his start and each troop monkey at home. */
-export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, chapters = false }: WorldOptions): World {
-  const layout = createLayout(seed);
+export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, chapters = false, enclosure = 1 }: WorldOptions): World {
+  const layout = createLayout(seed, enclosure);
   const terrain = createTerrain(scene, layout);
   const punch = createPunch(scene, layout.start);
   const troop = createTroop(scene, layout.homes);
