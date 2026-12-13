@@ -30,7 +30,7 @@ const canvas = $<HTMLCanvasElement>("game");
 const engine = new Engine(canvas, true);
 const scene = new Scene(engine);
 const physics = enablePhysics(scene, await initPhysics(), { stepMs: STEP_MS });
-const view = createView(scene, { canvas, monkeys: await loadMonkeys(scene, location.search), plush: await loadPlush(scene) });
+const view = createView(scene, { canvas, monkeys: await loadMonkeys(scene, location.search), plush: await loadPlush(scene), offeringsAlways: () => mode === "free" });
 const keyboard = createKeyboardInput(window);
 // `?controls=turn`: Left and Right turn Punch, Up and Down walk him forward and back (steering.ts). Off: keys walk the way they point on screen.
 const steering = new URLSearchParams(location.search).get("controls") === "turn" ? createSteering() : undefined;

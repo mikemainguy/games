@@ -8,6 +8,7 @@ import { type Hearts, createHearts } from "./effects";
 import { createDecor } from "./decor";
 import { COLORS, type Looks, createLooks } from "./looks";
 import { type MonkeyFactory, type MonkeyModel, createMonkeyModel } from "./monkeyModel";
+import { FAREWELL, createOfferings } from "./offerings";
 import { type Plush, createHolding, createPlush } from "./plush";
 import { follow, gripOf, lerp, turnRate, turnToward, walkBob, yawOf } from "./pose";
 import { turnBend } from "./clips";
@@ -43,6 +44,8 @@ export interface ViewOptions {
   monkeys?: MonkeyFactory;
   /** Oran-Mama's model (models/plush.glb), drawn over her ragdoll; soft shapes without it. */
   plush?: AssetContainer;
+  /** Whether the flowers and fruit are there all day (free play, after the story); else from Chapter V. */
+  offeringsAlways?: () => boolean;
 }
 
 interface Actor {
@@ -63,13 +66,14 @@ export const WARMING = 0.5;
 const SUN_EASE_MS = 3000;
 
 /** Camera, lights, materials and the monkeys' models: standard Babylon, kept out of the sim. */
-export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = createMonkeyModel, plush: plushModel }: ViewOptions = {}): View {
+export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = createMonkeyModel, plush: plushModel, offeringsAlways }: ViewOptions = {}): View {
   scene.clearColor.set(0.06, 0.06, 0.16, 1);
   const looks = createLooks(scene, { textureSize });
   const daylight = createDaylight(scene, looks);
-  const ending = createEnding(scene, looks, { glow });
+  const ending = createEnding(scene, { glow });
   const hearts = createHearts(scene, looks);
-  createDecor(scene, looks);
+  const decor = createDecor(scene, looks);
+  const offerings = createOfferings(scene, looks); // flowers and fruit left along the wall (iss-s15rs7e)
   const focus = new TransformNode("camera-focus", scene);
   const camera = createFollowCamera(scene, focus, canvas);
   const rig = createCameraRig(camera);
@@ -119,6 +123,7 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
       for (const a of actors) a.model.dispose();
       hearts.dispose();
       ending.reset();
+      offerings.reset();
       holding.reset();
       plush?.dispose();
       plush = createPlush(scene, looks, world.plush, plushModel);
@@ -126,22 +131,12 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
       t.ground.material = looks.ground;
       for (const m of [...t.mountain, ...t.perches, ...t.slabs]) m.material = looks.rock;
       for (const m of t.walls) m.isVisible = false; // the decor's low fence stands in for the sim's tall wall
-      const punch: Actor = {
-        model: monkeys(scene, looks, { name: "punch", radius: PUNCH_RADIUS, fur: COLORS.babyFur, baby: true }),
-        state: world.punch,
-        stride: 0,
-        radius: PUNCH_RADIUS,
-        trust: 1,
-        turn: 0,
-      };
-      const troop = world.troop.map((state, i) => ({
-        model: monkeys(scene, looks, { name: `monkey-${i}`, radius: TROOP_RADIUS, fur: COLORS.adultFur[i % COLORS.adultFur.length]! }),
-        state,
-        stride: i,
-        radius: TROOP_RADIUS,
-        trust: 0,
-        turn: 0,
-      }));
+      const actor = (model: MonkeyModel, state: MonkeyState, i: number, radius: number, trust: number): Actor => ({ model, state, stride: i, radius, trust, turn: 0 });
+      const punch = actor(monkeys(scene, looks, { name: "punch", radius: PUNCH_RADIUS, fur: COLORS.babyFur, baby: true }), world.punch, 0, PUNCH_RADIUS, 1);
+      const troop = world.troop.map((state, i) => {
+        const model = monkeys(scene, looks, { name: `monkey-${i}`, radius: TROOP_RADIUS, fur: COLORS.adultFur[i % COLORS.adultFur.length]! });
+        return actor(model, state, i, TROOP_RADIUS, 0);
+      });
       sun = world.progress;
       actors = [punch, ...troop];
       for (const a of actors) {
@@ -175,6 +170,7 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
       });
       hearts.update(ms);
       ending.update(world.phase, ms, at);
+      offerings.update(offeringsAlways?.() || world.chapter >= FAREWELL, decor.position.y > 0, ms, camera.position); // in the pit, the decor stands at its top
       sun = lerp(sun, world.progress, follow(ms, SUN_EASE_MS));
       daylight.update(sun, ending.dusk);
       const k = follow(ms, 140);

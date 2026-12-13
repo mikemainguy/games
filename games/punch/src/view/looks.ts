@@ -32,7 +32,6 @@ export const COLORS = {
   eye: "#1d1612",
   plush: "#d9772b",
   plushFace: "#efc08a",
-  lantern: "#ff9a3c",
   heart: "#ff6f91",
 } as const;
 

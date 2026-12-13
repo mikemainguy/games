@@ -78,6 +78,7 @@ The seed places the five rocks: their angles, distances, sizes and heights, Punc
 - [x] Walk, jump, groom, befriend, follow
 - [x] Narration, memory spots, body language instead of bars, light from progress
 - [x] The lantern the player lets go, and the memorial card
+- [x] Paper sky lanterns that glow and flicker; flowers and fruit along the wall from Chapter V (dec-k9ey8j7)
 - [x] Procedural macaques, Punch's plush, rocks and enclosure
 - [x] Title card with the dedication, pause
 
