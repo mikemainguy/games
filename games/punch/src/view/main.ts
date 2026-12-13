@@ -1,5 +1,5 @@
 // Browser entry point: wiring only. All logic lives in tested modules (sim/*, view/*).
-import { Engine, LoadAssetContainerAsync, Scene } from "@babylonjs/core";
+import { Engine, Scene } from "@babylonjs/core";
 import { createFixedStepper } from "@g/core";
 import { enablePhysics, initPhysics } from "@g/physics";
 import { createGameLoop } from "@g/render";
@@ -10,12 +10,12 @@ import { ALBUM } from "./album";
 import { type ChapterTitle, createChapterTitle } from "./chapterTitle";
 import { counterText, createGallery, slideHtml, swipeStep } from "./gallery";
 import { type Controls, hintText } from "./hud";
-import { glbMonkeys } from "./glbMonkey";
 import { createKeyboardInput } from "./keyboard";
-import type { MonkeyFactory } from "./monkeyModel";
+import { loadMonkeys, loadMountain } from "./loadModels";
 import { type Session, canTogglePause, isRunning, memorialCard, overlayFor } from "./screens";
 import { type Reminisce, createReminisce } from "./reminisce";
 import { type Story, createStory } from "./story";
+import { createMountainModel } from "./mountainModel";
 import { createSteering, headingFrom } from "./steering";
 import { combineInputs, createTouchInput } from "./touch";
 import { createView } from "./view";
@@ -27,23 +27,7 @@ const canvas = $<HTMLCanvasElement>("game");
 const engine = new Engine(canvas, true);
 const scene = new Scene(engine);
 const physics = enablePhysics(scene, await initPhysics(), { stepMs: STEP_MS });
-// `?monkeys=glb` draws the troop from a rigged GLB instead of primitives (iss-6pxe6hg). The stand-in file is
-// licensed for use, not redistribution, so it isn't in git: copy it to public/models/ (see CLAUDE.md).
-// Without the file, the primitive macaques stay. Punch uses models/punch-baby.glb when it's there,
-// with shell fur (`?fur=off` to compare without).
-const loadMonkeys = async (): Promise<MonkeyFactory | undefined> => {
-  if (new URLSearchParams(location.search).get("monkeys") !== "glb") return undefined;
-  try {
-    await import("@babylonjs/loaders/glTF");
-    const load = (file: string) => LoadAssetContainerAsync(`${import.meta.env.BASE_URL}models/${file}`, scene);
-    const [troop, baby] = await Promise.all([load("stand-in-monkey.glb"), load("punch-baby.glb").catch(() => undefined)]);
-    return glbMonkeys(troop, { baby, babyFur: new URLSearchParams(location.search).get("fur") === "off" ? undefined : {} });
-  } catch (e) {
-    console.warn("[punch] ?monkeys=glb: no stand-in model, drawing the primitive macaques", e);
-    return undefined;
-  }
-};
-const view = createView(scene, { canvas, monkeys: await loadMonkeys() });
+const view = createView(scene, { canvas, monkeys: await loadMonkeys(scene, location.search) });
 const keyboard = createKeyboardInput(window);
 // `?controls=turn`: Left and Right turn Punch, Up and Down walk him forward and back (steering.ts). Off: keys walk the way they point on screen.
 const steering = new URLSearchParams(location.search).get("controls") === "turn" ? createSteering() : undefined;
@@ -65,6 +49,8 @@ let story: Story | undefined;
 const chapters = numberParam(location.search, "chapters", { min: 0, max: 1, integer: true }) === 1;
 // `?enclosure=2`: the real Monkey Mountain (dec-8jj0qe6), off until it's ready.
 const enclosure = numberParam(location.search, "enclosure", { min: 1, max: 2, integer: true }) === 2 ? 2 : 1;
+const mountainGlb = enclosure === 2 ? await loadMountain(scene) : undefined;
+const mountain = mountainGlb && createMountainModel(scene, mountainGlb);
 let chapterTitle: ChapterTitle | undefined;
 let reminisce: Reminisce | undefined;
 const gallery = createGallery();
@@ -82,6 +68,7 @@ const newDay = () => {
   reminisce = chapters ? createReminisce(world) : undefined;
   session.paused = false;
   view.dress(world);
+  mountain?.dress(world);
   steering?.reset(headingFrom(view.camera.alpha)); // facing where the camera looks: in, towards the mountain
   view.steer(steering?.heading);
 };
@@ -181,6 +168,7 @@ createGameLoop({
     // Real time, not ticks: the evening and the narration keep their pace however the sim runs.
     const ms = session.started && !session.paused && !gallery.open ? Math.min(100, engine.getDeltaTime()) : 0;
     view.animate(world, ms);
+    mountain?.light(view.ending.dusk);
     story?.update(world, ms);
     showOverlay();
     status.textContent = session.started ? hintText(world, controls) : "";

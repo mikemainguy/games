@@ -33,6 +33,8 @@ export interface Layout {
   start: Vec2;
   /** The memory spots, in MEMORY_IDS order (feet height in y). */
   memories: readonly Memory[];
+  /** How far the seed turned the whole place, in radians from +x towards +z: the view turns its models to match. 0 in v1. */
+  turn: number;
 }
 
 /** The enclosure floor's radius; the wall stands just outside it. */
@@ -83,7 +85,7 @@ export function createLayout(seed: number, enclosure: Enclosure = 1): Layout {
     ground("edge", at(Math.atan2(gather.z, gather.x), inward - gather.radius - 1)), // the edge of where the troop gathers
     ground("watched", at(between(3), 6)), // open ground
   ];
-  return { mountain: MOUNTAIN, perches, slabs: [], homes, start, memories };
+  return { mountain: MOUNTAIN, perches, slabs: [], homes, start, memories, turn: 0 };
 }
 
 /** Every rock, mountain tiers included. */

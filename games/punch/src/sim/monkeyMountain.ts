@@ -69,5 +69,6 @@ export function monkeyMountainAt(angle: number): Layout {
     homes: HOMES.map(turn),
     start: turn(START),
     memories,
+    turn: angle,
   };
 }
