@@ -9,7 +9,8 @@ import { createDecor } from "./decor";
 import { COLORS, type Looks, createLooks } from "./looks";
 import { type MonkeyFactory, type MonkeyModel, createMonkeyModel } from "./monkeyModel";
 import { type Plush, createHolding, createPlush } from "./plush";
-import { follow, lerp, turnToward, walkBob, yawOf } from "./pose";
+import { follow, lerp, turnRate, turnToward, walkBob, yawOf } from "./pose";
+import { turnBend } from "./clips";
 import { alphaBehind } from "./steering";
 import { type CameraRig, createCameraRig, createFollowCamera } from "./cameraRig";
 
@@ -51,6 +52,7 @@ interface Actor {
   radius: number;
   /** Trust last frame, to notice it passing halfway. */
   trust: number;
+  turn: number; // how fast its model is turning (rad/s, + right), smoothed
 }
 
 /** A shy monkey with no trust looks this far past Punch, sideways; at full trust it faces him (body language, not bars). */
@@ -85,13 +87,15 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
     const v = state.velocity;
     const speed = Math.hypot(v.x, v.z);
     const yaw = (always && face !== undefined) || speed <= 0.4 ? face : yawOf(v.x, v.z);
-    if (yaw !== undefined) model.root.rotation.y = turnToward(model.root.rotation.y, yaw, (ms / 1000) * 9);
+    const was = model.root.rotation.y;
+    actor.turn = turnRate(actor.turn, was, yaw === undefined ? was : (model.root.rotation.y = turnToward(was, yaw, (ms / 1000) * 9)), ms);
     const groomed = world.grooming !== undefined && world.troop[world.grooming]?.mesh === state.mesh;
     if (model.drive) {
-      model.drive({ speed, grounded: state.grounded, grooming: model.baby && world.grooming !== undefined, groomed }, ms);
+      model.drive({ speed, grounded: state.grounded, grooming: model.baby && world.grooming !== undefined, groomed, turn: actor.turn }, ms);
       return; // its clips move the body, head and arms
     }
-    actor.stride += (speed * ms) / 1000 / radius;
+    model.head.rotation.y = lerp(model.head.rotation.y, turnBend(actor.turn, speed) * 0.8, follow(ms, 120)); // the head leads into a turn
+    actor.stride += ((speed + Math.min(Math.abs(actor.turn), 2.6) * radius * 0.5) * ms) / 1000 / radius; // and it steps round
     model.rig.position.y = state.grounded ? walkBob(actor.stride * 1.6, radius * 0.18) : 0;
     const airborne = !state.grounded && v.y > 0;
     model.head.rotation.z = groomed ? 0.3 : lerp(model.head.rotation.z, 0, follow(ms, 120));
@@ -130,6 +134,7 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
         stride: 0,
         radius: PUNCH_RADIUS,
         trust: 1,
+        turn: 0,
       };
       const troop = world.troop.map((state, i) => ({
         model: monkeys(scene, looks, { name: `monkey-${i}`, radius: TROOP_RADIUS, fur: COLORS.adultFur[i % COLORS.adultFur.length]! }),
@@ -137,6 +142,7 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
         stride: i,
         radius: TROOP_RADIUS,
         trust: 0,
+        turn: 0,
       }));
       sun = world.progress;
       actors = [punch, ...troop];

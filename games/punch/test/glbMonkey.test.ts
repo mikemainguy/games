@@ -47,8 +47,13 @@ async function fakeGlb() {
   tail.position.y = 0.3;
   tail.parent = hips;
   tail.material = new StandardMaterial("tail", scene);
+  const spine = new TransformNode("Bip01_Spine", scene); // the bones a turn bends (turnBend.ts)
+  spine.parent = hips;
+  const head = new TransformNode("Bip01_Head", scene);
+  head.parent = spine;
+  head.position.z = 0.5;
   const container = new AssetContainer(scene);
-  container.transformNodes.push(root, hips);
+  container.transformNodes.push(root, hips, spine, head);
   container.meshes.push(fur, tail);
   container.materials.push(fur.material, tail.material);
   for (const name of [...new Set(Object.values(STAND_IN_CLIPS))]) {
@@ -155,6 +160,35 @@ describe("GLB monkeys (?monkeys=glb)", () => {
     expect(scene.getTransformNodeByName("punch-model")!.position.asArray()).toEqual(world.punch.mesh.position.asArray());
     view.dress(world); // a new day makes new copies, and the old ones go
     expect(scene.meshes.filter((m) => m.name === "punch-fur")).toHaveLength(1);
+    dispose();
+  });
+});
+
+describe("a GLB monkey turning", () => {
+  it("bends its spine and head into the turn after its clips, and straightens when it stops turning", async () => {
+    const { engine, scene, container, dispose } = await fakeGlb();
+    allowRawCubeTextures(engine);
+    const looks = createLooks(scene, { textureSize: 8 });
+    const m = glbMonkeys(container)(scene, looks, { name: "m", radius: 0.4, fur: "#7a6a5a" });
+    const head = scene.getTransformNodeByName("m-Bip01_Head")!;
+    const spine = scene.getTransformNodeByName("m-Bip01_Spine")!;
+    const heading = () => {
+      const s = spine.computeWorldMatrix(true) && spine.getAbsolutePosition();
+      const h = head.computeWorldMatrix(true) && head.getAbsolutePosition();
+      return Math.atan2(h.x - s.x, h.z - s.z);
+    };
+    const straight = heading();
+    const frame = (turn: number) => {
+      spine.rotationQuaternion = null; // as the clips would pose it afresh each frame
+      head.rotationQuaternion = null;
+      m.drive!({ ...still, turn }, 16);
+      scene.onAfterAnimationsObservable.notifyObservers(scene);
+    };
+    for (let i = 0; i < 60; i++) frame(2.6);
+    expect(heading() - straight).toBeCloseTo(0.12 * 0.6, 2); // turning right: its spine's share of the bend swings its head round to the right
+    for (let i = 0; i < 120; i++) frame(0);
+    expect(heading()).toBeCloseTo(straight, 2);
+    m.dispose();
     dispose();
   });
 });

@@ -1,8 +1,9 @@
 import { type AnimationGroup, type AssetContainer, Color3, Mesh, PBRMaterial, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
-import { type Motion, STAND_IN_CLIPS, clipRate, motionFor } from "./clips";
+import { type Motion, STAND_IN_CLIPS, clipRate, motionFor, turnBend } from "./clips";
 import { type FurOptions, addFurShells } from "./furShells";
 import type { MonkeyFactory, MonkeyModel } from "./monkeyModel";
 import { follow, lerp } from "./pose";
+import { BEND_CHAIN, bendInto } from "./turnBend";
 
 /**
  * A GLB monkey is this many body radii tall, standing in its file's rest pose: a little under its sphere's
@@ -104,6 +105,17 @@ export function glbMonkeys(source: AssetContainer, { clips = STAND_IN_CLIPS, fac
       weights.set(g, g.weight);
     }
 
+    // Turning, it bends into the turn on top of its clips (turnBend.ts): spine, neck and head lead, the tail swings out.
+    const bones = made.rootNodes.flatMap((r) => r.getDescendants(false)) as TransformNode[];
+    const chain = BEND_CHAIN.flatMap(([bone, share]) => {
+      const found = bones.find((b) => b.name === `${name}-${bone}`);
+      return found ? [[found, share] as [TransformNode, number]] : [];
+    });
+    const ancestors: TransformNode[] = [];
+    for (let n = chain[0]?.[0].parent as TransformNode | null; n; n = n.parent as TransformNode | null) ancestors.unshift(n);
+    let bend = 0;
+    const bending = scene.onAfterAnimationsObservable.add(() => bendInto(chain, bend, ancestors));
+
     return {
       root,
       rig,
@@ -116,6 +128,7 @@ export function glbMonkeys(source: AssetContainer, { clips = STAND_IN_CLIPS, fac
       meshes,
       drive(state, ms) {
         const motion = motionFor(state);
+        bend = lerp(bend, turnBend(state.turn ?? 0, state.speed), follow(ms, 180));
         const want = groups.get(motion) ?? groups.get("idle");
         const k = follow(ms, BLEND_MS);
         for (const [g, w] of weights) {
@@ -123,9 +136,10 @@ export function glbMonkeys(source: AssetContainer, { clips = STAND_IN_CLIPS, fac
           weights.set(g, next);
           g.weight = next;
         }
-        if (want) want.speedRatio = clipRate(motion, state.speed);
+        if (want) want.speedRatio = clipRate(motion, state.speed, state.turn);
       },
       dispose() {
+        bending.remove();
         for (const g of made.animationGroups) g.dispose();
         for (const sk of made.skeletons) sk.dispose();
         root.dispose(); // the textures are shared by every copy, so only the cloned materials go

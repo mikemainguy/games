@@ -34,3 +34,7 @@ export const lerpRgb = (a: Rgb, b: Rgb, t: number): Rgb => [lerp(a[0], b[0], t),
 
 /** How far a follower closes on its target in `ms`: frame-rate independent smoothing with a time constant `tauMs`. */
 export const follow = (ms: number, tauMs: number) => 1 - Math.exp(-ms / tauMs);
+
+/** How fast a model is turning (rad/s, + right: its yaw growing), from its yaw before and after `ms`; smoothed with `last`. */
+export const turnRate = (last: number, before: number, after: number, ms: number) =>
+  ms > 0 ? lerp(last, (wrapAngle(after - before) * 1000) / ms, follow(ms, 90)) : last;
