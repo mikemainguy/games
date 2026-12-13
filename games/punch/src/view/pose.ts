@@ -38,3 +38,15 @@ export const follow = (ms: number, tauMs: number) => 1 - Math.exp(-ms / tauMs);
 /** How fast a model is turning (rad/s, + right: its yaw growing), from its yaw before and after `ms`; smoothed with `last`. */
 export const turnRate = (last: number, before: number, after: number, ms: number) =>
   ms > 0 ? lerp(last, (wrapAngle(after - before) * 1000) / ms, follow(ms, 90)) : last;
+
+/**
+ * Where Punch's plush is held, from his centre (world axes): at his right hand as it was last drawn, nudged
+ * out to his right and up by `beside`, so on all fours (his hand planted under his chest) it hangs beside
+ * him, in sight, not under his belly. `yaw`: his model's facing.
+ */
+export const GRIP_BESIDE = { right: 0.12, up: 0.05 };
+export const gripOf = (hand: { getAbsolutePosition(): { x: number; y: number; z: number } }, at: { x: number; y: number; z: number }, yaw: number, beside = GRIP_BESIDE) => {
+  const h = hand.getAbsolutePosition();
+  const [rx, rz] = [Math.cos(yaw), -Math.sin(yaw)]; // his right, facing +z at yaw 0
+  return { x: h.x - at.x + rx * beside.right, y: h.y - at.y + beside.up, z: h.z - at.z + rz * beside.right };
+};

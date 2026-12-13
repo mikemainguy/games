@@ -19,6 +19,8 @@ export interface MonkeyModel {
   meshes: Mesh[];
   /** Models with their own animation clips (glbMonkey.ts) play them by motion; the view then leaves the joints alone. */
   drive?: (state: MotionState, ms: number) => void;
+  /** Its right hand, where its clips put it (GLB models): Punch's plush hangs from it (dec-9ymz8h7). */
+  hand?: TransformNode;
   dispose(): void;
 }
 

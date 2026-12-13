@@ -9,7 +9,7 @@ import { createDecor } from "./decor";
 import { COLORS, type Looks, createLooks } from "./looks";
 import { type MonkeyFactory, type MonkeyModel, createMonkeyModel } from "./monkeyModel";
 import { type Plush, createHolding, createPlush } from "./plush";
-import { follow, lerp, turnRate, turnToward, walkBob, yawOf } from "./pose";
+import { follow, gripOf, lerp, turnRate, turnToward, walkBob, yawOf } from "./pose";
 import { turnBend } from "./clips";
 import { alphaBehind } from "./steering";
 import { type CameraRig, createCameraRig, createFollowCamera } from "./cameraRig";
@@ -116,9 +116,7 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
     daylight,
     dress(world) {
       unsubscribe();
-      for (const a of actors) {
-        a.model.dispose();
-      }
+      for (const a of actors) a.model.dispose();
       hearts.dispose();
       ending.reset();
       holding.reset();
@@ -163,6 +161,7 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
       const groomed = world.grooming === undefined ? undefined : world.troop[world.grooming]!.mesh.position;
       pose(punch, ms, groomed ? yawOf(groomed.x - at.x, groomed.z - at.z) : heading, world, true);
       holding.update(punch.model, world.anchor, ms, groomed ? Math.sin(clock / 90) * 0.35 - 0.5 : 0);
+      world.grip(punch.model.hand && gripOf(punch.model.hand, at, punch.model.root.rotation.y)); // the plush hangs from his clips' hand
       plush?.update(world.anchor.waiting, clock);
       troop.forEach((actor, i) => {
         const p = actor.state.mesh.position;

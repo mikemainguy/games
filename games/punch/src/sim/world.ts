@@ -6,12 +6,10 @@ import { type ChapterIndex, memoryOpen } from "./chapters";
 import { createJourney } from "./journey";
 import { type Input, clampInput, isIdle } from "./input";
 import { type Enclosure, type Layout, type MemoryId, createLayout, groundAt } from "./layout";
-import { createOranMama } from "./oranMama";
+import { type OranMama, createOranMama } from "./oranMama";
 import { createPunch } from "./punch";
-import type { Ragdoll } from "./ragdoll";
 import { foundMemories } from "./memories";
 import { GATHER_TICKS, type Vec3, ringSlot, storyProgress } from "./rules";
-
 export type { MonkeyState, TroopState } from "./states";
 import { type Terrain, createTerrain } from "./terrain";
 import { type MonkeyState, type TroopState, stateOf, troopStateOf } from "./states";
@@ -69,7 +67,9 @@ export interface World {
   /** The plush, his anchor: how he holds it, or where he set it down. */
   readonly anchor: AnchorState;
   /** The plush's ragdoll parts, for the view to draw over. */
-  readonly plush: Ragdoll["parts"];
+  readonly plush: OranMama["doll"]["parts"];
+  /** Where his model's right hand is, from his centre: the plush hangs from it (`OranMama.grip`). */
+  grip: OranMama["grip"];
   readonly events: EventBus<WorldEvents>;
   /** One sim tick: apply input, step physics, then apply the rules. After the win the troop still moves, but Punch rests. */
   step(tick: number, input: Input): void;
@@ -106,7 +106,6 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, cha
       else if (to === "won") journey.reach("wholeTroop", currentTick);
     },
   });
-
   /** Friends gather in a ring around Punch, on whatever ground is there; shy monkeys stay home. */
   const targetOf = (m: TroopMonkey, at: Vec3): Vec3 => {
     if (m.slot === undefined) return m.home;
@@ -144,6 +143,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, cha
       return { held: oranMama.held, pose: journey.pose, at: oranMama.doll.at, waiting: oranMama.waiting };
     },
     plush: oranMama.doll.parts,
+    grip: oranMama.grip,
     step(tick, rawInput) {
       currentTick = tick;
       const input = clampInput(rawInput);

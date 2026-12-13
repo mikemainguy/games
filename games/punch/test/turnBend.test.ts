@@ -70,3 +70,16 @@ describe("how fast a model turns", () => {
     expect(turnRate(1, 0, 1, 0)).toBe(1); // no time passed: unchanged
   });
 });
+
+describe("where Punch holds his plush", () => {
+  it("is his hand as drawn, nudged out to his right and up", async () => {
+    const { gripOf, GRIP_BESIDE } = await import("../src/view/pose");
+    const hand = { getAbsolutePosition: () => ({ x: 1.1, y: 0.2, z: 2.3 }) };
+    const g = gripOf(hand, { x: 1, y: 0.5, z: 2 }, 0); // facing +z: his right is +x
+    expect(g.x).toBeCloseTo(0.1 + GRIP_BESIDE.right);
+    expect(g.y).toBeCloseTo(-0.3 + GRIP_BESIDE.up);
+    expect(g.z).toBeCloseTo(0.3);
+    const turned = gripOf(hand, { x: 1, y: 0.5, z: 2 }, Math.PI / 2); // facing +x: his right is -z
+    expect(turned.z).toBeCloseTo(0.3 - GRIP_BESIDE.right);
+  });
+});

@@ -12,6 +12,8 @@ import { BEND_CHAIN, bendInto } from "./turnBend";
 export const BODY_HEIGHT = 1.9;
 /** Punch's own model stands taller for his sphere: a baby's big head, and room to carry his plush. */
 export const BABY_HEIGHT = 2.6;
+/** The rig's right hand: its palm, where the plush's paw is held. */
+export const HAND_BONE = "Bip01_R_Finger0";
 /** Clips cross-fade over about this long. */
 const BLEND_MS = 150;
 /** How much of the fur colour tints the model's own texture: a little, so the troop isn't identical. */
@@ -126,6 +128,7 @@ export function glbMonkeys(source: AssetContainer, { clips = STAND_IN_CLIPS, fac
       rest: { armL: [0, 0, 0], armR: [0, 0, 0] },
       baby,
       meshes,
+      hand: bones.find((b) => b.name === `${name}-${HAND_BONE}`),
       drive(state, ms) {
         const motion = motionFor(state);
         bend = lerp(bend, turnBend(state.turn ?? 0, state.speed), follow(ms, 180));

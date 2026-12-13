@@ -20,6 +20,9 @@ export const HAND: Record<AnchorPose, Vec3> = {
   lap: { x: 0.04, y: -0.2, z: 0.36 },
 };
 
+/** How fast his hand takes over from `HAND.hand` once the view says where it is, and gives it back (per second). */
+const GRIP_EASE = 5;
+
 /** How fast his facing turns to follow where he walks (radians a second). */
 const FACING_TURN = 8;
 const STEP_S = 1 / 60;
@@ -31,6 +34,12 @@ export interface OranMama {
   readonly waiting: boolean;
   /** Before the physics step: his hand, at his side the way he faces, holds it. */
   beforeStep(pose: AnchorPose): void;
+  /**
+   * Where his model's right hand is this frame, from his centre (world axes, m), or undefined: then
+   * `HAND` places it. The view's walk and turn clips move his hand, and carrying it, the plush follows
+   * (dec-9ymz8h7). Only the dangling pose follows it; sitting holds keep `HAND`.
+   */
+  grip(offset: Vec3 | undefined): void;
   /** After it: sets it down to groom, picks it up again, or leaves it for now. `dusk`: it must be in his lap. */
   afterStep(chapter: number, grooming: boolean, dusk: boolean): void;
   dispose(): void;
@@ -41,11 +50,16 @@ export function createOranMama(scene: Scene, punch: Monkey, seed: number, onFirs
   const rng = createRng(seed ^ 0x0a4a);
   let facing = Math.atan2(-punch.mesh.position.x, -punch.mesh.position.z); // facing in, like the day's camera
   let pose: AnchorPose = "hand";
+  let grip: Vec3 | undefined;
+  let gripping = 0; // how much his model's hand, rather than HAND, places it
   const handAt = (): Vec3 => {
     const p = punch.mesh.position;
     const o = HAND[pose];
     const [s, c] = [Math.sin(facing), Math.cos(facing)];
-    return { x: p.x + o.x * c + o.z * s, y: p.y + o.y, z: p.z - o.x * s + o.z * c };
+    const at = { x: p.x + o.x * c + o.z * s, y: p.y + o.y, z: p.z - o.x * s + o.z * c };
+    if (!grip || gripping <= 0) return at;
+    const k = gripping;
+    return { x: at.x + (p.x + grip.x - at.x) * k, y: at.y + (p.y + grip.y - at.y) * k, z: at.z + (p.z + grip.z - at.z) * k };
   };
   const doll = createRagdoll(scene, handAt());
   let forgetting = false;
@@ -66,7 +80,12 @@ export function createOranMama(scene: Scene, punch: Monkey, seed: number, onFirs
         const off = Math.atan2(Math.sin(Math.atan2(v.x, v.z) - facing), Math.cos(Math.atan2(v.x, v.z) - facing));
         facing += Math.max(-FACING_TURN * STEP_S, Math.min(FACING_TURN * STEP_S, off));
       }
+      const want = pose === "hand" && grip ? 1 : 0;
+      gripping += Math.max(-GRIP_EASE * STEP_S, Math.min(GRIP_EASE * STEP_S, want - gripping));
       doll.hold(handAt());
+    },
+    grip(offset) {
+      grip = offset;
     },
     afterStep(chapter, grooming, dusk) {
       const away = horizontalDistance(punch.mesh.position, doll.at);

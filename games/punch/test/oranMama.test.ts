@@ -57,3 +57,31 @@ describe("Oran-Mama, the plush", () => {
     expect(left).toBeGreaterThan(0); // on some seeds he walks on without it
   });
 });
+
+describe("Oran-Mama in his model's hand", () => {
+  it("follows the hand the view reports while she dangles, and goes back to HAND when it stops reporting", async () => {
+    const { createHeadlessScene } = await import("@g/testing");
+    const { createWorld } = await import("../src/sim/world");
+    const { scene, physics, dispose } = await createHeadlessScene();
+    const world = createWorld(scene, physics, { seed: 1 });
+    let t = 0;
+    const run = (n: number) => {
+      for (const end = t + n; t < end; t++) world.step(t, IDLE);
+    };
+    run(30);
+    const p = world.punch.mesh.position;
+    const side = { x: world.anchor.at.x - p.x, z: world.anchor.at.z - p.z };
+    const k = 0.4 / Math.hypot(side.x, side.z);
+    const grip = { x: -side.x * k, y: -0.05, z: -side.z * k }; // his other side, as a clip might put it
+    const fromGrip = () => Math.hypot(world.anchor.at.x - (p.x + grip.x), world.anchor.at.z - (p.z + grip.z));
+    const before = fromGrip();
+    world.grip(grip);
+    run(90);
+    expect(fromGrip()).toBeLessThan(0.2); // hanging from the hand the view reported
+    expect(before).toBeGreaterThan(0.5);
+    world.grip(undefined);
+    run(90);
+    expect(fromGrip()).toBeGreaterThan(0.5); // back at HAND
+    dispose();
+  });
+});
