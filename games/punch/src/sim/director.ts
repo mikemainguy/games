@@ -52,6 +52,38 @@ export function befriender(speed = 1): Player {
 
 /** How fast Punch walks in the story: unhurried. */
 const STORY_PACE = 0.65;
+/** How fast he turns, in radians a second: as fast as the turn keys turn him. */
+export const STORY_TURN = 2.6;
+/** Turned further than this from where he's going, he turns on the spot before walking on. */
+const TURN_IN_PLACE = 0.5;
+const STEP_S = 1 / 60;
+
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/**
+ * Punch as he'd be walked with the turn keys: he turns towards where `want` goes, at most `STORY_TURN`
+ * a second, and only ever walks forward, the way he faces. Never sideways, never backwards.
+ */
+export function pilot() {
+  let heading: number | undefined;
+  return {
+    get heading() {
+      return heading;
+    },
+    drive(world: World, want: Input): Input {
+      const p = world.punch.mesh.position;
+      heading ??= Math.atan2(-p.x, -p.z); // the day begins facing in, towards the mountain
+      const length = Math.hypot(want.x, want.z);
+      if (length === 0) return { ...want, x: 0, z: 0 };
+      const off = wrap(Math.atan2(want.x, want.z) - heading);
+      const turn = STORY_TURN * STEP_S;
+      heading = wrap(heading + Math.max(-turn, Math.min(turn, off)));
+      const left = Math.abs(wrap(Math.atan2(want.x, want.z) - heading));
+      const speed = left > TURN_IN_PLACE ? 0 : length * Math.cos(left);
+      return { x: Math.sin(heading) * speed, z: Math.cos(heading) * speed, jump: want.jump && speed > 0, groom: want.groom };
+    },
+  };
+}
 /** A walk to a spot that can't finish (out of reach) gives way after this many ticks of trying, so the story always goes on. */
 export const BEAT_TICKS = 1800;
 
@@ -79,7 +111,13 @@ const visit = (id: MemoryId): Beat => {
  * II, alone in his quiet corner; III, reaching out, then the open ground where the world watched him;
  * IV, the troop befriended one by one; V, at dusk, the lantern.
  */
-export function createDirector() {
+export type Director = ((tick: number, world: World, quiet: boolean) => Input) & {
+  /** The way Punch faces (0 faces +z), once he has been driven. */
+  readonly heading: number | undefined;
+};
+
+export function createDirector(): Director {
+  const steer = pilot();
   const befriend = befriender(STORY_PACE);
   const beats: Beat[] = [
     visit("rest"),
@@ -89,7 +127,7 @@ export function createDirector() {
   ];
   let beat = 0;
   let trying = 0;
-  return (tick: number, world: World, quiet: boolean): Input => {
+  const direct = (tick: number, world: World, quiet: boolean): Input => {
     if (!quiet) return IDLE;
     while (beat < beats.length && (beats[beat]!.done(world) || trying >= beats[beat]!.patience)) {
       beat++;
@@ -98,8 +136,9 @@ export function createDirector() {
     const now = beats[beat];
     if (now) {
       trying++;
-      return now.act(tick, world);
+      return steer.drive(world, now.act(tick, world));
     }
     return { ...IDLE, jump: world.canRelease && tick % 2 === 0 }; // the lantern
   };
+  return Object.defineProperty(direct, "heading", { get: () => steer.heading }) as Director;
 }

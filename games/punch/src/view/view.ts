@@ -30,8 +30,8 @@ export interface View {
   animate(world: World, ms: number): void;
   /** Fits the view to the screen: by width when the screen is taller than wide. */
   fit(aspect: number): void;
-  /** Turn-and-walk keys (`?controls=turn`): Punch faces `heading` and the camera swings behind him. Undefined: off. */
-  steer(heading: number | undefined): void;
+  /** Punch faces `heading` (turn keys, or the story acting him out); with `behind`, the camera swings round behind him. Undefined: off. */
+  steer(heading: number | undefined, behind?: boolean): void;
 }
 
 export interface ViewOptions {
@@ -75,6 +75,7 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
   let clock = 0;
   let sun = 0;
   let heading: number | undefined;
+  let trailing = true;
 
   /** `face`: where to look when standing still; `always` looks there even while moving (Punch, grooming). */
   const pose = (actor: Actor, ms: number, face: number | undefined, world: World, always = false) => {
@@ -184,10 +185,11 @@ export function createView(scene: Scene, { canvas, textureSize, glow, monkeys = 
         camera.alpha += ms * 0.00006;
         camera.beta = lerp(camera.beta, 1.22, follow(ms, 2500));
         camera.radius = lerp(camera.radius, 12, follow(ms, 2500));
-      } else rig.frame(ms, heading === undefined ? undefined : alphaBehind(heading));
+      } else rig.frame(ms, heading === undefined || !trailing ? undefined : alphaBehind(heading));
     },
-    steer(h) {
+    steer(h, behind = true) {
       heading = h;
+      trailing = behind;
     },
     fit(aspect) {
       camera.fovMode = aspect < 1 ? Camera.FOVMODE_HORIZONTAL_FIXED : Camera.FOVMODE_VERTICAL_FIXED;

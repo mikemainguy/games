@@ -174,10 +174,10 @@ createGameLoop({
   step: (tick) => {
     if (!isRunning(now())) return;
     const onScreen = (keys: ReturnType<typeof keyboard.read>) => screenToWorld(keys, view.camera.alpha);
-    if (mode === "story") return world.step(tick, director(tick, world, story?.quiet ?? true)); // he acts out his story
-    if (!steering) return world.step(tick, onScreen(combineInputs(keyboard.read(), touch.read())));
-    world.step(tick, combineInputs(steering.step(keyboard.read(), STEP_MS), onScreen(touch.read())));
-    view.steer(steering.heading);
+    if (mode === "story") world.step(tick, director(tick, world, story?.quiet ?? true)); // he acts out his story
+    else if (!steering) world.step(tick, onScreen(combineInputs(keyboard.read(), touch.read())));
+    else world.step(tick, combineInputs(steering.step(keyboard.read(), STEP_MS), onScreen(touch.read())));
+    view.steer(mode === "story" ? director.heading : steering?.heading, mode !== "story"); // in the story the camera stays put
   },
   onFrame: () => {
     // Real time, not ticks: the evening and the narration keep their pace however the sim runs.
