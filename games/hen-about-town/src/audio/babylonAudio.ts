@@ -149,8 +149,11 @@ async function createClucking(engine: AudioEngineV2, load: (name: string) => Pro
     angry(on) {
       calm.stop();
       if (on) {
-        angry.stop(); // from its first squawk
-        angry.play({ volume: 0 });
+        // From its first squawk, faded in on the sound's own volume. (A volume passed to play() is the instance's,
+        // a second gain under this one: it stayed at 0 and the squawking was silent.)
+        angry.stop();
+        angry.volume = 0;
+        angry.play();
         angry.setVolume(CLUCK_VOLUME.angry, { duration: 0.08 });
       } else {
         angry.setVolume(0, { duration: ANGRY_FADE });
