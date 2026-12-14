@@ -11,6 +11,7 @@ import { BOUNDS, BOXES, type Box, CHICK_SPOTS, START, type Vec3, groundAt, neare
 import { hopOff, nearEdge, sortContacts } from "./ride";
 import { type Signal, signalAt } from "./signal";
 import { LANES, type Traffic, type Vehicle, createTraffic } from "./traffic";
+import { GETUP_TICKS, TERRAIN_GROUP } from "./tumble";
 import { type ShapeOf, createVehicleBodies, velocityOf } from "./vehicleBodies";
 
 export type Phase = "playing" | "done";
@@ -62,11 +63,14 @@ export interface World {
 export const WARM_TICKS = 40 * 60;
 /** Her trail is kept this long (points): enough for every chick to follow. */
 const TRAIL_POINTS = 40;
-const DT = 1 / 60;
 
 export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, vehicleShape, movement }: WorldOptions): World {
   const statics: PhysicsAggregate[] = [];
-  const solid = (mesh: Mesh) => statics.push(new PhysicsAggregate(mesh, PhysicsShapeType.BOX, { mass: 0, friction: 0.5, restitution: 0 }, scene));
+  const solid = (mesh: Mesh) => {
+    const aggregate = new PhysicsAggregate(mesh, PhysicsShapeType.BOX, { mass: 0, friction: 0.5, restitution: 0 }, scene);
+    aggregate.shape.filterMembershipMask = TERRAIN_GROUP; // what a tumbling hen's parts land on
+    statics.push(aggregate);
+  };
   const ground = MeshBuilder.CreateBox("ground", { width: BOUNDS.x1 - BOUNDS.x0 + 20, height: 1, depth: BOUNDS.z1 - BOUNDS.z0 + 20 }, scene);
   ground.position.set((BOUNDS.x0 + BOUNDS.x1) / 2, -0.5, (BOUNDS.z0 + BOUNDS.z1) / 2);
   solid(ground);
@@ -82,9 +86,9 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
   for (let t = -WARM_TICKS; t < 0; t++) traffic.step(t, signalAt(t).light, []);
   const bodies = createVehicleBodies(scene, vehicleShape);
   bodies.sync(traffic.vehicles);
-  let riding: Vehicle | undefined;
-  let carriedBy: Vehicle | undefined; // what she last stood on, if a vehicle: it never bumps her
-  let hopping = false; // off a vehicle: no steering till she lands
+  // What she's on; what she last stood on, if a vehicle (it never bumps her); hopping off one (no steering till
+  // she lands); the way she last walked (how a tumble starts).
+  let [riding, carriedBy, hopping, facing] = [undefined as Vehicle | undefined, undefined as Vehicle | undefined, false, 0];
 
   const events = createEventBus<WorldEvents>();
   const stamina = rested();
@@ -92,11 +96,11 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
   const chicks = createChicks(CHICK_SPOTS);
   const trail: Vec3[] = [];
   let [signal, dazed, safe, bumps, held, phase] = [signalAt(0), 0, 0, 0, false, "playing" as Phase];
-  const floor = (x: number, z: number, pad: number, below: number) => groundAt(x, z, pad, below);
 
   function bump(tick: number, by: Vehicle, feet: Vec3) {
     hen.knock(knockback(by, feet));
     [riding, carriedBy] = [undefined, undefined];
+    hen.startTumble(facing); // physics movement: she rolls till she's still
     drop(errands, { ...feet, y: groundAt(feet.x, feet.z, 0, feet.y + 0.2) });
     scatter(chicks);
     [dazed, safe] = [DAZE_TICKS, SAFE_TICKS];
@@ -130,6 +134,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
     events,
     step(tick, raw) {
       const input = clampInput(raw);
+      if (input.x !== 0 || input.z !== 0) facing = Math.atan2(input.x, input.z);
       signal = signalAt(tick);
       const pressed = input.flap && !held;
       held = input.flap;
@@ -148,10 +153,13 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
       bodies.sync(traffic.vehicles);
       physics.step();
       const { under, hit } = sortContacts(hen.contacts, bodies.vehicleOf, hen.mesh.position.y, HEN_RADIUS, carriedBy);
-      hen.observe(floor, under && velocityOf(under));
+      const tumbling = !!hen.tumble;
+      hen.observe(groundAt, under && velocityOf(under)); // a tumble ends here, once she's lain still
       riding = hen.grounded ? under : undefined;
       if (hen.grounded) [carriedBy, hopping] = [under, false];
 
+      if (hen.tumble) [dazed, safe] = [Math.max(dazed, 1), Math.max(safe, 1)]; // rolling, she's helpless (and unbumpable)
+      else if (tumbling) [dazed, safe] = [GETUP_TICKS, SAFE_TICKS]; // up again: a moment to find her feet
       const feet = hen.feet();
       if (riding && nearEdge(feet.x, LANES[riding.lane]!.dir)) {
         hen.knock(hopOff(feet, nearestSidewalk(feet))); // off before the edge of town; the car she leaves can't bump her
@@ -172,7 +180,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
       });
 
       recordTrail(trail, feet, TRAIL_POINTS);
-      for (const e of chickStep(chicks, feet, trail, DT)) events.emit(e.type === "joined" ? "chickJoined" : "chickHome", { chick: e.chick });
+      for (const e of chickStep(chicks, feet, trail, 1 / 60)) events.emit(e.type === "joined" ? "chickJoined" : "chickHome", { chick: e.chick });
       const done = dazed === 0 ? errandStep(errands, feet) : undefined; // dazed, she can't pick anything up
       if (done?.type === "delivered") events.emit("delivered", { index: done.index });
       else if (done) events.emit("pickedUp", { item: done.item });

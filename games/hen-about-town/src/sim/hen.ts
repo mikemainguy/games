@@ -1,7 +1,8 @@
-import { type Mesh, MeshBuilder, PhysicsAggregate, type PhysicsBody, PhysicsShapeType, type Scene, Vector3 } from "@babylonjs/core";
+import { type Mesh, MeshBuilder, PhysicsAggregate, type PhysicsBody, PhysicsShapeType, Quaternion, type Scene, Vector3 } from "@babylonjs/core";
 import type { Vec3 } from "./layout";
 import { createPuck } from "./puck";
 import { isGrounded, steer } from "./rules";
+import { MOVER_GROUP, type Tumble, createTumble, settleStep } from "./tumble";
 
 export const HEN_RADIUS = 0.25;
 export const HEN_MASS = 2;
@@ -26,7 +27,7 @@ const STILL = { x: 0, z: 0 };
 export type Movement = "scripted" | "physics";
 
 type GroundAt = (x: number, z: number, pad: number, below: number) => number;
-type Moves = Pick<Hen, "grounded" | "velocity" | "walk" | "rise" | "knock" | "observe">;
+type Moves = Pick<Hen, "grounded" | "velocity" | "walk" | "rise" | "knock" | "observe" | "tumble" | "startTumble" | "endTumble">;
 
 /** Mabel's body: a sphere that walks towards a velocity, flaps up and gets knocked about. The view draws her over it. */
 export interface Hen {
@@ -51,6 +52,12 @@ export interface Hen {
    * walking stays relative to what she last stood on, so stepping (or landing) onto it takes on its speed.
    */
   observe(groundAt: GroundAt, platform?: { x: number; z: number }): void;
+  /** Physics movement: her tumble after a bump (a rolling ball, her parts flopping), while it lasts. */
+  readonly tumble: Tumble | undefined;
+  /** Physics movement: starts a tumble, as she faced (`yaw`). False with scripted movement: a bump only dazes her. */
+  startTumble(yaw: number): boolean;
+  /** Ends it: a puck again, standing. */
+  endTumble(): void;
   dispose(): void;
 }
 
@@ -60,6 +67,7 @@ export function createHen(scene: Scene, at: Vec3, movement: Movement = "scripted
   const aggregate = new PhysicsAggregate(mesh, PhysicsShapeType.SPHERE, { mass: HEN_MASS, friction: 0.2, restitution: 0 }, scene);
   const body = aggregate.body;
   body.setCollisionCallbackEnabled(true);
+  aggregate.shape.filterMembershipMask = MOVER_GROUP;
   const contacts: Contact[] = [];
   const touched = body.getCollisionObservable().add((e) => {
     if (e.point) contacts.push({ body: e.collidedAgainst, point: { x: e.point.x, y: e.point.y, z: e.point.z } });
@@ -67,7 +75,7 @@ export function createHen(scene: Scene, at: Vec3, movement: Movement = "scripted
   const cleared = scene.onBeforePhysicsObservable.add(() => {
     contacts.length = 0;
   });
-  const moves = movement === "physics" ? physicsMoves(body, mesh, contacts) : scriptedMoves(body, mesh);
+  const moves = movement === "physics" ? physicsMoves(scene, body, mesh, contacts) : scriptedMoves(body, mesh);
 
   return {
     mesh,
@@ -81,7 +89,13 @@ export function createHen(scene: Scene, at: Vec3, movement: Movement = "scripted
     rise: moves.rise,
     knock: moves.knock,
     observe: moves.observe,
+    get tumble() {
+      return moves.tumble;
+    },
+    startTumble: (yaw) => moves.startTumble(yaw),
+    endTumble: () => moves.endTumble(),
     dispose() {
+      moves.endTumble();
       touched.remove();
       cleared.remove();
       aggregate.dispose();
@@ -91,9 +105,28 @@ export function createHen(scene: Scene, at: Vec3, movement: Movement = "scripted
 }
 
 /** Physics: a puck that walks by pushing against what's under it; standing on a vehicle carries her by that push. */
-function physicsMoves(body: PhysicsBody, mesh: Mesh, contacts: readonly Contact[]): Moves {
+function physicsMoves(scene: Scene, body: PhysicsBody, mesh: Mesh, contacts: readonly Contact[]): Moves {
   const puck = createPuck(body, { mass: HEN_MASS, radius: HEN_RADIUS, grip: GROUND_ACCEL, airGrip: AIR_ACCEL });
+  let tumble: Tumble | undefined;
+  let [tumbled, still] = [0, 0]; // ticks of the tumble, and of her lying still
+  const endTumble = () => {
+    if (!tumble) return;
+    tumble.dispose();
+    tumble = undefined;
+    puck.lock();
+  };
   return {
+    get tumble() {
+      return tumble;
+    },
+    startTumble(yaw) {
+      tumble?.dispose();
+      puck.free();
+      tumble = createTumble(scene, body, mesh.position.clone(), Quaternion.RotationYawPitchRoll(yaw, 0, 0));
+      [tumbled, still] = [0, 0];
+      return true;
+    },
+    endTumble,
     get grounded() {
       return puck.grounded;
     },
@@ -101,13 +134,21 @@ function physicsMoves(body: PhysicsBody, mesh: Mesh, contacts: readonly Contact[
     walk: puck.walk,
     rise: puck.rise,
     knock: puck.knock,
-    observe: () => puck.observe(contacts, mesh.position.y), // what she touches decides, never the layout
+    observe() {
+      puck.observe(contacts, mesh.position.y); // what she touches decides, never the layout
+      if (!tumble) return;
+      const v = puck.velocity;
+      const settled = settleStep(still, ++tumbled, Math.hypot(v.x, v.y, v.z), body.getAngularVelocity().length());
+      still = settled.still;
+      if (settled.done) endTumble();
+    },
   };
 }
 
 /** Scripted: her velocity is set each tick; what she stands on comes from the layout, or a vehicle's `platform`. */
 function scriptedMoves(body: PhysicsBody, mesh: Mesh): Moves {
   body.setAngularDamping(4);
+  const noTumble = { tumble: undefined, startTumble: () => false, endTumble: () => undefined };
   let grounded = true;
   let carry = STILL; // the velocity of what she last stood on
   const velocity = { x: 0, y: 0, z: 0 };
@@ -117,6 +158,7 @@ function scriptedMoves(body: PhysicsBody, mesh: Mesh): Moves {
   };
 
   return {
+    ...noTumble,
     get grounded() {
       return grounded;
     },

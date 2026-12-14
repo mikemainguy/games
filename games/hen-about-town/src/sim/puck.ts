@@ -1,4 +1,4 @@
-import { type PhysicsBody, Vector3 } from "@babylonjs/core";
+import { type PhysicsBody, Quaternion, Vector3 } from "@babylonjs/core";
 import type { Vec3 } from "./layout";
 import { steer } from "./rules";
 
@@ -14,6 +14,8 @@ import { steer } from "./rules";
 export const UNDERFOOT = 0.5;
 /** Standing on something: no faster than this (m/s) up or down relative to it. */
 export const STILL_VERTICAL = 1.2;
+/** Freed to roll, it slows as a feathery ball would: its spin (and, a quarter as much, its speed) damped this much per second. */
+export const ROLLING_DAMPING = 2;
 
 /** Is a contact at height `y` under its feet, its centre at `centre`? */
 export const underfoot = (y: number, centre: number, radius: number) => y <= centre - radius * UNDERFOOT;
@@ -55,14 +57,22 @@ export interface Puck {
   knock(v: Vec3): void;
   /** After the step: what it stands on, from its contacts. */
   observe(contacts: readonly Touch<PhysicsBody>[], centre: number): void;
+  /** Lets it turn: a ball that rolls, spinning as it rolls at its velocity now. */
+  free(): void;
+  /** A puck again: it stops turning and stands upright, through the next step. */
+  lock(): void;
 }
 
 const ZERO: Vec3 = { x: 0, y: 0, z: 0 };
 
 /** Makes `body` (dynamic) a puck: its rotation locked, its movement left to impulses. */
 export function createPuck(body: PhysicsBody, { mass, radius, grip, airGrip }: PuckOptions): Puck {
-  body.setMassProperties({ mass, inertia: Vector3.Zero() }); // zero inertia: it can't turn, so it slides, never rolls
-  body.setAngularVelocity(Vector3.Zero());
+  const locked = () => {
+    body.setMassProperties({ mass, inertia: Vector3.Zero() }); // zero inertia: it can't turn, so it slides, never rolls
+    body.setAngularVelocity(Vector3.Zero());
+  };
+  locked();
+  let righting = false; // standing it upright: the node's rotation goes to the body through one step
   let grounded = false;
   let ground = ZERO;
   const velocity = { x: 0, y: 0, z: 0 };
@@ -92,12 +102,30 @@ export function createPuck(body: PhysicsBody, { mass, radius, grip, airGrip }: P
       [grounded, ground] = [false, ZERO];
     },
     observe(contacts, centre) {
+      if (righting) [righting, body.disablePreStep] = [false, true];
       const v = body.getLinearVelocity();
       Object.assign(velocity, { x: v.x, y: v.y, z: v.z });
       const under = footingOf(contacts, centre, radius);
       const g = under?.getLinearVelocity();
       grounded = !!g && Math.abs(v.y - g.y) < STILL_VERTICAL;
       if (grounded) ground = { x: g!.x, y: g!.y, z: g!.z };
+    },
+    free() {
+      body.setMassProperties({ mass }); // its shape's own inertia
+      body.setAngularDamping(ROLLING_DAMPING); // a ball rolls on for ever on flat ground: this is its rolling resistance
+      body.setLinearDamping(ROLLING_DAMPING / 4);
+      // Rolling the way it's going: spin about the axis across its path, at the speed a ball of its radius rolls.
+      body.setAngularVelocity(new Vector3(velocity.z / radius, 0, -velocity.x / radius));
+    },
+    lock() {
+      locked();
+      body.setAngularDamping(0);
+      body.setLinearDamping(0);
+      const node = body.transformNode;
+      node.rotationQuaternion = Quaternion.Identity();
+      node.computeWorldMatrix(true);
+      body.disablePreStep = false; // the next step takes the node's (upright) pose
+      righting = true;
     },
   };
 }

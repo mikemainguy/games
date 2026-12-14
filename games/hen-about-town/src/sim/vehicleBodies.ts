@@ -12,6 +12,7 @@ import {
   VertexData,
 } from "@babylonjs/core";
 import { KINDS, type Kind, LANES, type Lane, type Vehicle, xOf } from "./traffic";
+import { MOVER_GROUP } from "./tumble";
 
 /**
  * A vehicle's collision shell, in its own frame (facing +z, standing on y = 0, fitted to its kind's length): the
@@ -66,6 +67,7 @@ export function createVehicleBodies(scene: Scene, shapeOf: ShapeOf = () => undef
       shape = new PhysicsShapeBox(new Vector3(0, k.height / 2, 0), Quaternion.Identity(), new Vector3(k.width, k.height, k.length), scene);
     }
     shape.material = { friction: 0.6, restitution: 0 };
+    shape.filterMembershipMask = MOVER_GROUP; // a tumbling hen's parts pass through it
     shapes.set(key, shape);
     return shape;
   };

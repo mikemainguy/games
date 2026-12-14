@@ -7,6 +7,7 @@ import { holdFrom, inFrameOf } from "./beakHold";
 import type { Looks } from "./looks";
 import { FLAP_MS, clipRate, henMotion } from "./motion";
 import { easeAngle, follow } from "./pose";
+import { createRagdollPose } from "./ragdollPose";
 
 /** Mabel stands this tall (m). */
 export const HEN_HEIGHT = 0.55;
@@ -35,6 +36,7 @@ export function createHenView(scene: Scene, looks: Looks, file?: AssetContainer)
   const headBone = model.bone(HEAD_BONE) ?? model.bone("head");
   /** Without a beak to follow, it's where her beak would be. */
   beak.position.set(0, HEN_HEIGHT * 0.78, HEN_HEIGHT * 0.45);
+  const ragdoll = createRagdollPose(scene, model); // tumbling (physics movement): her bones follow her flopping parts
   let yaw = 0;
   let lastYaw = 0;
   let sinceFlap = Infinity;
@@ -65,8 +67,10 @@ export function createHenView(scene: Scene, looks: Looks, file?: AssetContainer)
       model.root.rotation.y = yaw;
       const motion = henMotion({ speed, grounded: hen.grounded, dazed: world.dazed > 0, turn, flapping: sinceFlap < FLAP_MS, carrying: world.errands.carrying });
       model.drive(motion, ms, clipRate(motion, speed));
+      ragdoll.follow(hen.tumble, hen.mesh, ms);
     },
     dispose() {
+      ragdoll.dispose();
       model.dispose();
       beak.dispose();
     },
