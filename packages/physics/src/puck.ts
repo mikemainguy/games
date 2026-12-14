@@ -1,14 +1,26 @@
 import { type PhysicsBody, Quaternion, Vector3 } from "@babylonjs/core";
-import type { Vec3 } from "./layout";
-import { steer } from "./rules";
 
 /**
  * Physics movement for a character (dec-e6m02rm): a "puck" that can't roll, moves only by impulses,
  * and stands on whatever its contacts say is under it. Walking pushes against what's underfoot, as feet do, up
  * to its grip; so a moving floor (a vehicle, a lift) carries it by the same push, with no rule for riding, and
- * landing on one skids until the grip catches up. Nothing here knows about hens or vehicles: when a second game
- * wants it, it moves to @g/physics (pri-hdnyt8t).
+ * landing on one skids until the grip catches up. Freed, it rolls as a ball (a tumble), and locked again it
+ * stands upright. Nothing here knows what the character is: Hen About Town's Mabel was the first (dec-e6m02rm).
  */
+
+export interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** The change that takes a horizontal velocity `current` towards `target`, at most `maxChange` long. */
+export function steer(current: { x: number; z: number }, target: { x: number; z: number }, maxChange: number) {
+  const [dx, dz] = [target.x - current.x, target.z - current.z];
+  const length = Math.hypot(dx, dz);
+  if (length <= maxChange) return { x: dx, z: dz };
+  return { x: (dx / length) * maxChange, z: (dz / length) * maxChange };
+}
 
 /** A contact this far below the centre (a fraction of the radius) is under its feet. */
 export const UNDERFOOT = 0.5;

@@ -1,6 +1,6 @@
 import { type Mesh, MeshBuilder, PhysicsAggregate, PhysicsShapeType, type Scene } from "@babylonjs/core";
 import { type EventBus, createEventBus, createRng } from "@g/core";
-import type { FixedStepPhysics } from "@g/physics";
+import { COLLISION_GROUPS, type FixedStepPhysics } from "@g/physics";
 import { BUMP_SPEED, DAZE_TICKS, SAFE_TICKS, bumpedBy, knockback } from "./bump";
 import { type Chick, chickStep, chicksHome, createChicks, recordTrail, scatter } from "./chicks";
 import { type Errands, type Item, drop, errandStep, errandsDone, startErrands } from "./errands";
@@ -11,7 +11,7 @@ import { BOUNDS, BOXES, type Box, CHICK_SPOTS, START, type Vec3, groundAt, neare
 import { hopOff, nearEdge, sortContacts } from "./ride";
 import { type Signal, signalAt } from "./signal";
 import { LANES, type Traffic, type Vehicle, createTraffic } from "./traffic";
-import { GETUP_TICKS, TERRAIN_GROUP } from "./tumble";
+import { GETUP_TICKS } from "./tumble";
 import { type ShapeOf, createVehicleBodies, velocityOf } from "./vehicleBodies";
 
 export type Phase = "playing" | "done";
@@ -68,7 +68,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
   const statics: PhysicsAggregate[] = [];
   const solid = (mesh: Mesh) => {
     const aggregate = new PhysicsAggregate(mesh, PhysicsShapeType.BOX, { mass: 0, friction: 0.5, restitution: 0 }, scene);
-    aggregate.shape.filterMembershipMask = TERRAIN_GROUP; // what a tumbling hen's parts land on
+    aggregate.shape.filterMembershipMask = COLLISION_GROUPS.terrain; // what a tumbling hen's parts land on
     statics.push(aggregate);
   };
   const ground = MeshBuilder.CreateBox("ground", { width: BOUNDS.x1 - BOUNDS.x0 + 20, height: 1, depth: BOUNDS.z1 - BOUNDS.z0 + 20 }, scene);

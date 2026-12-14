@@ -1,37 +1,21 @@
-import { BallAndSocketConstraint, type Mesh, MeshBuilder, PhysicsAggregate, type PhysicsBody, PhysicsShapeType, Quaternion, type Scene, Vector3 } from "@babylonjs/core";
+import { type Mesh, type PhysicsBody, Quaternion, type Scene, Vector3 } from "@babylonjs/core";
+import { type PartSpec, createRagdoll } from "@g/physics";
 
 /**
  * A bump's tumble (physics movement, dec-8dwxyne): her body becomes a ball that rolls, and her wings, neck, head,
  * legs and tail hang off it as light parts on ball joints, flopping as she goes. The view turns her bones with
- * these parts (ragdollPose.ts). Like Punch's plush (games/punch/src/sim/ragdoll.ts): both move to @g/physics
- * once they share a shape.
+ * these parts (ragdollPose.ts). The ragdoll itself is @g/physics's, as Punch's plush is.
  */
-
-/** Collision groups: the town's boxes and the ground; things that move (Mabel, vehicles); her flopping parts. */
-export const TERRAIN_GROUP = 0x1;
-export const MOVER_GROUP = 0x2;
-export const LIMB_GROUP = 0x4;
-
-type V3 = [number, number, number];
 
 export type LimbName = "neck" | "head" | "wingL" | "wingR" | "legL" | "legR" | "tail";
 
-export interface LimbSpec {
-  name: LimbName;
+export interface LimbSpec extends PartSpec<LimbName> {
   /** The part it hangs from: her body (the ball) or another part. */
   from: LimbName | "body";
-  shape: "sphere" | "capsule";
-  /** Sphere: its radius. Capsule: its radius and full length (along y). */
-  radius: number;
-  length?: number;
-  mass: number;
-  /** Its centre standing (feet at y = 0, facing +z), and where it's jointed to `from`. */
-  at: V3;
-  joint: V3;
 }
 
 /** Her body: the ball's centre, standing. Everything is laid out round it. */
-export const BODY: V3 = [0, 0.25, 0];
+export const BODY = [0, 0.25, 0] as const;
 
 /** Mabel's parts: about her 0.55 m, light against her 2 kg body, so they flop rather than steer her. */
 export const LIMBS: readonly LimbSpec[] = [
@@ -69,49 +53,21 @@ export interface Tumble {
   dispose(): void;
 }
 
-const v = ([x, y, z]: V3) => new Vector3(x, y, z);
-const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-
 /** Hangs her parts off `ball` (centred at `centre`, turned by `turn`, as she faced), where they'd be standing. */
 export function createTumble(scene: Scene, ball: PhysicsBody, centre: Vector3, turn: Quaternion): Tumble {
-  const place = (p: V3) => centre.add(v(sub(p, BODY)).applyRotationQuaternion(turn));
-  const limbs = {} as Record<LimbName, Mesh>;
-  const bodies: Partial<Record<LimbName | "body", PhysicsBody>> = { body: ball };
-  const centres: Partial<Record<LimbName | "body", V3>> = { body: BODY };
-  const aggregates: PhysicsAggregate[] = [];
-  const joints: BallAndSocketConstraint[] = [];
-  for (const limb of LIMBS) {
-    const mesh =
-      limb.shape === "sphere"
-        ? MeshBuilder.CreateSphere(`mabel-${limb.name}`, { diameter: limb.radius * 2, segments: 6 }, scene)
-        : MeshBuilder.CreateCapsule(`mabel-${limb.name}`, { radius: limb.radius, height: limb.length!, tessellation: 6 }, scene);
-    mesh.isVisible = false;
-    mesh.position.copyFrom(place(limb.at));
-    mesh.rotationQuaternion = turn.clone();
-    const type = limb.shape === "sphere" ? PhysicsShapeType.SPHERE : PhysicsShapeType.CAPSULE;
-    const aggregate = new PhysicsAggregate(mesh, type, { mass: limb.mass, friction: 0.8, restitution: 0 }, scene);
-    aggregate.shape.filterMembershipMask = LIMB_GROUP;
-    aggregate.shape.filterCollideMask = TERRAIN_GROUP; // the ground and the town; never her own body or the traffic
-    aggregate.body.setLinearDamping(0.4);
-    aggregate.body.setAngularDamping(3);
-    aggregate.body.setLinearVelocity(ball.getLinearVelocity());
-    const from = bodies[limb.from]!;
-    const pivot = (of: V3) => v(sub(limb.joint, of)).applyRotationQuaternion(turn);
-    const joint = new BallAndSocketConstraint(pivot(centres[limb.from]!), pivot(limb.at), Vector3.Up(), Vector3.Up(), scene);
-    from.addConstraint(aggregate.body, joint);
-    [limbs[limb.name], bodies[limb.name], centres[limb.name]] = [mesh, aggregate.body, limb.at];
-    aggregates.push(aggregate);
-    joints.push(joint);
-  }
+  const doll = createRagdoll(scene, LIMBS, {
+    prefix: "mabel",
+    origin: centre,
+    rest: BODY,
+    turn,
+    anchors: { body: { body: ball, at: BODY } },
+    visible: false, // her model is drawn over them
+    friction: 0.8,
+    linearDamping: 0.4,
+    angularDamping: 3,
+    velocity: ball.getLinearVelocity(),
+  });
   const start = { body: (ball.transformNode.rotationQuaternion ?? Quaternion.Identity()).clone() } as Record<LimbName | "body", Quaternion>;
   for (const limb of LIMBS) start[limb.name] = turn.clone();
-  return {
-    limbs,
-    start,
-    dispose() {
-      for (const j of joints) j.dispose();
-      for (const a of aggregates) a.dispose();
-      for (const m of Object.values(limbs)) m.dispose();
-    },
-  };
+  return { limbs: doll.parts, start, dispose: doll.dispose };
 }

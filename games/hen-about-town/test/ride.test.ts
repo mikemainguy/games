@@ -3,7 +3,7 @@ import { createHeadlessScene } from "@g/testing";
 import { describe, expect, it } from "vitest";
 import { HEN_RADIUS, type Movement, createHen } from "../src/sim/hen";
 import { BOUNDS } from "../src/sim/layout";
-import { underfoot } from "../src/sim/puck";
+import { underfoot } from "@g/physics";
 import { HOP_ACROSS, HOP_UP, hopOff, nearEdge, sortContacts } from "../src/sim/ride";
 import { ACCEL, LANES, type Vehicle, xOf } from "../src/sim/traffic";
 import { type VehicleShape, createVehicleBodies, velocityOf, yawFor } from "../src/sim/vehicleBodies";

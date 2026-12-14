@@ -1,9 +1,10 @@
 import { type Mesh, MeshBuilder, PhysicsAggregate, PhysicsShapeType, type Scene, Vector3 } from "@babylonjs/core";
+import { COLLISION_GROUPS } from "@g/physics";
 import { type Vec3, isGrounded, steer } from "./rules";
 
-/** Collision groups: monkeys stand on the terrain but pass through each other, so friends never shove Punch off a ledge; they keep apart by steering instead (`space.ts`, dec-jkc7g1h). */
-export const TERRAIN_GROUP = 0x1;
-export const MONKEY_GROUP = 0x2;
+/** Collision groups (@g/physics): monkeys are movers that stand on the terrain but pass through each other, so friends never shove Punch off a ledge; they keep apart by steering instead (`space.ts`, dec-jkc7g1h). */
+export const TERRAIN_GROUP = COLLISION_GROUPS.terrain;
+export const MONKEY_GROUP = COLLISION_GROUPS.mover;
 
 /** How fast a monkey's walking velocity can change per tick, on the ground and in the air (m/s per tick). */
 export const GROUND_ACCEL = 0.45;

@@ -1,8 +1,9 @@
 import { MeshBuilder, PhysicsAggregate, PhysicsShapeType, Quaternion } from "@babylonjs/core";
+import { COLLISION_GROUPS } from "@g/physics";
 import { createHeadlessScene } from "@g/testing";
 import { describe, expect, it } from "vitest";
 import { WALK_SPEED, createHen } from "../src/sim/hen";
-import { LIMBS, MAX_TICKS, MIN_TICKS, SETTLE_TICKS, TERRAIN_GROUP, isStill, settleStep } from "../src/sim/tumble";
+import { LIMBS, MAX_TICKS, MIN_TICKS, SETTLE_TICKS, isStill, settleStep } from "../src/sim/tumble";
 
 describe("a bump's tumble (physics movement)", () => {
   it("gets her up once she's lain still a while, never too soon, and always in the end", () => {
@@ -20,7 +21,7 @@ describe("a bump's tumble (physics movement)", () => {
     const ground = MeshBuilder.CreateBox("ground", { width: 100, height: 1, depth: 100 }, scene);
     ground.position.y = -0.5;
     const terrain = new PhysicsAggregate(ground, PhysicsShapeType.BOX, { mass: 0 }, scene);
-    terrain.shape.filterMembershipMask = TERRAIN_GROUP;
+    terrain.shape.filterMembershipMask = COLLISION_GROUPS.terrain;
     const hen = createHen(scene, { x: 0, y: 0, z: 0 }, "physics");
     const step = () => {
       physics.step();

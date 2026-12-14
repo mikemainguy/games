@@ -1,8 +1,8 @@
 import { type Mesh, MeshBuilder, PhysicsAggregate, type PhysicsBody, PhysicsShapeType, Quaternion, type Scene, Vector3 } from "@babylonjs/core";
+import { COLLISION_GROUPS, createPuck } from "@g/physics";
 import type { Vec3 } from "./layout";
-import { createPuck } from "./puck";
 import { isGrounded, steer } from "./rules";
-import { MOVER_GROUP, type Tumble, createTumble, settleStep } from "./tumble";
+import { type Tumble, createTumble, settleStep } from "./tumble";
 
 export const HEN_RADIUS = 0.25;
 export const HEN_MASS = 2;
@@ -67,7 +67,7 @@ export function createHen(scene: Scene, at: Vec3, movement: Movement = "scripted
   const aggregate = new PhysicsAggregate(mesh, PhysicsShapeType.SPHERE, { mass: HEN_MASS, friction: 0.2, restitution: 0 }, scene);
   const body = aggregate.body;
   body.setCollisionCallbackEnabled(true);
-  aggregate.shape.filterMembershipMask = MOVER_GROUP;
+  aggregate.shape.filterMembershipMask = COLLISION_GROUPS.mover;
   const contacts: Contact[] = [];
   const touched = body.getCollisionObservable().add((e) => {
     if (e.point) contacts.push({ body: e.collidedAgainst, point: { x: e.point.x, y: e.point.y, z: e.point.z } });

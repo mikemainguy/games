@@ -48,6 +48,34 @@ The same seed, the same body creation order and the same tick count give identic
 - Take all randomness from the seeded `Rng` in `@g/core`.
 - Rapier stores values as 32-bit floats, so differences smaller than float32 precision vanish on input.
 
+## Collision groups
+
+`COLLISION_GROUPS` names the groups every game uses the same way: `terrain` (0x1: the ground and everything fixed), `mover` (0x2: characters and vehicles) and `ragdoll` (0x4: ragdoll parts, which lie on the terrain but pass through movers). A shape's `filterMembershipMask` is its group and `filterCollideMask` the groups it touches; two shapes collide only if each is in a group the other touches. Number a game's own groups from 0x8 up.
+
+## Ragdolls
+
+`createRagdoll(scene, specs, options)` builds sphere and capsule parts on ball-and-socket joints from a list of `PartSpec`s. Each spec gives its `name`, `shape`, `radius` (and `length` for a capsule), `mass`, its centre `at`, and the `joint` where it hangs `from` another part or an anchor, all in a rest pose.
+
+- **Placing it:** `origin` and `rest` put the rest pose in the world (the rest point `rest` lands on `origin`), turned by `turn`.
+- **Anchors:** `{ name: { body, at } }` are bodies the game already has, such as a character's own body or a hand, that parts can hang from.
+- **Other options:** `visible` (hide the meshes when a model is drawn over them), `friction`, `linearDamping`, `angularDamping`, a starting `velocity`, and its groups (by default it's a `ragdoll` touching only `terrain`).
+- **What you get back:** `{ parts, bodies, dispose() }`.
+
+The bodies are made first, then the joints, in the specs' order. Pivots between parts come straight from the rest pose, and an anchor's from where the joint is in the world, so a turned pose or a turned anchor needs no correction.
+
+Punch's plush (`games/punch/src/sim/ragdoll.ts`, held by a kinematic hand) and Hen About Town's tumble (`games/hen-about-town/src/sim/tumble.ts`, hanging off her rolling body) are built on it. What a ragdoll is for (being carried, tumbling, getting up) stays in the game.
+
+## The puck: physics movement for a character
+
+`createPuck(body, { mass, radius, grip, airGrip })` makes a dynamic body a character that can't roll and moves only by impulses (dec-e6m02rm).
+
+- **`walk(vx, vz)`** pushes towards a walking velocity relative to what it stands on, by at most its grip each tick (`airGrip` in the air). A moving floor carries it by that same push.
+- **`rise(vy)`** and **`knock(v)`** set its vertical or whole velocity.
+- **`observe(contacts, centre)`**, after the step, finds its footing from its contacts (`footingOf`, `underfoot`).
+- **`free()`** lets it roll as a ball, with rolling resistance (a tumble). **`lock()`** stands it upright and stops it turning again.
+
+`steer` and `pushFor` are the pure rules behind it. Hen About Town's Mabel uses it behind `?physics`.
+
 ## Tests
 
 Sim tests run headless in Node: `new Scene(new NullEngine())` plus `enablePhysics`. No browser or GPU is needed. `scene.render()` in a test needs a camera; stepping physics doesn't.

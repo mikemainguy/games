@@ -1,6 +1,6 @@
 /** Riding on vehicles (SPEC.md, Flight: Riding; dec-9cqmatm): landing on one is safe, standing on one carries her. Pure rules. */
 import { BOUNDS, type Vec3 } from "./layout";
-import { underfoot } from "./puck";
+import { underfoot } from "@g/physics";
 
 /** Riding towards the edge of town, she hops off this far (m) before it. */
 export const HOP_EDGE = 6;

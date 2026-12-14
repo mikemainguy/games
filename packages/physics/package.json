@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Enables rapierphysicsplugin on a Babylon scene and steps it on fixed sim ticks. Headless-safe.",
+  "description": "Enables rapierphysicsplugin on a Babylon scene and steps it on fixed sim ticks; shared collision groups, ragdolls and the puck. Headless-safe.",
   "exports": {
     ".": "./src/index.ts"
   },

@@ -104,7 +104,7 @@ export function createPlush(scene: Scene, looks: Looks, parts: Readonly<Record<P
       const shape =
         part.shape === "sphere"
           ? MeshBuilder.CreateSphere(`plush-${part.name}-soft`, { diameter: part.radius * 2.15, segments: 12 }, scene)
-          : MeshBuilder.CreateCapsule(`plush-${part.name}-soft`, { radius: part.radius * 1.1, height: part.height! + 0.01, tessellation: 10 }, scene);
+          : MeshBuilder.CreateCapsule(`plush-${part.name}-soft`, { radius: part.radius * 1.1, height: part.length! + 0.01, tessellation: 10 }, scene);
       add(shape, part.name, orange, [0, 0, 0], part.name === "torso" ? [1, 1.15, 0.9] : [1, 1, 1]);
     }
     add(MeshBuilder.CreateSphere("plush-face", { diameter: 0.1, segments: 10 }, scene), "head", face, [0, -0.01, 0.05], [1, 0.85, 0.5]);
