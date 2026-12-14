@@ -17,6 +17,22 @@
       "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the vehicles modified)"
     },
     {
+      "name": "cluck-angry.mp3",
+      "key": "sha256/7ec86048553aa0943a80594e2eb0f81062212b239f7b1ff6f8414427d019d1c0.mp3",
+      "bytes": 43948,
+      "type": "audio/mpeg",
+      "source": "Cut by the project owner (media/audio/cluck_angry.mp3) from \"Chicken clucking\" by Breviceps, freesound.org/s/456803: angry clucking, looped while she tumbles",
+      "license": "CC0 1.0 (the Freesound original); the cut is the project's own work"
+    },
+    {
+      "name": "cluck-normal.mp3",
+      "key": "sha256/460c0e20dda2a073fb0af5e057fd64ebfc0e63f69085820a1d3bd64dfb8306da.mp3",
+      "bytes": 62385,
+      "type": "audio/mpeg",
+      "source": "Cut by the project owner (media/audio/cluck_normal.mp3) from \"Chicken clucking\" by Breviceps, freesound.org/s/456803: calm clucking, played a phrase at a time",
+      "license": "CC0 1.0 (the Freesound original); the cut is the project's own work"
+    },
+    {
       "name": "engine-accelerate.mp3",
       "key": "sha256/f434760c9909167f6745c15372b6a8f46aaa28412a3ff430ed6603834346db95.mp3",
       "bytes": 45502,

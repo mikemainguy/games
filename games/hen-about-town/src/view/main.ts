@@ -6,6 +6,7 @@ import { createGameLoop } from "@g/render";
 import "@g/shell/shell.css";
 import { createOverlays, fillCard, isPauseKey, pauseWhenHidden, seedParam } from "@g/shell";
 import { createGameAudio } from "../audio/babylonAudio";
+import { createClucks } from "../audio/clucks";
 import { createEngineSounds } from "../audio/engineSounds";
 import { type World, createWorld } from "../sim/world";
 import { BUMP_LINES, CHICK_LINES, CONTROLS_HINT, DELIVERY_LINES, chicksText, createToasts, crossingText, doneLines, errandText, flapsText } from "./hud";
@@ -27,6 +28,7 @@ const view = createView(scene, { canvas, models });
 const vehicleShape = createVehicleShapes(models.vehicles ?? {}); // each file's collision shell, for the sim's vehicle bodies
 // Engines heard from Mabel, panned as the camera faces; silent without the clips (`pnpm assets:pull`).
 const engineSounds = audio && createEngineSounds(audio);
+const clucks = audio?.clucks && createClucks(audio.clucks);
 const keyboard = createKeyboardInput(window);
 const steering = createSteering(0); // facing north, towards Mill Road
 const toasts = createToasts();
@@ -97,6 +99,7 @@ createGameLoop({
     audio?.setRunning(running());
     const feet = world.hen.feet();
     engineSounds?.update(world.vehicles, { x: feet.x, y: feet.y + 0.4, z: feet.z }, view.camera.absoluteRotation, ms / 1000);
+    clucks?.update(!!world.hen.tumble, ms / 1000); // angry while she rolls (physics movement)
     toasts.update(ms);
     hintMs = Math.max(0, hintMs - ms);
     const overlay = !session.started ? "title" : world.phase === "done" ? "done" : session.paused ? "paused" : "none";

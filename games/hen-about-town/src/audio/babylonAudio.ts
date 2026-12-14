@@ -2,6 +2,7 @@
 import { type AudioBus, type AudioEngineV2, type Quaternion, type StaticSound, type StaticSoundBuffer } from "@babylonjs/core";
 import type { Assets } from "@g/assets";
 import { createGameSound, createMusic } from "@g/audio";
+import { ANGRY_FADE, type CluckAudio } from "./clucks";
 import type { EngineAudio, Voice } from "./engineSounds";
 import type { Loop, OneShot } from "./engineState";
 
@@ -16,10 +17,18 @@ export const ENGINE_CLIPS: Record<Loop | OneShot, string> = {
 export const VOICES = 6;
 /** The theme, looped behind everything: the user's own (media/audio/Theme_1.mp3). */
 export const THEME = "theme.mp3";
+/** Her voice (audio/clucks.ts): calm clucking, a phrase at a time, and an angry loop for her tumbles. */
+export const CLUCKS = { calm: "cluck-normal.mp3", angry: "cluck-angry.mp3" };
+/** Where each phrase of her calm clucking lies in its file (s): [start, length], cut at its quiet moments. */
+export const CALM_PHRASES: [number, number][] = [[0.05, 1.8], [2.3, 0.75], [3.1, 1.05], [5.15, 1.85], [7.05, 1.5]];
+/** The calm file is a quiet recording, the angry one loud: these even them out, under the theme's 0.3. */
+const CLUCK_VOLUME = { calm: 1, angry: 0.5 };
 
 export interface GameAudio extends EngineAudio {
   /** Babylon's audio engine, for poking at from the console with `?debug`. */
   readonly engine: AudioEngineV2;
+  /** Her clucking, if its files are here. */
+  readonly clucks?: CluckAudio;
   /** Starts sound: call from the click or key that starts play (browsers allow audio only after one). */
   unlock(): Promise<void>;
   /** Pauses or resumes everything, with the game. */
@@ -32,18 +41,20 @@ export interface GameAudio extends EngineAudio {
  */
 export async function createGameAudio(assets: Assets): Promise<GameAudio | undefined> {
   const engines = Object.values(ENGINE_CLIPS).every((n) => assets.has(n));
-  if (!engines && !assets.has(THEME)) return undefined;
+  const clucking = Object.values(CLUCKS).every((n) => assets.has(n));
+  if (!engines && !assets.has(THEME) && !clucking) return undefined;
   const sound = await createGameSound();
   if (!sound) return undefined;
   const { engine } = sound;
   const load = (name: string) => engine.createSoundBufferAsync(assets.url(name)).catch(() => undefined);
-  const [buffers, music] = await Promise.all([
+  const [buffers, music, clucks] = await Promise.all([
     engines ? Promise.all(Object.values(ENGINE_CLIPS).map(load)) : [],
     assets.has(THEME) ? createMusic(engine, assets.url(THEME)) : undefined, // not spatial: the same wherever Mabel is
+    clucking ? createClucking(engine, load) : undefined, // not spatial either: she's where we hear from
   ]);
   const [idle, driving, accelerate, decelerate] = buffers;
   const engineBuffers = idle && driving && accelerate && decelerate ? { idle, driving, accelerate, decelerate } : undefined;
-  if (!engineBuffers && !music) {
+  if (!engineBuffers && !music && !clucks) {
     engine.dispose();
     return undefined;
   }
@@ -55,6 +66,7 @@ export async function createGameAudio(assets: Assets): Promise<GameAudio | undef
   return {
     engine,
     voices,
+    clucks,
     lengths: { accelerate: engineBuffers?.accelerate.duration ?? 1, decelerate: engineBuffers?.decelerate.duration ?? 1 },
     listen(x, y, z, facing: Quaternion) {
       engine.listener.position.set(x, y, z);
@@ -117,6 +129,33 @@ async function createVoice(engine: AudioEngineV2, i: number, buffers: Buffers): 
     hush,
     level(volume) {
       set("level", volume, 0.01, (v) => bus.setVolume(v, { duration: 0.25 }));
+    },
+  };
+}
+
+/** Her two clucking sounds behind CluckAudio: phrases are slices of the calm clip; the angry loop fades in and out. */
+async function createClucking(engine: AudioEngineV2, load: (name: string) => Promise<StaticSoundBuffer | undefined>): Promise<CluckAudio | undefined> {
+  const [calmBuffer, angryBuffer] = await Promise.all([load(CLUCKS.calm), load(CLUCKS.angry)]);
+  if (!calmBuffer || !angryBuffer) return undefined;
+  const calm = await engine.createSoundAsync("cluck calm", calmBuffer, { volume: CLUCK_VOLUME.calm });
+  const angry = await engine.createSoundAsync("cluck angry", angryBuffer, { loop: true, volume: 0 });
+  return {
+    phrases: CALM_PHRASES.length,
+    phrase(i) {
+      const [startOffset, duration] = CALM_PHRASES[i] ?? [0, 1];
+      calm.stop();
+      calm.play({ startOffset, duration });
+    },
+    angry(on) {
+      calm.stop();
+      if (on) {
+        angry.stop(); // from its first squawk
+        angry.play({ volume: 0 });
+        angry.setVolume(CLUCK_VOLUME.angry, { duration: 0.08 });
+      } else {
+        angry.setVolume(0, { duration: ANGRY_FADE });
+        angry.stop({ waitTime: ANGRY_FADE });
+      }
     },
   };
 }
