@@ -1,15 +1,17 @@
 import { type Mesh, MeshBuilder, PhysicsAggregate, PhysicsShapeType, type Scene } from "@babylonjs/core";
 import { type EventBus, createEventBus, createRng } from "@g/core";
 import type { FixedStepPhysics } from "@g/physics";
-import { DAZE_TICKS, SAFE_TICKS, bumpedBy, knockback } from "./bump";
+import { BUMP_SPEED, DAZE_TICKS, SAFE_TICKS, bumpedBy, knockback } from "./bump";
 import { type Chick, chickStep, chicksHome, createChicks, recordTrail, scatter } from "./chicks";
 import { type Errands, type Item, drop, errandStep, errandsDone, startErrands } from "./errands";
 import { FLAP_RISE, type Stamina, flapStep, glide, rested } from "./flight";
 import { type Hen, HEN_RADIUS, WALK_SPEED, createHen } from "./hen";
 import { type Input, clampInput } from "./input";
-import { BOUNDS, BOXES, type Box, CHICK_SPOTS, START, type Vec3, groundAt } from "./layout";
+import { BOUNDS, BOXES, type Box, CHICK_SPOTS, START, type Vec3, groundAt, nearestSidewalk } from "./layout";
+import { hopOff, nearEdge, sortContacts } from "./ride";
 import { type Signal, signalAt } from "./signal";
-import { type Traffic, type Vehicle, createTraffic } from "./traffic";
+import { LANES, type Traffic, type Vehicle, createTraffic } from "./traffic";
+import { type ShapeOf, createVehicleBodies, velocityOf } from "./vehicleBodies";
 
 export type Phase = "playing" | "done";
 
@@ -27,6 +29,8 @@ export interface WorldEvents {
 
 export interface WorldOptions {
   seed: number;
+  /** Each vehicle's collision shell, from its file; without one, it collides as its box. */
+  vehicleShape?: ShapeOf;
 }
 
 export interface World {
@@ -35,6 +39,8 @@ export interface World {
   readonly boxes: readonly { box: Box; mesh: Mesh }[];
   readonly ground: Mesh;
   readonly vehicles: readonly Vehicle[];
+  /** The vehicle she's standing on, as of the last tick: it carries her. */
+  readonly riding: Vehicle | undefined;
   readonly chicks: readonly Chick[];
   readonly errands: Readonly<Errands>;
   readonly stamina: Readonly<Stamina>;
@@ -56,7 +62,7 @@ export const WARM_TICKS = 40 * 60;
 const TRAIL_POINTS = 40;
 const DT = 1 / 60;
 
-export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: WorldOptions): World {
+export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, vehicleShape }: WorldOptions): World {
   const statics: PhysicsAggregate[] = [];
   const solid = (mesh: Mesh) => statics.push(new PhysicsAggregate(mesh, PhysicsShapeType.BOX, { mass: 0, friction: 0.5, restitution: 0 }, scene));
   const ground = MeshBuilder.CreateBox("ground", { width: BOUNDS.x1 - BOUNDS.x0 + 20, height: 1, depth: BOUNDS.z1 - BOUNDS.z0 + 20 }, scene);
@@ -72,6 +78,11 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: W
   const hen = createHen(scene, START);
   const traffic: Traffic = createTraffic(createRng(seed));
   for (let t = -WARM_TICKS; t < 0; t++) traffic.step(t, signalAt(t).light, []);
+  const bodies = createVehicleBodies(scene, vehicleShape);
+  bodies.sync(traffic.vehicles);
+  let riding: Vehicle | undefined;
+  let carriedBy: Vehicle | undefined; // what she last stood on, if a vehicle: it never bumps her
+  let hopping = false; // off a vehicle: no steering till she lands
 
   const events = createEventBus<WorldEvents>();
   const stamina = rested();
@@ -83,6 +94,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: W
 
   function bump(tick: number, by: Vehicle, feet: Vec3) {
     hen.knock(knockback(by, feet));
+    [riding, carriedBy] = [undefined, undefined];
     drop(errands, { ...feet, y: groundAt(feet.x, feet.z, 0, feet.y + 0.2) });
     scatter(chicks);
     [dazed, safe] = [DAZE_TICKS, SAFE_TICKS];
@@ -95,6 +107,9 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: W
     boxes,
     ground,
     vehicles: traffic.vehicles,
+    get riding() {
+      return riding;
+    },
     chicks,
     errands,
     stamina,
@@ -117,7 +132,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: W
       const pressed = input.flap && !held;
       held = input.flap;
       if (dazed > 0) dazed--;
-      else hen.walk(input.x * WALK_SPEED, input.z * WALK_SPEED);
+      else if (!hopping) hen.walk(input.x * WALK_SPEED, input.z * WALK_SPEED);
       if (flapStep(stamina, pressed && dazed === 0, hen.grounded)) {
         hen.rise(FLAP_RISE);
         events.emit("flap", { tick });
@@ -125,15 +140,27 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: W
         const vy = glide(hen.velocity.y, input.flap && dazed === 0);
         if (vy !== hen.velocity.y) hen.rise(vy);
       }
+      // Traffic first, then the vehicles' bodies follow it through the physics step: she rides where they're drawn.
+      const out = chicks.filter((c) => c.state !== "home");
+      for (const v of traffic.step(tick, signal.light, riding ? out : [hen.feet(), ...out])) events.emit("honk", { vehicle: v });
+      bodies.sync(traffic.vehicles);
       physics.step();
-      hen.observe(floor);
+      const { under, hit } = sortContacts(hen.contacts, bodies.vehicleOf, hen.mesh.position.y, HEN_RADIUS, carriedBy);
+      hen.observe(floor, under && velocityOf(under));
+      riding = hen.grounded ? under : undefined;
+      if (hen.grounded) [carriedBy, hopping] = [under, false];
 
       const feet = hen.feet();
-      const out = chicks.filter((c) => c.state !== "home");
-      for (const v of traffic.step(tick, signal.light, [feet, ...out])) events.emit("honk", { vehicle: v });
+      if (riding && nearEdge(feet.x, LANES[riding.lane]!.dir)) {
+        hen.knock(hopOff(feet, nearestSidewalk(feet))); // off before the edge of town; the car she leaves can't bump her
+        [riding, hopping] = [undefined, true];
+        events.emit("flap", { tick });
+      }
       if (safe > 0) safe--;
       else {
-        const by = bumpedBy(traffic.vehicles, feet, HEN_RADIUS);
+        // Hit by a moving vehicle's side (never landing on one), or caught on the road by one.
+        const onRoad = !carriedBy && feet.y < groundAt(feet.x, feet.z, 0, feet.y + 0.2) + 0.3;
+        const by = hit && hit.v > BUMP_SPEED ? hit : onRoad ? bumpedBy(traffic.vehicles, feet, HEN_RADIUS) : undefined;
         if (by) bump(tick, by, feet);
       }
       chicks.forEach((c, i) => {
@@ -154,6 +181,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: W
     },
     dispose() {
       hen.dispose();
+      bodies.dispose();
       for (const s of statics) s.dispose();
       ground.dispose();
       for (const { mesh } of boxes) mesh.dispose();

@@ -32,7 +32,7 @@ Mabel the hen runs the day's errands around the little town of Puddleford, which
 ## Win and lose
 
 - **The day is done** when the three deliveries are made and the three lost chicks are home. A card then says so, with how many bumps it took.
-- **No losing.** A vehicle that hits Mabel bumps her: she's knocked back in a puff of feathers and dazed for a moment. What she carries drops where she was hit, and her chicks scatter to the nearest sidewalk. Nothing else is lost.
+- **No losing.** A vehicle that hits Mabel from the side bumps her (landing or standing on one never does): she's knocked back in a puff of feathers and dazed for a moment. What she carries drops where she was hit, and her chicks scatter to the nearest sidewalk. Nothing else is lost.
 - **Restart:** "Another day" builds the town again from the next seed (the traffic changes; the map doesn't).
 
 ## The town (slice 1)
@@ -55,7 +55,7 @@ Invisible walls keep Mabel within the neighbourhood; the roads run on past them 
 |---|---|---|
 | Mabel | dynamic sphere (r 0.25) | Walks by input; flaps (stamina); glides while flap is held; knocked back by a bump |
 | Ground, sidewalks, fences, walls, houses, the coop | static boxes | What she stands on and walks into; `groundAt` reads the same boxes |
-| Vehicles | the user's car pack (two cars, a truck, a tractor), boxes without it | Cars, trucks and tractors drive their lane, keep their distance, stop for the red light, and brake (and honk) for a hen or chick in the lane when the driver notices |
+| Vehicles | animated (kinematic) bodies the traffic moves: each file's simplified collision shell (about 300 triangles), or its kind's box without one | Cars, trucks and tractors drive their lane, keep their distance, stop for the red light, and brake (and honk) for a hen or chick in the lane when the driver notices. Solid: she stands on them and is stopped by their sides |
 | Chicks | none: kinematic points | Lost until Mabel comes near, then follow her trail in a line; scatter on a bump; home at the coop |
 | Barnaby, Gertrude | none | Stand in their yards; take a delivery and give the next |
 
@@ -63,7 +63,8 @@ Invisible walls keep Mabel within the neighbourhood; the roads run on past them 
 
 - **Stamina:** 3 flaps. Each sets her rise to 3.3 m/s (about 0.55 m each). On the ground, flaps refill one per 0.5 s.
 - **Glide:** holding flap while falling caps the fall at 2 m/s.
-- **Reach:** about one lane at most; never across a road. A car (1.5 m) can be flapped over; a truck (3.4 m) or a tractor (3 m) can't.
+- **Reach:** about one lane at most; never across a road. Three flaps lift her about 1.65 m: onto car-2's roof (1.3 m), car-1's bonnet or bed (about 1.2 m, its roof at 1.8 m is out of reach) or a tractor's bonnet (1.5 m); a truck's box (3.4 m) only from something else.
+- **Riding:** a vehicle she stands on carries her: her walking is relative to what she last stood on, so she can walk about on a moving roof, and jump from one vehicle to another (keeping its speed in the air). Nearing the edge of town on one, she hops off onto the nearest sidewalk, steering held till she lands. The vehicle she rides (or just hopped off) never bumps her.
 - Upgrades come in later slices.
 
 ## Traffic
@@ -123,6 +124,7 @@ The map is fixed. The seed decides the traffic: gaps, trucks and tractors, paint
 ## Test plan
 
 - [ ] A scripted player who **finishes the day**: crosses on the walk sign and in gaps, makes every delivery and brings every chick home
+- [ ] Dropped onto a vehicle, she lands without a bump, and it carries her (its box, and a triangle shell)
 - [ ] A scripted player who walks into traffic and **gets bumped**: the item drops, chicks scatter, and she can pick it up again
 - [ ] `assertDeterministic` over a scripted run
 - [ ] Pure rules: flight, signal, traffic (following, stopping, noticing), chicks, errands, the bump test, `groundAt`

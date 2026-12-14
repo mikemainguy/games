@@ -12,6 +12,7 @@ import { BUMP_LINES, CHICK_LINES, CONTROLS_HINT, DELIVERY_LINES, chicksText, cre
 import { createKeyboardInput } from "./keyboard";
 import { assets, loadModels } from "./loadModels";
 import { createSteering } from "./steering";
+import { createVehicleShapes } from "./vehicleModels";
 import { createView } from "./view";
 
 const STEP_MS = 1000 / 60;
@@ -23,13 +24,14 @@ const scene = new Scene(engine);
 const physics = enablePhysics(scene, await initPhysics(), { stepMs: STEP_MS });
 const [models, audio] = await Promise.all([loadModels(scene), createGameAudio(assets)]);
 const view = createView(scene, { canvas, models });
+const vehicleShape = createVehicleShapes(models.vehicles ?? {}); // each file's collision shell, for the sim's vehicle bodies
 // Engines heard from Mabel, panned as the camera faces; silent without the clips (`pnpm assets:pull`).
 const engineSounds = audio && createEngineSounds(audio);
 const keyboard = createKeyboardInput(window);
 const steering = createSteering(0); // facing north, towards Mill Road
 const toasts = createToasts();
 window.addEventListener("resize", () => engine.resize());
-if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { scene, audio }); // for poking at the scene from the console
+if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { scene, audio, world: () => world }); // for poking at the scene from the console
 
 let seed = seedParam(location.search, Math.random); // `?seed=123` replays one day's traffic (docs/framework/shell.md)
 let world!: World;
@@ -38,7 +40,7 @@ let hintMs = 9000;
 
 const newDay = () => {
   world?.dispose();
-  world = createWorld(scene, physics, { seed: seed++ });
+  world = createWorld(scene, physics, { seed: seed++, vehicleShape });
   view.dress(world);
   steering.reset(0);
   session.paused = false;

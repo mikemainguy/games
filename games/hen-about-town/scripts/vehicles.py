@@ -6,7 +6,8 @@ the bodywork onto a `paint` material (and a truck's box onto `cargo`) for the
 game to colour per vehicle, joins each vehicle into one mesh, and stands it
 facing glTF +Z (Babylon's +z) on the origin, in metres. Its wheels come out as
 their own objects, "wheel 0", "wheel 1"…, each pivoting on its axle, so the
-game can roll them.
+game can roll them. A "collider" object is the closed, simplified shell the
+game's physics uses (scripts/collider.py); the game never draws it.
 
   Blender -b --python scripts/vehicles.py -- <media/chicken> <games/hen-about-town/assets>
 """
@@ -15,6 +16,7 @@ import bpy, mathutils
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mesh_parts import keep_only, loose_parts, welded_parts  # noqa: E402
+from collider import make_collider  # noqa: E402
 
 SRC, OUT = sys.argv[sys.argv.index("--") + 1:][:2]
 PALETTE = "color_256x256.jpg"
@@ -144,6 +146,7 @@ for src, out, front, painted in VEHICLES:
     car.data.update()
     car.data.update()
     wheels = split_wheels(car)
+    shell = make_collider([car, *wheels])
     size = hi - lo
-    print(f"VEHICLE {out}: {size.x:.2f} wide, {size.y:.2f} long, {size.z:.2f} tall; faces {counts}; wheels {[(round(w.location.y, 2), round(w.location.z, 2), len(w.data.polygons)) for w in wheels]}")
+    print(f"VEHICLE {out}: {size.x:.2f} wide, {size.y:.2f} long, {size.z:.2f} tall; faces {counts}; wheels {[(round(w.location.y, 2), round(w.location.z, 2), len(w.data.polygons)) for w in wheels]}; collider {len(shell.data.polygons)} triangles")
     bpy.ops.export_scene.gltf(filepath=f"{OUT}/{out}", export_format="GLB", use_selection=False, export_apply=True)

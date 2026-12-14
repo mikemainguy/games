@@ -1,7 +1,10 @@
 import { AssetContainer, MeshBuilder, PBRMaterial, type Scene, TransformNode } from "@babylonjs/core";
 
-/** Like a loaded vehicle GLB: a mirrored glTF root over a body (one mesh per material, 5 m long) and a wheel node on its axle at (1, 0.4, 1.5). */
-export function fakeVehicle(scene: Scene, materials = ["palette", "paint"]) {
+/**
+ * Like a loaded vehicle GLB: a mirrored glTF root over a body (one mesh per material, 5 m long), a wheel node on
+ * its axle at (1, 0.4, 1.5) and, if asked, a collision shell "collider" (a box, 6 m long, so it can't set the fit).
+ */
+export function fakeVehicle(scene: Scene, materials = ["palette", "paint"], collider = false) {
   const root = new TransformNode("__root__", scene);
   root.scaling.z = -1;
   const container = new AssetContainer(scene);
@@ -23,6 +26,12 @@ export function fakeVehicle(scene: Scene, materials = ["palette", "paint"]) {
   tyre.parent = wheel;
   container.transformNodes.push(wheel);
   container.meshes.push(tyre);
+  if (collider) {
+    const shell = MeshBuilder.CreateBox("collider", { width: 2, height: 1.5, depth: 6 }, scene);
+    shell.position.y = 0.75;
+    shell.parent = root;
+    container.meshes.push(shell);
+  }
   container.removeAllFromScene();
   return container;
 }
