@@ -37,6 +37,19 @@ describe("planning a sync", () => {
     const stopped = { assets: [{ ...previous.assets[0]!, license: "" }] }; // the last sync stopped before uploading
     expect(plan(stopped, [{ name: "plush.glb", sha256: A, bytes: 10 }]).upload).toHaveLength(1);
   });
+
+  it("uploads, once the sources and licences are filled in, what a stopped sync left pending", () => {
+    const scanned = [{ name: "car.glb", sha256: A, bytes: 10 }];
+    const first = plan({ assets: [] }, scanned); // stops: no source or licence yet
+    expect(first.undocumented).toEqual(["car.glb"]);
+    expect(first.manifest.pending).toEqual(["car.glb"]);
+    const filled = { ...first.manifest, assets: first.manifest.assets.map((f) => ({ ...f, source: "pack", license: "RF" })) };
+    const second = plan(parseManifest(formatManifest(filled)), scanned); // same key as written, but never uploaded
+    expect(second.upload.map((f) => f.name)).toEqual(["car.glb"]);
+    expect(second.manifest.pending).toBeUndefined();
+    expect(plan(second.manifest, scanned).upload).toHaveLength(0);
+    expect(() => parseManifest('{"assets":[],"pending":[1]}')).toThrow(/pending/);
+  });
 });
 
 describe("the manifest file", () => {

@@ -128,4 +128,4 @@ The map is fixed. The seed decides the traffic: gaps, trucks and tractors, paint
 
 ## Open questions
 
-- Each animal's source and licence, before they go to R2.
+- None open. (Settled: the hen, rooster, goose and car pack are the user's CGTrader Royalty Free models, in R2.)

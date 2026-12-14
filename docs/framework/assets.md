@@ -6,7 +6,7 @@ Meshes, textures, audio and video don't go in git: they live in the Cloudflare R
 
 1. Put the file in the game's `assets/` folder (`games/<slug>/assets/`, gitignored), e.g. `games/punch/assets/plush.glb`.
 2. Run `pnpm assets:sync <slug>`. It hashes every file there (sha256) and rewrites `assets.manifest.json`.
-3. The first time, it stops: fill in `source` (who made it, from what) and `license` for the new entry. The repo and the site are public, so every asset says where it came from. **Never sync a file you may not redistribute.**
+3. The first time, it stops: fill in `source` (who made it, from what) and `license` for the new entry. It lists the files it didn't upload under `pending` in the manifest, so the next run uploads them. The repo and the site are public, so every asset says where it came from. **Never sync a file you may not redistribute.**
 4. Run `pnpm assets:sync <slug>` again: it uploads new or changed files with `wrangler r2 object put --remote` (wrangler must be logged in to the account), and you commit the manifest.
 
 `--all` re-uploads everything. Files removed from the folder leave the manifest; their R2 objects stay (garbage collection comes later).

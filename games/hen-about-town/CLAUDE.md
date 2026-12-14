@@ -24,7 +24,7 @@ Mabel the hen runs a day's errands round Puddleford, crossing its roads. Built f
 | `SPEC.md` | What the game is: the spec it was built from | Keep it current; scope cuts go here |
 | `game.json` | The portal card: slug, title, status, release date… | See docs/framework/portal.md. Set `status: "live"` and `released` when it ships. |
 | `thumbnail.png` | Optional card image | ≤100 KB; otherwise a title card is generated |
-| `assets.manifest.json` | Assets in R2 | The hen, rooster, goose and four vehicles. Their licence is still empty, so `pnpm assets:sync hen-about-town` won't upload until the user fills it in ([docs/framework/assets.md](../../docs/framework/assets.md)) |
+| `assets.manifest.json` | Assets in R2 | The hen, rooster, goose and four vehicles. All the user's CGTrader Royalty Free models. After changing one, `pnpm assets:sync hen-about-town` ([docs/framework/assets.md](../../docs/framework/assets.md)) |
 
 ## How a tick works
 

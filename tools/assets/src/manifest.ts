@@ -18,6 +18,8 @@ export interface AssetEntry {
 
 export interface Manifest {
   assets: AssetEntry[];
+  /** Written by a sync that stopped for missing sources or licences: the files it would have uploaded, uploaded next time. */
+  pending?: string[];
 }
 
 /** A file found in the game's assets/ folder. */
@@ -85,11 +87,13 @@ export function plan(previous: Manifest, scanned: ScannedFile[], { all = false }
       return { name: s.name, key: keyFor(s.sha256, s.name), bytes: s.bytes, type: contentType(s.name), source: old?.source ?? "", license: old?.license ?? "" };
     });
   const undocumented = files.filter((f) => !f.source.trim() || !f.license.trim()).map((f) => f.name);
-  // A manifest with an undocumented entry was written by a sync that stopped before uploading anything, so its
-  // keys say nothing about what's in R2: upload everything this time.
+  // A sync that stops writes the new keys anyway, so the next one can't tell from them what reached R2: it reads
+  // `pending` instead (and, from manifests older than that, an entry still undocumented means everything).
   const stopped = previous.assets.some((f) => !f.source.trim() || !f.license.trim());
-  const upload = files.filter((f) => all || stopped || before.get(f.name)?.key !== f.key);
-  return { manifest: { assets: files }, undocumented, upload };
+  const pending = new Set(previous.pending ?? []);
+  const upload = files.filter((f) => all || stopped || pending.has(f.name) || before.get(f.name)?.key !== f.key);
+  const manifest: Manifest = undocumented.length > 0 && upload.length > 0 ? { assets: files, pending: upload.map((f) => f.name) } : { assets: files };
+  return { manifest, undocumented, upload };
 }
 
 /** Reads a manifest's JSON, checking its shape. */
@@ -101,6 +105,9 @@ export function parseManifest(json: string): Manifest {
       if (typeof f[field] !== "string") throw new Error(`assets.manifest.json: ${f.name ?? "an entry"} has no ${field}`);
     }
     if (!/^sha256\/[0-9a-f]{64}\.[a-z0-9]{1,8}$/.test(f.key)) throw new Error(`assets.manifest.json: ${f.name} has a malformed key`);
+  }
+  if (data.pending !== undefined && !(Array.isArray(data.pending) && data.pending.every((n) => typeof n === "string"))) {
+    throw new Error("assets.manifest.json: pending should be a list of file names");
   }
   return data as Manifest;
 }
