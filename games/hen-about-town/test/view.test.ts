@@ -8,6 +8,7 @@ import { createWorld } from "../src/sim/world";
 import { HEN_CLIPS, WINGS } from "../src/view/henView";
 import { FLAT, createView } from "../src/view/view";
 import { DAY_ROUTE, routePlayer } from "./player";
+import { fakeVehicle } from "./fakeVehicle";
 
 /** A tiny rigged model, like a loaded GLB: a 1 m box under a root, wing bones, and one clip per name. */
 function fakeGlb(scene: AssetContainer["scene"], clips: string[]) {
@@ -34,7 +35,7 @@ async function run(withModels: boolean) {
   const { engine, scene, physics, dispose } = await createHeadlessScene();
   allowRawCubeTextures(engine);
   const clips = [...new Set(Object.values(HEN_CLIPS))];
-  const models = withModels ? { hen: fakeGlb(scene, clips), barnaby: fakeGlb(scene, ["Idle"]), gertrude: fakeGlb(scene, ["Idle"]) } : {};
+  const models = withModels ? { hen: fakeGlb(scene, clips), barnaby: fakeGlb(scene, ["Idle"]), gertrude: fakeGlb(scene, ["Idle"]), vehicles: { car1: fakeVehicle(scene), truck: fakeVehicle(scene) } } : {};
   const view = createView(scene, { textureSize: 8, models, shadows: withModels });
   const world = createWorld(scene, physics, { seed: 2 });
   view.dress(world);

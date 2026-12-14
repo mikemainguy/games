@@ -1,6 +1,22 @@
 {
   "assets": [
     {
+      "name": "car-1.glb",
+      "key": "sha256/b1b88814be13444fcc5a9e11859688eb09aaf9478c52873bd3cde7e187775cf2.glb",
+      "bytes": 645396,
+      "type": "model/gltf-binary",
+      "source": "The user's low-poly car pack (Car_01.glb in media/chicken/, from LowPoly_Cars_01), with its colour palette put back and its bodywork split onto a paint material by scripts/vehicles.py",
+      "license": ""
+    },
+    {
+      "name": "car-2.glb",
+      "key": "sha256/238f8e8285bbdbeb85f0209c8c3bc52571193f5c3df2c22427709a2099e37a55.glb",
+      "bytes": 404772,
+      "type": "model/gltf-binary",
+      "source": "The user's low-poly car pack (Car_02.glb in media/chicken/, from LowPoly_Cars_01), with its colour palette put back and its bodywork split onto a paint material by scripts/vehicles.py",
+      "license": ""
+    },
+    {
       "name": "goose.glb",
       "key": "sha256/dbee249e73f2bf5cc1a8b20aa4b17f6ce42bc8ab15fd1e359d8f4bd5e604adb6.glb",
       "bytes": 7044268,
@@ -22,6 +38,22 @@
       "bytes": 5309752,
       "type": "model/gltf-binary",
       "source": "Barnaby: the user's SK_Rooster model (media/chicken/Rooster/SK_Rooster.blend), exported to GLB with its clips",
+      "license": ""
+    },
+    {
+      "name": "tractor.glb",
+      "key": "sha256/936b055dae51e2b7844e156b64647bfc1c392cf3ca3d046912204cd041bf0902.glb",
+      "bytes": 296824,
+      "type": "model/gltf-binary",
+      "source": "The user's low-poly car pack (Tractor_01.glb in media/chicken/, from LowPoly_Cars_01), with its colour palette put back and its bodywork split onto a paint material by scripts/vehicles.py",
+      "license": ""
+    },
+    {
+      "name": "truck.glb",
+      "key": "sha256/ab0e487a39ff977a75934da60b026f24845ee8a4fc81f5f292f5627f63da3b4c.glb",
+      "bytes": 604656,
+      "type": "model/gltf-binary",
+      "source": "The user's low-poly car pack (Truck_01.glb in media/chicken/, from LowPoly_Cars_01), with its colour palette put back and its bodywork split onto a paint material by scripts/vehicles.py",
       "license": ""
     }
   ]

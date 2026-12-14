@@ -11,12 +11,14 @@ import { type Neighbours, createNeighbours } from "./neighbours";
 import { createNature } from "./nature";
 import { createStreets } from "./streets";
 import { type Town, dressTown } from "./town";
+import type { VehicleFiles } from "./vehicleModels";
 import { type Vehicles, createVehicles } from "./vehicles";
 
 export interface Models {
   hen?: AssetContainer;
   barnaby?: AssetContainer;
   gertrude?: AssetContainer;
+  vehicles?: VehicleFiles;
 }
 
 export interface ViewOptions {
@@ -92,7 +94,7 @@ export function createView(scene: Scene, { canvas, models = {}, textureSize, sha
       vehicles?.dispose();
       chicks?.dispose();
       town = dressTown(scene, world, looks);
-      vehicles = createVehicles(scene, looks);
+      vehicles = createVehicles(scene, looks, models.vehicles);
       chicks = createChickModels(scene, looks, world.chicks.length);
     },
     animate(world, ms, heading) {

@@ -7,8 +7,9 @@ import type { Models } from "./view";
 /** The game's models, from R2 by content hash (games/hen-about-town/assets.manifest.json). */
 const assets = createAssets(manifest);
 
-/** Mabel, Barnaby and Gertrude, from the user's animal files (media/chicken/); any that's missing is drawn from shapes. */
+/** Mabel, Barnaby, Gertrude and the traffic, from the user's files (media/chicken/); any that's missing is drawn from shapes. */
 export async function loadModels(scene: Scene): Promise<Models> {
-  const [hen, barnaby, gertrude] = await Promise.all(["hen.glb", "rooster.glb", "goose.glb"].map((name) => tryLoadMesh(scene, assets, name)));
-  return { hen, barnaby, gertrude };
+  const names = ["hen.glb", "rooster.glb", "goose.glb", "car-1.glb", "car-2.glb", "truck.glb", "tractor.glb"];
+  const [hen, barnaby, gertrude, car1, car2, truck, tractor] = await Promise.all(names.map((name) => tryLoadMesh(scene, assets, name)));
+  return { hen, barnaby, gertrude, vehicles: { car1, car2, truck, tractor } };
 }

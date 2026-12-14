@@ -55,7 +55,7 @@ Invisible walls keep Mabel within the neighbourhood; the roads run on past them 
 |---|---|---|
 | Mabel | dynamic sphere (r 0.25) | Walks by input; flaps (stamina); glides while flap is held; knocked back by a bump |
 | Ground, sidewalks, fences, walls, houses, the coop | static boxes | What she stands on and walks into; `groundAt` reads the same boxes |
-| Vehicles | none: lane movers in the sim | Cars and trucks drive their lane, keep their distance, stop for the red light, and brake (and honk) for a hen or chick in the lane when the driver notices |
+| Vehicles | the user's car pack (two cars, a truck, a tractor), boxes without it | Cars, trucks and tractors drive their lane, keep their distance, stop for the red light, and brake (and honk) for a hen or chick in the lane when the driver notices |
 | Chicks | none: kinematic points | Lost until Mabel comes near, then follow her trail in a line; scatter on a bump; home at the coop |
 | Barnaby, Gertrude | none | Stand in their yards; take a delivery and give the next |
 
@@ -63,15 +63,17 @@ Invisible walls keep Mabel within the neighbourhood; the roads run on past them 
 
 - **Stamina:** 3 flaps. Each sets her rise to 3.3 m/s (about 0.55 m each). On the ground, flaps refill one per 0.5 s.
 - **Glide:** holding flap while falling caps the fall at 2 m/s.
-- **Reach:** about one lane at most; never across a road. A car (1.45 m) can be flapped over; a truck (3 m) can't.
+- **Reach:** about one lane at most; never across a road. A car (1.5 m) can be flapped over; a truck (3.4 m) or a tractor (3 m) can't.
 - Upgrades come in later slices.
 
 ## Traffic
 
 | Lane | Vehicles | Speed | Gap |
 |---|---|---|---|
-| Mill Road, each way | cars, sometimes a truck | 11 m/s (trucks 8.5) | about 2.5–7 s |
-| Elm Lane, each way | cars | 7 m/s | about 7–16 s |
+| Mill Road, each way | cars; 15% trucks, 8% tractors | 11 m/s (trucks 8.5, tractors 4.4) | about 2.5–7 s |
+| Elm Lane, each way | cars; 15% tractors | 7 m/s (tractors 2.8) | about 7–16 s |
+
+A tractor is slow, and nobody overtakes: it holds up whatever's behind it.
 
 - **The signal:** cars get green 14 s, then yellow 3 s, then red 9 s, when Mill Road's crosswalk shows walk. A car that can still stop at its stop line on yellow or red does.
 - **Drivers react:** most drivers (75%, decided per vehicle by the seed) notice a hen or chick in their lane ahead. They brake, and honk.
@@ -92,7 +94,7 @@ None. The end card counts bumps, just for fun.
 
 ## Levels and randomness
 
-The map is fixed. The seed decides the traffic: gaps, trucks, and which drivers notice.
+The map is fixed. The seed decides the traffic: gaps, trucks and tractors, paint, and which drivers notice.
 
 ## Scope
 
@@ -102,7 +104,7 @@ The map is fixed. The seed decides the traffic: gaps, trucks, and which drivers 
 - [ ] Walk, turn, flap, glide, bump
 - [ ] Traffic with the signal and drivers who react
 - [ ] The three-delivery chain and the chicks
-- [ ] Hen, rooster and goose models from R2, with primitive stand-ins when they're missing; vehicles from shapes
+- [ ] Hen, rooster and goose models from R2, and the user's vehicles, with primitive stand-ins when any is missing
 
 ### Cut if late
 
@@ -110,11 +112,11 @@ The map is fixed. The seed decides the traffic: gaps, trucks, and which drivers 
 
 ### Later (backlog)
 
-- The day clock and rush hour; more districts; rivers, rails, the market and the highway; neighbour requests and collectibles; flap upgrades; the coop's chicks and decorations; real vehicle models; touch controls; sound.
+- The day clock and rush hour; more districts; rivers, rails, the market and the highway; neighbour requests and collectibles; flap upgrades; the coop's chicks and decorations; touch controls; sound.
 
 ## Assets
 
-`assets/` (gitignored, in R2 by content hash): `hen.glb` (SK_Chicken), `rooster.glb` (SK_Rooster), `goose.glb` (SK_Goose, trimmed to the clips it needs), exported from the user's files in `media/chicken/`. Vehicles, the town and the chicks are primitives for now.
+`assets/` (gitignored, in R2 by content hash): `hen.glb` (SK_Chicken), `rooster.glb` (SK_Rooster), `goose.glb` (SK_Goose, trimmed to the clips it needs), exported from the user's files in `media/chicken/`. `car-1.glb`, `car-2.glb`, `truck.glb`, `tractor.glb` are made by `scripts/vehicles.py` from the user's low-poly car pack exports and its palette image (also in `media/chicken/`): the palette put back, the bodywork on a `paint` material the game colours per vehicle (a truck's box on `cargo`), each one mesh facing +z. The town and the chicks are primitives for now.
 
 ## Test plan
 

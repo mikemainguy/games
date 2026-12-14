@@ -2,10 +2,11 @@ import type { Rng } from "@g/core";
 import { CROSSWALK, ELM_LANE, MILL_ROAD, ROAD_END, STOP_GAP, type Vec3 } from "./layout";
 import type { Light } from "./signal";
 
-/** Vehicles are shapes for now (SPEC.md): a car can be flapped over, a truck can't. */
+/** A car can be flapped over; a truck or a tractor can't, and a tractor holds everyone up. Sized like the user's models (scripts/vehicles.py). */
 export const KINDS = {
-  car: { length: 4.3, width: 1.8, height: 1.45, speed: 1 },
-  truck: { length: 7, width: 2.3, height: 3, speed: 0.78 },
+  car: { length: 4.6, width: 1.9, height: 1.5, speed: 1 },
+  truck: { length: 9, width: 2.5, height: 3.4, speed: 0.78 },
+  tractor: { length: 4.4, width: 2.5, height: 3, speed: 0.4 },
 } as const;
 export type Kind = keyof typeof KINDS;
 
@@ -19,8 +20,9 @@ export interface Lane {
   limit: number;
   /** Seconds between vehicles, at least and at most. */
   gap: [number, number];
-  /** How many vehicles are trucks. */
+  /** How many vehicles are trucks, and how many tractors; the rest are cars. */
   trucks: number;
+  tractors: number;
   /** Mill Road's lanes stop for the signal, with their fronts here (in travel distance, see `travel`). */
   stopAt?: number;
 }
@@ -28,10 +30,10 @@ export interface Lane {
 const half = (r: { z0: number; z1: number }) => (r.z1 - r.z0) / 4;
 /** The slice's four lanes: Mill Road busy and signalled, Elm Lane quiet. Traffic keeps right: eastbound in the south lane. */
 export const LANES: Lane[] = [
-  { name: "Mill Road east", z: MILL_ROAD.z0 + half(MILL_ROAD), dir: 1, limit: 11, gap: [2.5, 7], trucks: 0.2, stopAt: CROSSWALK.x0 - STOP_GAP },
-  { name: "Mill Road west", z: MILL_ROAD.z1 - half(MILL_ROAD), dir: -1, limit: 11, gap: [2.5, 7], trucks: 0.2, stopAt: -(CROSSWALK.x1 + STOP_GAP) },
-  { name: "Elm Lane east", z: ELM_LANE.z0 + half(ELM_LANE), dir: 1, limit: 7, gap: [7, 16], trucks: 0 },
-  { name: "Elm Lane west", z: ELM_LANE.z1 - half(ELM_LANE), dir: -1, limit: 7, gap: [7, 16], trucks: 0 },
+  { name: "Mill Road east", z: MILL_ROAD.z0 + half(MILL_ROAD), dir: 1, limit: 11, gap: [2.5, 7], trucks: 0.15, tractors: 0.08, stopAt: CROSSWALK.x0 - STOP_GAP },
+  { name: "Mill Road west", z: MILL_ROAD.z1 - half(MILL_ROAD), dir: -1, limit: 11, gap: [2.5, 7], trucks: 0.15, tractors: 0.08, stopAt: -(CROSSWALK.x1 + STOP_GAP) },
+  { name: "Elm Lane east", z: ELM_LANE.z0 + half(ELM_LANE), dir: 1, limit: 7, gap: [7, 16], trucks: 0, tractors: 0.15 },
+  { name: "Elm Lane west", z: ELM_LANE.z1 - half(ELM_LANE), dir: -1, limit: 7, gap: [7, 16], trucks: 0, tractors: 0.15 },
 ];
 
 /** Brakes for a light or the car ahead (m/s²), hard for a hen in the road, and pulls away gently. */
@@ -104,7 +106,8 @@ export function createTraffic(rng: Rng, lanes: Lane[] = LANES): Traffic {
   const spawn = (tick: number, i: number) => {
     const lane = lanes[i]!;
     const last = vehicles.filter((v) => v.lane === i).reduce<Vehicle | undefined>((a, v) => (!a || v.t < a.t ? v : a), undefined);
-    const kind: Kind = rng.next() < lane.trucks ? "truck" : "car";
+    const roll = rng.next();
+    const kind: Kind = roll < lane.trucks ? "truck" : roll < lane.trucks + lane.tractors ? "tractor" : "car";
     const t = -ROAD_END;
     if (last && rear(last) < t + KINDS[kind].length / 2 + KEEP + 4) return; // the road's backed up: try again next tick
     vehicles.push({ id: ids++, lane: i, kind, t, v: lane.limit * KINDS[kind].speed, attentive: rng.next() < ATTENTIVE, honked: false, paint: rng.int(0, 5) });

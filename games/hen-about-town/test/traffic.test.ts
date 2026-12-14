@@ -2,9 +2,9 @@ import { createRng } from "@g/core";
 import { describe, expect, it } from "vitest";
 import { type Chick, alongTrail, chickStep, chicksHome, createChicks, recordTrail, scatter } from "../src/sim/chicks";
 import { MILL_ROAD, PLACES } from "../src/sim/layout";
-import { LANES, type Lane, type Vehicle, createTraffic, obstacleAhead, stopsForLight } from "../src/sim/traffic";
+import { KINDS, LANES, type Lane, type Vehicle, createTraffic, obstacleAhead, stopsForLight } from "../src/sim/traffic";
 
-const lane: Lane = { ...LANES[0]!, gap: [3, 3.5], trucks: 0 };
+const lane: Lane = { ...LANES[0]!, gap: [3, 3.5], trucks: 0, tractors: 0 };
 const run = (ticks: number, light: "green" | "red", things: { x: number; y: number; z: number }[] = [], seed = 1) => {
   const traffic = createTraffic(createRng(seed), [lane]);
   const honks: Vehicle[] = [];
@@ -25,7 +25,7 @@ describe("traffic", () => {
     const stopped = vehicles.filter((v) => v.v < 0.05).sort((a, b) => b.t - a.t);
     expect(stopped.length).toBeGreaterThan(3);
     expect(stopped[0]!.t + 2.15).toBeLessThanOrEqual(lane.stopAt! + 0.01);
-    for (let i = 1; i < stopped.length; i++) expect(stopped[i - 1]!.t - stopped[i]!.t).toBeGreaterThan(4.3 + 1.5);
+    for (let i = 1; i < stopped.length; i++) expect(stopped[i - 1]!.t - stopped[i]!.t).toBeGreaterThan(KINDS.car.length + 1.5);
   });
 
   it("runs a red it can't stop for, and stops for a yellow only when it can stop gently", () => {
@@ -43,7 +43,7 @@ describe("traffic", () => {
     if (first.attentive) expect(first.v).toBeLessThan(0.05);
     expect(honks.length).toBeGreaterThan(0);
     const car = { ...first, t: -10 };
-    expect(obstacleAhead(car, [hen], [lane])).toBeCloseTo(10 - 2.15);
+    expect(obstacleAhead(car, [hen], [lane])).toBeCloseTo(10 - KINDS.car.length / 2); // from its front bumper
     expect(obstacleAhead(car, [{ ...hen, z: MILL_ROAD.z0 - 1 }], [lane])).toBeUndefined();
     expect(obstacleAhead(car, [{ ...hen, y: 2 }], [lane])).toBeUndefined();
     expect(obstacleAhead(car, [{ ...hen, x: 40 }], [lane])).toBeUndefined();

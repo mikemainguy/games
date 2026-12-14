@@ -6,7 +6,7 @@ Mabel the hen runs a day's errands round Puddleford, crossing its roads. Built f
 
 - `src/sim/layout.ts`: the town as plain numbers (roads, sidewalks, fences, houses, the pond, where the neighbours and chicks are). Every box is both a physics body and something the view dresses.
 - `src/sim/world.ts`: the tick (input → walk/flap → physics → traffic → bump → chicks → errands) and its events. `flight.ts` is the stamina flaps (3, refill on the ground), `traffic.ts` the lanes and drivers (attentive ones stop for her, the rest honk), `signal.ts` the crossing's light cycle, `bump.ts` the knockback, `errands.ts` the delivery chain (letter → seed → pie), `chicks.ts` the following line.
-- Vehicles are shapes for now (`src/view/vehicles.ts`); the user will look for vehicle models later.
+- **Vehicles are the user's car pack** (`car-1.glb`, `car-2.glb`, `truck.glb`, `tractor.glb`), made by `scripts/vehicles.py` in background Blender from the pack's GLBs and palette image in `media/chicken/`: the pack colours parts by UVs into the palette, so the script puts it back and moves the bodywork onto a `paint` material. `src/view/vehicleModels.ts` merges each file into one mesh, fits it to the sim's length (`KINDS`) and makes one hidden source per file and paint, which every vehicle instances. Without a file, `vehicles.ts` builds that kind from boxes. Re-run the script after changing the pack, then `pnpm assets:sync hen-about-town`.
 - **The animals are the user's GLBs** (`hen.glb`, `rooster.glb`, `goose.glb` in `assets/`, from `media/chicken/` in the user's checkout, exported from their .blend files). `src/view/animalModel.ts` fits them to a height with the skeleton applied (they are Blender exports at armature scale 0.01), and falls back to primitive birds without the files. The hen's wings flap by turning the `CHICKEN_-L/R-UpperArm` bones about z after the clips (`henView.ts`).
 - Steering is tank-style (`src/view/steering.ts`): Left and Right turn her, Up and Down walk; the camera swings behind her.
 - Shadows: one sun, PCF, an ortho box that follows her. Everything casts except the sky and what lies flat (`FLAT` in `view.ts`). Keep the hemisphere light and the environment's intensity low, or they wash the shadows out.
@@ -24,7 +24,7 @@ Mabel the hen runs a day's errands round Puddleford, crossing its roads. Built f
 | `SPEC.md` | What the game is: the spec it was built from | Keep it current; scope cuts go here |
 | `game.json` | The portal card: slug, title, status, release date… | See docs/framework/portal.md. Set `status: "live"` and `released` when it ships. |
 | `thumbnail.png` | Optional card image | ≤100 KB; otherwise a title card is generated |
-| `assets.manifest.json` | Assets in R2 | The hen, rooster and goose. Their licence is still empty, so `pnpm assets:sync hen-about-town` won't upload until the user fills it in ([docs/framework/assets.md](../../docs/framework/assets.md)) |
+| `assets.manifest.json` | Assets in R2 | The hen, rooster, goose and four vehicles. Their licence is still empty, so `pnpm assets:sync hen-about-town` won't upload until the user fills it in ([docs/framework/assets.md](../../docs/framework/assets.md)) |
 
 ## How a tick works
 
