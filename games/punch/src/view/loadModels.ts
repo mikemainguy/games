@@ -6,7 +6,7 @@ import { glbMonkeys } from "./glbMonkey";
 import type { MonkeyFactory } from "./monkeyModel";
 
 /** The game's models, from R2 by content hash (dec-d1w07s3, dec-z2j927f): games/punch/assets.manifest.json. */
-const assets = createAssets(manifest);
+export const assets = createAssets(manifest);
 
 /**
  * The troop and Punch, from rigged GLBs (iss-6pxe6hg): the CGTrader monkey reshaped toward a macaque, and Punch's

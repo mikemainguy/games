@@ -65,7 +65,7 @@ Monkeys only collide with the terrain (collision groups), so friends never shove
 
 ## Story and media
 
-`src/view/story.ts` holds the narration as data: each moment has an id, its text, and an optional `media` slot (an image or short video from R2 via the asset pipeline, iss-aqq2ez1). Media of the real Punch must be licensed, with source and credit recorded (dec-w4t8p29). Ambient sound and music are iss-yq3c09y.
+`src/view/story.ts` holds the narration as data: each moment has an id, its text, and an optional `media` slot (an image or short video from R2 via the asset pipeline, iss-aqq2ez1). Media of the real Punch must be licensed, with source and credit recorded (dec-w4t8p29). Sound is iss-yq3c09y: the user's theme (`theme.mp3`, from media/audio/Theme-2.mp3) loops behind the day from Begin, through `@g/audio`, pausing with the game; ambience and cues are still to come.
 
 ## Levels and randomness
 
@@ -99,7 +99,8 @@ Once the story has reached the memorial card on a device, later visits (and "Wal
 ### Next (iss-r72fcnm and after)
 
 - [ ] Media at story moments (needs the R2 pipeline and licensed sources)
-- [ ] Ambient sound and music (iss-yq3c09y)
+- [x] Music: the user's theme, looped behind the day (iss-yq3c09y)
+- [ ] Ambient sound and cues (iss-yq3c09y)
 - [x] Touch controls (stick, Jump, Groom)
 
 ### Later

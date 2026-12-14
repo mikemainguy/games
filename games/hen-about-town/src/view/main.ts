@@ -81,7 +81,6 @@ $("again").addEventListener("click", () => {
 const overlays = createOverlays({ title: $("overlay-title"), paused: $("overlay-paused"), done: $("overlay-done") }, [$("buttons")]);
 const [errand, crossing, toast, flaps, chicks, hint] = [$("errand"), $("crossing"), $("toast"), $("flaps"), $("chicks"), $("hint")];
 const running = () => session.started && !session.paused && world.phase === "playing";
-let audioRunning: boolean | undefined;
 
 createGameLoop({
   scene,
@@ -92,7 +91,7 @@ createGameLoop({
   onFrame: () => {
     const ms = running() ? Math.min(100, engine.getDeltaTime()) : 0;
     view.animate(world, ms, steering.heading);
-    if (audioRunning !== running()) audio?.setRunning((audioRunning = running()));
+    audio?.setRunning(running());
     const feet = world.hen.feet();
     engineSounds?.update(world.vehicles, { x: feet.x, y: feet.y + 0.4, z: feet.z }, view.camera.absoluteRotation, ms / 1000);
     toasts.update(ms);

@@ -31,6 +31,14 @@
       "type": "model/gltf-binary",
       "source": "Punch: the same CGTrader monkey's rig and clips, reshaped in Blender into a baby with a big head and pink face, with an original texture (media/SK_Monkey_punch_baby.blend, media/T_Punch_baby.png)",
       "license": "CGTrader Royalty Free License, held by the project owner, who has the rights to modify it; used and modified in this game"
+    },
+    {
+      "name": "theme.mp3",
+      "key": "sha256/c0128468c79718be89612f38be38ff74d7cb6b937fa3caa62d26cba403d83acf.mp3",
+      "bytes": 3218752,
+      "type": "audio/mpeg",
+      "source": "The user's own theme song (media/audio/Theme-2.mp3, from their Logic project), looped behind Punch's day",
+      "license": "Made by the project owner; the project's own work"
     }
   ]
 }

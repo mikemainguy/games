@@ -1,0 +1,26 @@
+{
+  "name": "@g/audio",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Game sound on Babylon's AudioEngineV2: unlocking on the start button, pausing with the game, and background music that loops without a gap (iss-9jynndh).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@babylonjs/core": "^9.39.0",
+    "@g/config": "workspace:*",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@babylonjs/core": "^9.39.0"
+  }
+}

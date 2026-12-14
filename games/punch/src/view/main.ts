@@ -1,5 +1,6 @@
 // Browser entry point: wiring only. All logic lives in tested modules (sim/*, view/*).
 import { Engine, Scene } from "@babylonjs/core";
+import { type GameSound, createGameSound, createMusic } from "@g/audio";
 import { createFixedStepper } from "@g/core";
 import { enablePhysics, initPhysics } from "@g/physics";
 import { createGameLoop } from "@g/render";
@@ -12,7 +13,7 @@ import { type ChapterTitle, createChapterTitle } from "./chapterTitle";
 import { counterText, createGallery, slideHtml, swipeStep } from "./gallery";
 import { type Controls, hintText } from "./hud";
 import { createKeyboardInput } from "./keyboard";
-import { loadMonkeys, loadMountain, loadPlush } from "./loadModels";
+import { assets, loadMonkeys, loadMountain, loadPlush } from "./loadModels";
 import { type Session, canTogglePause, isRunning, memorialCard, overlayFor } from "./screens";
 import { type Reminisce, createReminisce } from "./reminisce";
 import { type Story, createStory } from "./story";
@@ -83,8 +84,24 @@ const newDay = () => {
 };
 newDay();
 
+// Punch's theme behind the day (the user's own, @g/audio), loaded without holding up the start; silent without
+// it (`pnpm assets:pull punch`). Started by the start button, or the next key or click if it's still loading then.
+let sound: GameSound | undefined;
+const THEME = "theme.mp3";
+if (assets.has(THEME)) {
+  void createGameSound().then(async (made) => {
+    const music = made && (await createMusic(made.engine, assets.url(THEME)));
+    if (!made || !music) return;
+    made.whenUnlocked(() => music.play());
+    sound = made;
+    if (session.started) void sound.unlock();
+  });
+}
+if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { scene, sound: () => sound }); // for poking at from the console
+
 const begin = () => {
   session.started = true;
+  void sound?.unlock(); // in the click or key that starts play: browsers allow sound only after one
   canvas.focus();
 };
 const setPaused = (paused: boolean) => {
@@ -181,6 +198,7 @@ createGameLoop({
   onFrame: () => {
     // Real time, not ticks: the evening and the narration keep their pace however the sim runs.
     const ms = session.started && !session.paused && !gallery.open ? Math.min(100, engine.getDeltaTime()) : 0;
+    sound?.setRunning(session.started && !session.paused); // the music plays on under the album
     rise = Math.max(0, Math.min(1, rise + (story?.opening ? ms : -ms) / 2500));
     view.animate(world, ms);
     mountain?.update(view.ending.dusk, view.camera);

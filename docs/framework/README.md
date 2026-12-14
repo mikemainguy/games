@@ -31,6 +31,7 @@ Work goes to `main` in small steps, not on long-lived branches (pri-7d33t1c, dec
 | `@g/materials` | view | `makeMaterial(scene, "polishedGold", { tint, seed, scale })`: 20 procedural PBR/toon presets; `createSkyEnvironment(scene)` for reflections | [materials.md](materials.md) |
 | `@g/shell` | view | The browser shell games share: `screenToWorld`, `createHeldKeys`, `isPauseKey`, `createOverlays`, `pauseWhenHidden`, `createBest`, `numberParam`/`seedParam` switches, and `shell.css` | [shell.md](shell.md) |
 | `@g/assets` | view | `createAssets(manifest)` → `.url(name)`, `.preload()`; `loadMesh` / `tryLoadMesh(scene, assets, name)`: binary assets from R2 by name; `pnpm assets:sync <slug>` uploads | [assets.md](assets.md) |
+| `@g/audio` | view | `createGameSound()` → `.unlock()` from the start button, `.setRunning(running)` each frame; `createMusic(engine, url)`: a looped track with no gap at the loop | [audio.md](audio.md) |
 | `@g/testing` | tests | `createHeadlessScene`, `runTicks`, `scriptInputs`, `poseOf`, `assertDeterministic`, `keyEvent`, `pointerEvent` | [testing.md](testing.md) |
 | `apps/portal` | site | The launcher: game cards, each game served at `/games/<slug>/`, the material gallery at `/materials/` (`apps/gallery`), and the model viewer at `/models/` (`apps/models`) | [portal.md](portal.md) |
 | CI deploy | ops | Every green push to main deploys the portal to Cloudflare (static assets, plus a script for `/assets/*` from R2) | [deploy.md](deploy.md) |
