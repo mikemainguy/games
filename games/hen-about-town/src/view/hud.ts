@@ -54,6 +54,8 @@ export const doneLines = (bumps: number) => [
 
 /** The controls, as the hint at the start. */
 export const CONTROLS_HINT = "Left and Right to turn · Up and Down to walk · Space to flap (hold to glide)";
+/** The same, once she's being played on a controller. */
+export const PAD_HINT = "Left stick to turn and walk · × to flap (hold to glide) · right stick to look round, R3 to recentre";
 
 /** A line that shows for a while, then fades: the newest wins. */
 export function createToasts() {

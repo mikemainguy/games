@@ -19,15 +19,18 @@ Mabel the hen runs the day's errands around the little town of Puddleford, which
 
 ## Controls
 
-| Action | Keyboard | Touch | XR |
-|---|---|---|---|
-| Turn left/right | ←/→ or A/D | – (later) | – |
-| Walk forward/back | ↑/↓ or W/S | – | – |
-| Flap (hold to glide) | Space | – | – |
-| Look around | drag | – | – |
-| Pause | Esc or P | – | – |
+| Action | Keyboard | Controller (PS5 DualSense, or any standard pad) | Touch | XR |
+|---|---|---|---|---|
+| Turn left/right | ←/→ or A/D | left stick or D-pad ←/→ (the stick by how far it's pushed) | – (later) | – |
+| Walk forward/back | ↑/↓ or W/S | left stick or D-pad ↑/↓ | – | – |
+| Flap (hold to glide) | Space | × | – | – |
+| Look around | drag | right stick (the turn stays); R3 back behind her | – | – |
+| Pause | Esc or P | Options | – | – |
+| Start, another day | Enter or click | × or Options | – | – |
 
-**Input:** `{ x, z, flap }` in world axes. The view's steering turns the keys into this, like For Punch's.
+A bump rumbles the controller. The keys and the pad work together. In Chrome a controller button doesn't count as a user gesture, so sound starts only after the first click or key press.
+
+**Input:** `{ x, z, flap }` in world axes. The view's steering turns the keys and the pad into this, like For Punch's.
 
 ## Win and lose
 

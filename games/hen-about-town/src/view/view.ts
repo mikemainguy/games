@@ -1,6 +1,6 @@
 import { type ArcRotateCamera, type AssetContainer, Color3, DirectionalLight, HemisphericLight, type Scene, ShadowGenerator, TransformNode, Vector3 } from "@babylonjs/core";
 import type { World } from "../sim/world";
-import { createCameraRig, createFollowCamera } from "./cameraRig";
+import { type CameraRig, createCameraRig, createFollowCamera } from "./cameraRig";
 import { type ChickModels, createChickModels } from "./chickModels";
 import { type Effects, createEffects } from "./effects";
 import { type HenView, createHenView } from "./henView";
@@ -32,6 +32,8 @@ export interface ViewOptions {
 
 export interface View {
   readonly camera: ArcRotateCamera;
+  /** What turns the camera about her: a drag, or a controller's right stick. */
+  readonly rig: CameraRig;
   readonly looks: Looks;
   readonly hen: HenView;
   readonly neighbours: Neighbours;
@@ -86,6 +88,7 @@ export function createView(scene: Scene, { canvas, models = {}, textureSize, sha
 
   return {
     camera,
+    rig,
     looks,
     hen,
     neighbours,

@@ -18,7 +18,7 @@ Mabel the hen runs a day's errands round Puddleford, crossing its roads. Built f
 | `src/sim/` | Game state, rules, physics bodies, win/lose | Headless and deterministic: no rendering, no real time, no `Math.random`, no imports from `src/view` (lint enforces). Babylon nodes, `MeshBuilder` and `PhysicsAggregate` are fine. |
 | `src/sim/rules.ts` | Pure decisions over plain numbers | No Babylon, so they test in isolation |
 | `src/sim/input.ts` | The per-tick `Input` type | The sim only ever sees this, never devices |
-| `src/view/` | Camera, lights, materials, keyboard/touch → `Input`, HUD | Standard Babylon (`ArcRotateCamera`, `StandardMaterial`…), plus `@g/materials` for procedural materials (docs/framework/materials.md) and `@g/shell` for keys, pause, overlays, saved bests, URL switches and the page CSS (docs/framework/shell.md); no game rules |
+| `src/view/` | Camera, lights, materials, keyboard/controller → `Input` (`padControls.ts` maps the pad), HUD | Standard Babylon (`ArcRotateCamera`, `StandardMaterial`…), plus `@g/materials` for procedural materials (docs/framework/materials.md) and `@g/shell` for keys, pause, overlays, saved bests, URL switches and the page CSS (docs/framework/shell.md); no game rules |
 | `src/view/main.ts` | Browser wiring only | Excluded from coverage, so keep logic out of it |
 | `test/` | Vitest, headless | Sim tests via `@g/testing`; coverage ≥90% |
 | `SPEC.md` | What the game is: the spec it was built from | Keep it current; scope cuts go here |
@@ -45,3 +45,5 @@ Mabel the hen runs a day's errands round Puddleford, crossing its roads. Built f
 Each file has one job and stays well under 200 lines (pri-9t8ezmh). Split a file before it grows past that.
 
 Sound lives in `src/audio/` (iss-9jynndh: the spatial voices move into `@g/audio` when a second game needs them). `engineState.ts` and `voices.ts` are pure; `engineSounds.ts` drives `Voice`s from the traffic; `clucks.ts` (pure) schedules her clucking and switches to the angry loop while she tumbles; `babylonAudio.ts` is the browser-only Babylon backend for the voices; the engine itself and the theme come from `@g/audio` (docs/framework/audio.md) (coverage-excluded, like `loadModels.ts`). With `?debug`, `window.audio.engine` is Babylon's audio engine.
+
+`src/input/dualsense.ts` reads a PS5 DualSense (or any standard-mapped pad) through the Gamepad API: every button by name with presses and releases, the sticks through a round dead zone, the triggers' values, touchpad touches where the browser reports them, and rumble. It's game-agnostic and meant for `@g/shell` once a second game wants a controller (dec-xvg3wwz).

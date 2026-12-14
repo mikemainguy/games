@@ -7,10 +7,12 @@ import "@g/shell/shell.css";
 import { createOverlays, fillCard, isPauseKey, pauseWhenHidden, seedParam } from "@g/shell";
 import { createGameAudio } from "../audio/babylonAudio";
 import { createClucks } from "../audio/clucks";
+import { createDualSense } from "../input/dualsense";
 import { createEngineSounds } from "../audio/engineSounds";
 import { type World, createWorld } from "../sim/world";
-import { BUMP_LINES, CHICK_LINES, CONTROLS_HINT, DELIVERY_LINES, chicksText, createToasts, crossingText, doneLines, errandText, flapsText } from "./hud";
+import { BUMP_LINES, CHICK_LINES, CONTROLS_HINT, PAD_HINT, DELIVERY_LINES, chicksText, createToasts, crossingText, doneLines, errandText, flapsText } from "./hud";
 import { createKeyboardInput } from "./keyboard";
+import { BUMP_RUMBLE, mergeKeys, padAction, padKeys, padLook, padUsed } from "./padControls";
 import { assets, loadModels } from "./loadModels";
 import { createSteering } from "./steering";
 import { createVehicleShapes } from "./vehicleModels";
@@ -30,6 +32,9 @@ const vehicleShape = createVehicleShapes(models.vehicles ?? {}); // each file's 
 const engineSounds = audio && createEngineSounds(audio);
 const clucks = audio?.clucks && createClucks(audio.clucks);
 const keyboard = createKeyboardInput(window);
+const pad = createDualSense(); // a PS5 controller (or any standard pad), alongside the keys
+let onPad = false; // played on the pad last: its controls in the hint
+let menuCross = false; // × started or resumed play: it's no flap till it's let go
 const steering = createSteering(0); // facing north, towards Mill Road
 const toasts = createToasts();
 window.addEventListener("resize", () => engine.resize());
@@ -51,6 +56,7 @@ const newDay = () => {
   world.events.on("flap", () => view.hen.flapped());
   world.events.on("bump", ({ at }) => {
     view.puff(at);
+    pad.rumble(BUMP_RUMBLE.strong, BUMP_RUMBLE.weak, BUMP_RUMBLE.ms);
     toasts.show(BUMP_LINES[bumpLine++ % BUMP_LINES.length]!, 2200);
   });
   world.events.on("honk", () => toasts.text === "" && toasts.show("Honk!", 900));
@@ -71,6 +77,7 @@ const setPaused = (paused: boolean) => {
   if (session.started && world.phase === "playing") session.paused = paused;
 };
 window.addEventListener("keydown", (event) => {
+  onPad = false;
   if (!session.started && event.key === "Enter") begin();
   else if (isPauseKey(event.key)) setPaused(!session.paused);
 });
@@ -91,10 +98,20 @@ createGameLoop({
   scene,
   stepper: createFixedStepper({ stepMs: STEP_MS }),
   step: (tick) => {
-    if (running()) world.step(tick, steering.step(keyboard.read(), STEP_MS));
+    if (running()) world.step(tick, steering.step(mergeKeys(keyboard.read(), padKeys(pad.state, !menuCross)), STEP_MS));
   },
   onFrame: () => {
+    const state = pad.poll();
+    onPad ||= padUsed(state);
+    const action = padAction(state, { started: session.started, done: world.phase === "done", paused: session.paused });
+    menuCross = (menuCross || (!!action && action !== "pause")) && state.held.has("cross");
+    if (action === "begin") begin();
+    else if (action === "again") newDay();
+    else if (action) setPaused(action === "pause");
     const ms = running() ? Math.min(100, engine.getDeltaTime()) : 0;
+    if (state.pressed.has("r3")) view.rig.recentre();
+    const look = padLook(state, ms);
+    view.rig.look(look.yaw, look.pitch);
     view.animate(world, ms, steering.heading);
     audio?.setRunning(running());
     const feet = world.hen.feet();
@@ -111,6 +128,6 @@ createGameLoop({
     chicks.textContent = playing ? chicksText(world.chicks) : "";
     toast.textContent = playing ? toasts.text : "";
     toast.style.opacity = String(toasts.opacity);
-    hint.textContent = playing && hintMs > 0 ? CONTROLS_HINT : "";
+    hint.textContent = playing && hintMs > 0 ? (onPad ? PAD_HINT : CONTROLS_HINT) : "";
   },
 }).start();

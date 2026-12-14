@@ -25,12 +25,18 @@ export interface CameraRig {
   readonly yaw: number;
   /** Per frame: takes any drag since the last frame as the player's, then eases behind `heading`, plus their turn. */
   frame(ms: number, heading: number): void;
+  /** Turns it by a controller's right stick (radians): `yaw` round her, `pitch` towards the horizon. It sticks, as a drag does. */
+  look(yaw: number, pitch: number): void;
+  /** Back behind her, at the height it started. */
+  recentre(): void;
 }
 
 /** The camera follows behind her as she turns; a drag turns it away from behind, and that turn sticks. */
 export function createCameraRig(camera: ArcRotateCamera): CameraRig {
   let yaw = 0;
-  let pitch = camera.beta;
+  const start = camera.beta;
+  let pitch = start;
+  const limit = (beta: number) => Math.min(camera.upperBetaLimit ?? Math.PI, Math.max(camera.lowerBetaLimit ?? 0, beta));
   let shown = { alpha: camera.alpha, beta: camera.beta };
   return {
     get yaw() {
@@ -38,12 +44,19 @@ export function createCameraRig(camera: ArcRotateCamera): CameraRig {
     },
     frame(ms, heading) {
       yaw = wrapAngle(yaw + wrapAngle(camera.alpha - shown.alpha)); // what moved it since last frame was a drag
-      pitch = Math.min(camera.upperBetaLimit ?? Math.PI, Math.max(camera.lowerBetaLimit ?? 0, pitch + camera.beta - shown.beta));
+      pitch = limit(pitch + camera.beta - shown.beta);
       const k = follow(ms, EASE_MS);
       const alpha = alphaBehind(heading) + yaw;
       shown = { alpha: camera.alpha + wrapAngle(alpha - camera.alpha) * k, beta: camera.beta + (pitch - camera.beta) * k };
       camera.alpha = shown.alpha;
       camera.beta = shown.beta;
+    },
+    look(dYaw, dPitch) {
+      yaw = wrapAngle(yaw + dYaw);
+      pitch = limit(pitch + dPitch);
+    },
+    recentre() {
+      [yaw, pitch] = [0, start];
     },
   };
 }
