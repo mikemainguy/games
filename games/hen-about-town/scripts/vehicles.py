@@ -52,9 +52,45 @@ def loose_parts(mesh):
     return parts
 
 
+def welded_parts(mesh):
+    """Each piece of the mesh as it looks, faces joined where they share a vertex position (not just an edge):
+    glTF splits vertices along UV seams, so a tyre's tread comes in loose from its sidewalls though it meets them."""
+    parent = list(range(len(mesh.polygons)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    first = {}
+    for poly in mesh.polygons:
+        for v in poly.vertices:
+            at = tuple(round(c, 4) for c in mesh.vertices[v].co)
+            if at in first:
+                parent[find(poly.index)] = find(first[at])
+            else:
+                first[at] = poly.index
+    groups = {}
+    for poly in mesh.polygons:
+        groups.setdefault(find(poly.index), []).append(poly.index)
+    parts = []
+    for faces in groups.values():
+        pts = [mesh.vertices[v].co for i in faces for v in mesh.polygons[i].vertices]
+        lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)])
+        hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)])
+        parts.append((faces, lo, hi))
+    return parts
+
+
 def split_wheels(car):
     """Splits off each wheel: its tyre (round pieces on the ground: sidewalls, or a whole tyre) marks its drum, and every
-    piece inside that drum goes with it (rim, tread, hub); mudguards and axles stick out of it and stay."""
+    piece inside that drum goes with it (rim, tread, hub); mudguards and axles stick out of it and stay. A piece
+    lying wholly outside the tyre stays too, though its box fits the drum's: a mudguard's curved edge sits in the
+    box's corner above the tyre, and taken with the wheel it would spin round it in the body's paint (the tractor's
+    did, and bits of trim on car-1 and the truck). Tread can reach past the sidewall that sizes the drum, but it's
+    welded to the tyre, which starts near the hub: so a piece is judged by its nearest point together with
+    everything it's welded to (welded_parts), within the drum's width."""
     parts = loose_parts(car.data)
     drums = {}
     for faces, lo, hi in parts:
@@ -70,11 +106,25 @@ def split_wheels(car):
             on_axle = abs(c.y - d["y"]) < 0.05 and abs(c.z - d["z"]) < 0.05 and (c.x > 0) == (d["x0"] > 0)
             if on_axle and abs(size.y - size.z) < 0.05 * size.z and size.z / 2 <= d["r"] + 0.05 and size.x < d["r"]:
                 d["x0"], d["x1"] = min(d["x0"], lo.x), max(d["x1"], hi.x)
+    verts = car.data.vertices
+    polys = car.data.polygons
+    welded = {i: k for k, (faces, _, _) in enumerate(welded_parts(car.data)) for i in faces}
+    groups = {}
+    for i, k in welded.items():
+        groups.setdefault(k, []).append(i)
+
+    def outside_tyre(faces, d, m):
+        """Whether the piece, welded to what it touches, lies wholly outside the tyre within the drum's width."""
+        near = [math.hypot(verts[v].co.y - d["y"], verts[v].co.z - d["z"])
+                for i in groups[welded[faces[0]]] for v in polys[i].vertices if d["x0"] - m <= verts[v].co.x <= d["x1"] + m]
+        return bool(near) and min(near) >= d["r"]
+
     owner = {}
     for faces, lo, hi in parts:
         for n, d in enumerate(drums.values()):
             m = 0.06
-            if lo.x >= d["x0"] - m and hi.x <= d["x1"] + m and lo.y >= d["y"] - d["r"] - m and hi.y <= d["y"] + d["r"] + m and lo.z >= d["z"] - d["r"] - m and hi.z <= d["z"] + d["r"] + m:
+            in_box = lo.x >= d["x0"] - m and hi.x <= d["x1"] + m and lo.y >= d["y"] - d["r"] - m and hi.y <= d["y"] + d["r"] + m and lo.z >= d["z"] - d["r"] - m and hi.z <= d["z"] + d["r"] + m
+            if in_box and not outside_tyre(faces, d, m):
                 for i in faces:
                     owner[i] = n
                 break

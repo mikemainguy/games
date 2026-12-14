@@ -2,8 +2,8 @@
   "assets": [
     {
       "name": "car-1.glb",
-      "key": "sha256/14f0cdd119760145f228efdb0dc4202c5c622abbeb2c931708c495b77f072ed4.glb",
-      "bytes": 647368,
+      "key": "sha256/03dfe315675dec6a5e7c659be1670ef3a2d804c00c930295bcb7fab5b38ede56.glb",
+      "bytes": 647372,
       "type": "model/gltf-binary",
       "source": "The user's CGTrader low-poly car pack (Car_01.glb in media/chicken/, from LowPoly_Cars_01), with its colour palette put back and its bodywork split onto a paint material by scripts/vehicles.py",
       "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the vehicles modified)"
@@ -82,16 +82,16 @@
     },
     {
       "name": "tractor.glb",
-      "key": "sha256/e29c650ac8ae771a18d91252f9e91e90bc89e9c5de27e380143a3e5841d2cd73.glb",
-      "bytes": 302884,
+      "key": "sha256/f9af73a0de4807fc8b7bb3db31625d795dc6b1bdb82658d8b8a2e69ce5a6c9a0.glb",
+      "bytes": 301400,
       "type": "model/gltf-binary",
       "source": "The user's CGTrader low-poly car pack (Tractor_01.glb in media/chicken/, from LowPoly_Cars_01), with its colour palette put back and its bodywork split onto a paint material by scripts/vehicles.py",
       "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the vehicles modified)"
     },
     {
       "name": "truck.glb",
-      "key": "sha256/0baa7d58c849f6fd99c52ec52a7e1c6b980840b08891fce5467d4c3849d3c8af.glb",
-      "bytes": 608584,
+      "key": "sha256/bbc9aa5bfbf6e0e82b68c4acded85385b124a36722a2097b475477326f3912f5.glb",
+      "bytes": 608588,
       "type": "model/gltf-binary",
       "source": "The user's CGTrader low-poly car pack (Truck_01.glb in media/chicken/, from LowPoly_Cars_01), with its colour palette put back and its bodywork split onto a paint material by scripts/vehicles.py",
       "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the vehicles modified)"
