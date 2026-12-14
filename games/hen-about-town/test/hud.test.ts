@@ -10,7 +10,7 @@ import { picketSpots } from "../src/view/fences";
 import { CHICK_LINES, DELIVERY_LINES, chicksText, createToasts, crossingText, doneLines, errandText, flapsText } from "../src/view/hud";
 import { createKeyboardInput } from "../src/view/keyboard";
 import { errandTarget } from "../src/view/markers";
-import { clipRate, glideLift, henMotion, wingLift } from "../src/view/motion";
+import { FLAP_RATE, clipRate, henMotion } from "../src/view/motion";
 import { easeAngle, follow, lerp, wrapAngle } from "../src/view/pose";
 import { alphaBehind, createSteering } from "../src/view/steering";
 
@@ -80,19 +80,19 @@ describe("the HUD's words", () => {
 });
 
 describe("motion and markers", () => {
-  it("picks her clip, plays walking at her speed, and beats her wings after a flap", () => {
+  it("picks her clip: wingbeats after a flap, gliding in the air, walking at her speed", () => {
     const still = { speed: 0, grounded: true, dazed: false };
     expect(henMotion(still)).toBe("idle");
     expect(henMotion({ ...still, turn: 2 })).toBe("walk");
     expect(henMotion({ ...still, speed: 2 })).toBe("walk");
     expect(henMotion({ ...still, grounded: false })).toBe("air");
     expect(henMotion({ ...still, dazed: true })).toBe("hit");
+    expect(henMotion({ ...still, grounded: false, flapping: true })).toBe("flap");
+    expect(henMotion({ ...still, dazed: true, flapping: true })).toBe("hit");
     expect(clipRate("walk", 30)).toBe(2.4);
     expect(clipRate("walk", 0)).toBe(0.7);
     expect(clipRate("idle", 3)).toBe(1);
-    expect(wingLift(130)).toBeCloseTo(1);
-    expect(wingLift(-1) + wingLift(400)).toBe(0);
-    expect(glideLift(0)).toBeCloseTo(0.55);
+    expect(clipRate("flap", 0)).toBe(FLAP_RATE);
   });
 
   it("aims at what she dropped, else who it's for, else nowhere", () => {

@@ -116,7 +116,7 @@ The map is fixed. The seed decides the traffic: gaps, trucks and tractors, paint
 
 ## Assets
 
-`assets/` (gitignored, in R2 by content hash): `hen.glb` (SK_Chicken), `rooster.glb` (SK_Rooster), `goose.glb` (SK_Goose, trimmed to the clips it needs), exported from the user's files in `media/chicken/`. `car-1.glb`, `car-2.glb`, `truck.glb`, `tractor.glb` are made by `scripts/vehicles.py` from the user's low-poly car pack exports and its palette image (also in `media/chicken/`): the palette put back, the bodywork on a `paint` material the game colours per vehicle (a truck's box on `cargo`), each one mesh facing +z. The town and the chicks are primitives for now.
+`assets/` (gitignored, in R2 by content hash): `hen.glb` (SK_Chicken), `rooster.glb` (SK_Rooster), `goose.glb` (SK_Goose, trimmed to the clips it needs), exported from the user's files in `media/chicken/`. `car-1.glb`, `car-2.glb`, `truck.glb`, `tractor.glb` are made by `scripts/vehicles.py` from the user's low-poly car pack exports and its palette image (also in `media/chicken/`): the palette put back, the bodywork on a `paint` material the game colours per vehicle (a truck's box on `cargo`), each one mesh facing +z, its wheels separate so they roll. `hen.glb` is made by `scripts/hen.py`, which adds the Flap and Glide clips her file lacks. The town and the chicks are primitives for now.
 
 ## Test plan
 

@@ -1,4 +1,4 @@
-import { type InstancedMesh, type Material, type Mesh, MeshBuilder, type Scene, TransformNode } from "@babylonjs/core";
+import { type InstancedMesh, type Material, Matrix, type Mesh, MeshBuilder, type Scene, TransformNode } from "@babylonjs/core";
 import { KINDS, type Kind, LANES, type Vehicle, xOf } from "../sim/traffic";
 import { type Looks, PAINTS } from "./looks";
 import { type VehicleFiles, createVehicleSources, fileFor } from "./vehicleModels";
@@ -31,6 +31,15 @@ const PARTS: Record<Kind, Part[]> = {
 const WHEELS: Record<Kind, number[]> = { car: [1.45, -1.45], truck: [3.4, -1.2, -2.7], tractor: [1.3, -1] };
 const WHEEL_RADIUS: Record<Kind, number> = { car: 0.33, truck: 0.5, tractor: 0.55 };
 
+/** How far a wheel has turned (rad) after rolling `distance` forwards: about +x, which brings its top forwards (+z). */
+export const rolled = (distance: number, radius: number) => (distance / radius) % (2 * Math.PI);
+
+/** A cylinder stood on its side, its axle along x, so turning it about x rolls it. */
+function axleAlongX(m: Mesh) {
+  m.bakeTransformIntoVertices(Matrix.RotationZ(Math.PI / 2));
+  return m;
+}
+
 export interface Vehicles {
   /** Per frame: one model per vehicle in the sim, where it is. */
   update(vehicles: readonly Vehicle[]): void;
@@ -59,36 +68,35 @@ export function createVehicles(scene: Scene, looks: Looks, files: VehicleFiles =
     }
     return m;
   };
-  const models = new Map<number, { node: TransformNode; parts: InstancedMesh[] }>();
+  /** A vehicle's model, and its wheels to roll. */
+  const models = new Map<number, { node: TransformNode; wheels: { node: InstancedMesh; radius: number }[] }>();
 
   const build = (v: Vehicle) => {
     const node = new TransformNode(`vehicle ${v.id}`, scene);
     node.parent = root;
-    const parts: InstancedMesh[] = [];
-    const file = fileFor(files, v.kind, v.id);
-    const whole = file && fromFile(file, v.kind, PAINTS[v.paint % PAINTS.length]!);
-    if (whole) {
-      const p = whole.createInstance(`vehicle ${v.id} body`);
-      p.parent = node;
-      models.set(v.id, { node, parts: [p] });
-      return;
-    }
-    const place = (src: Mesh, x: number, y: number, z: number) => {
-      const p = src.createInstance(`vehicle ${v.id} part`);
+    const place = (src: Mesh, x: number, y: number, z: number, name = "part") => {
+      const p = src.createInstance(`vehicle ${v.id} ${name}`);
       p.parent = node;
       p.position.set(x, y, z);
-      parts.push(p);
       return p;
     };
+    const file = fileFor(files, v.kind, v.id);
+    const made = file && fromFile(file, v.kind, PAINTS[v.paint % PAINTS.length]!);
+    if (made) {
+      place(made.body, 0, 0, 0, "body");
+      const wheels = made.wheels.map((w) => ({ node: place(w.mesh, w.at.x, w.at.y, w.at.z, "wheel"), radius: w.radius }));
+      models.set(v.id, { node, wheels });
+      return;
+    }
     PARTS[v.kind].forEach((p, i) => {
       const material = p.paint ? looks.paint(`paint ${v.paint}`, PAINTS[v.paint % PAINTS.length]!, 0.35) : materials[p.material!];
       const src = source(`${v.kind}:${i}:${p.paint ? v.paint : p.material}`, () => MeshBuilder.CreateBox("part", { width: p.w, height: p.h, depth: p.d }, scene), material);
       place(src, 0, p.y, p.z);
     });
     const r = WHEEL_RADIUS[v.kind];
-    const wheel = source(`${v.kind}:wheel`, () => MeshBuilder.CreateCylinder("wheel", { diameter: r * 2, height: 0.26, tessellation: 14 }, scene), materials.tyre);
-    for (const z of WHEELS[v.kind]) for (const x of [-1, 1]) place(wheel, x * (KINDS[v.kind].width / 2 - 0.1), r, z).rotation.z = Math.PI / 2;
-    models.set(v.id, { node, parts });
+    const wheel = source(`${v.kind}:wheel`, () => axleAlongX(MeshBuilder.CreateCylinder("wheel", { diameter: r * 2, height: 0.26, tessellation: 14 }, scene)), materials.tyre);
+    const wheels = WHEELS[v.kind].flatMap((z) => [-1, 1].map((x) => ({ node: place(wheel, x * (KINDS[v.kind].width / 2 - 0.1), r, z, "wheel"), radius: r })));
+    models.set(v.id, { node, wheels });
   };
 
   return {
@@ -97,10 +105,11 @@ export function createVehicles(scene: Scene, looks: Looks, files: VehicleFiles =
       for (const v of vehicles) {
         live.add(v.id);
         if (!models.has(v.id)) build(v);
-        const { node } = models.get(v.id)!;
+        const { node, wheels } = models.get(v.id)!;
         const lane = LANES[v.lane]!;
         node.position.set(xOf(v), 0, lane.z);
         node.rotation.y = lane.dir > 0 ? Math.PI / 2 : -Math.PI / 2; // modelled facing +z
+        for (const w of wheels) w.node.rotation.x = rolled(v.t, w.radius);
       }
       for (const [id, m] of models) {
         if (live.has(id)) continue;

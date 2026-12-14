@@ -5,7 +5,7 @@ import { createGameLoop } from "@g/render";
 import { TEST_STEP_MS, createHeadlessScene } from "@g/testing";
 import { describe, expect, it } from "vitest";
 import { createWorld } from "../src/sim/world";
-import { HEN_CLIPS, WINGS } from "../src/view/henView";
+import { HEN_CLIPS } from "../src/view/henView";
 import { FLAT, createView } from "../src/view/view";
 import { DAY_ROUTE, routePlayer } from "./player";
 import { fakeVehicle } from "./fakeVehicle";
@@ -17,7 +17,7 @@ function fakeGlb(scene: AssetContainer["scene"], clips: string[]) {
   body.position.y = 0.5;
   body.parent = root;
   const container = new AssetContainer(scene);
-  const wings = WINGS.map(({ bone }) => Object.assign(new TransformNode(bone, scene), { parent: root }));
+  const wings = ["CHICKEN_-L-UpperArm", "CHICKEN_-R-UpperArm"].map((bone) => Object.assign(new TransformNode(bone, scene), { parent: root }));
   container.transformNodes.push(root, ...wings);
   container.meshes.push(body);
   for (const name of clips) {

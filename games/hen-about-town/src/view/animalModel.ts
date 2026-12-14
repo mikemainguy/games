@@ -3,7 +3,7 @@ import type { Looks } from "./looks";
 import { follow, lerp } from "./pose";
 
 /** What an animal is doing, for its clips. */
-export type Motion = "idle" | "walk" | "run" | "air" | "hit";
+export type Motion = "idle" | "walk" | "run" | "air" | "flap" | "hit";
 
 /** An animal's model: placed and turned by its root; `drive` picks and blends its clips. */
 export interface AnimalModel {
@@ -13,6 +13,8 @@ export interface AnimalModel {
   bone(name: string): TransformNode | undefined;
   /** Per frame: cross-fade to this motion's clip, played at `rate`. */
   drive(motion: Motion, ms: number, rate?: number): void;
+  /** Starts this motion's clip again from its first frame (a new wingbeat). */
+  replay(motion: Motion): void;
   dispose(): void;
 }
 
@@ -76,6 +78,10 @@ export function glbAnimal(scene: Scene, file: AssetContainer, name: string, { he
       }
       if (want) want.speedRatio = rate;
     },
+    replay(motion) {
+      const g = groups.get(motion);
+      g?.goToFrame(g.from);
+    },
     dispose() {
       for (const g of made.animationGroups) g.dispose();
       for (const s of made.skeletons) s.dispose();
@@ -108,12 +114,13 @@ export function primitiveBird(scene: Scene, looks: Looks, name: string, { height
     meshes,
     bone: (bone) => (bone === "head" ? head : undefined),
     drive(motion, ms, rate = 1) {
-      phase += (ms / 1000) * rate * (motion === "walk" ? 9 : motion === "run" || motion === "air" ? 14 : 2);
+      phase += (ms / 1000) * rate * (motion === "walk" ? 9 : motion === "run" || motion === "air" || motion === "flap" ? 14 : 2);
       const stride = motion === "walk" || motion === "run" ? 0.5 : 0;
       legs.forEach((l, i) => (l.rotation.x = Math.sin(phase + i * Math.PI) * stride));
       body.rotation.z = motion === "hit" ? Math.sin(phase * 3) * 0.3 : 0;
       head.position.z = (0.14 + (motion === "walk" ? Math.sin(phase * 2) * 0.02 : 0)) * u;
     },
+    replay: () => undefined, // no clips to restart
     dispose: () => root.dispose(),
   };
 }
