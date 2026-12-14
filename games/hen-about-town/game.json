@@ -1,0 +1,13 @@
+{
+  "slug": "hen-about-town",
+  "title": "Hen About Town",
+  "description": "Mabel the hen runs the day's errands around a little town, which means crossing its roads.",
+  "status": "draft",
+  "released": null,
+  "platforms": [
+    "desktop"
+  ],
+  "controls": "Left and Right to turn, Up and Down to walk, Space to flap",
+  "color": "#d9822b",
+  "vrekIssue": "iss-r49y1st"
+}

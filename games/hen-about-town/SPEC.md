@@ -1,0 +1,129 @@
+# Hen About Town
+
+- **Slug:** `hen-about-town`
+- **Spec written:** 2026-12-14
+- **Target ship date:** draft; it grows week by week (dec-9p1a1zy). This spec is **slice 1** (iss-r49y1st).
+- **Platforms:** desktop first (keyboard); touch later
+- **Multiplayer:** none
+
+## Pitch
+
+Mabel the hen runs the day's errands around the little town of Puddleford, which means crossing its roads. She walks, flaps a little, and gets bumped (never hurt) when she misjudges the traffic. Cosy and funny.
+
+## Core loop
+
+1. Read the errand: what Mabel carries, and who it's for.
+2. Find a way across: wait for the crosswalk's walk sign, time a gap, or flap over a fence or a car.
+3. Hand it over. The neighbour says a line and gives the next errand.
+4. Gather the lost chicks on the way, and lead them home to the coop in a line.
+
+## Controls
+
+| Action | Keyboard | Touch | XR |
+|---|---|---|---|
+| Turn left/right | ←/→ or A/D | – (later) | – |
+| Walk forward/back | ↑/↓ or W/S | – | – |
+| Flap (hold to glide) | Space | – | – |
+| Look around | drag | – | – |
+| Pause | Esc or P | – | – |
+
+**Input:** `{ x, z, flap }` in world axes. The view's steering turns the keys into this, like For Punch's.
+
+## Win and lose
+
+- **The day is done** when the three deliveries are made and the three lost chicks are home. A card then says so, with how many bumps it took.
+- **No losing.** A vehicle that hits Mabel bumps her: she's knocked back in a puff of feathers and dazed for a moment. What she carries drops where she was hit, and her chicks scatter to the nearest sidewalk. Nothing else is lost.
+- **Restart:** "Another day" builds the town again from the next seed (the traffic changes; the map doesn't).
+
+## The town (slice 1)
+
+One neighbourhood, laid out on x (east) and z (north), in metres:
+
+| Place | Where | What's there |
+|---|---|---|
+| The farm edge | south of Mill Road | Mabel's coop (home), grass, a low farm fence with a gate gap by the crosswalk |
+| Mill Road | z −3.5..3.5 | Two lanes (eastbound in the south lane), sidewalks with a curb, a crosswalk at x 0 with a signal |
+| Suburb block | between the two roads | Houses, hedges and low walls; Barnaby the rooster's yard |
+| Elm Lane | z 30..36 | The quiet side street: two narrower lanes, slow and rare cars, no signal |
+| North of Elm Lane | beyond | Gertrude the goose's pond and garden, more houses |
+
+Invisible walls keep Mabel within the neighbourhood; the roads run on past them into fog.
+
+## Entities
+
+| Entity | Physics body | Behaviour |
+|---|---|---|
+| Mabel | dynamic sphere (r 0.25) | Walks by input; flaps (stamina); glides while flap is held; knocked back by a bump |
+| Ground, sidewalks, fences, walls, houses, the coop | static boxes | What she stands on and walks into; `groundAt` reads the same boxes |
+| Vehicles | none: lane movers in the sim | Cars and trucks drive their lane, keep their distance, stop for the red light, and brake (and honk) for a hen or chick in the lane when the driver notices |
+| Chicks | none: kinematic points | Lost until Mabel comes near, then follow her trail in a line; scatter on a bump; home at the coop |
+| Barnaby, Gertrude | none | Stand in their yards; take a delivery and give the next |
+
+## Flight
+
+- **Stamina:** 3 flaps. Each sets her rise to 3.3 m/s (about 0.55 m each). On the ground, flaps refill one per 0.5 s.
+- **Glide:** holding flap while falling caps the fall at 2 m/s.
+- **Reach:** about one lane at most; never across a road. A car (1.45 m) can be flapped over; a truck (3 m) can't.
+- Upgrades come in later slices.
+
+## Traffic
+
+| Lane | Vehicles | Speed | Gap |
+|---|---|---|---|
+| Mill Road, each way | cars, sometimes a truck | 11 m/s (trucks 8.5) | about 2.5–7 s |
+| Elm Lane, each way | cars | 7 m/s | about 7–16 s |
+
+- **The signal:** cars get green 14 s, then yellow 3 s, then red 9 s, when Mill Road's crosswalk shows walk. A car that can still stop at its stop line on yellow or red does.
+- **Drivers react:** most drivers (75%, decided per vehicle by the seed) notice a hen or chick in their lane ahead. They brake, and honk.
+
+## Errands
+
+| # | Mabel carries | From | To | Crossing |
+|---|---|---|---|---|
+| 1 | a letter | the coop (she starts with it) | Barnaby | Mill Road |
+| 2 | a bag of seed | Barnaby | Gertrude | Elm Lane |
+| 3 | a plum pie | Gertrude | the coop | both roads |
+
+Three lost chicks wait around town: one in a front yard, one by Elm Lane, one near the pond.
+
+## Scoring
+
+None. The end card counts bumps, just for fun.
+
+## Levels and randomness
+
+The map is fixed. The seed decides the traffic: gaps, trucks, and which drivers notice.
+
+## Scope
+
+### Must have (slice 1)
+
+- [ ] The neighbourhood, built from one layout (pure data) for both physics and looks
+- [ ] Walk, turn, flap, glide, bump
+- [ ] Traffic with the signal and drivers who react
+- [ ] The three-delivery chain and the chicks
+- [ ] Hen, rooster and goose models from R2, with primitive stand-ins when they're missing; vehicles from shapes
+
+### Cut if late
+
+- [ ] The feather puff and honk bubbles
+
+### Later (backlog)
+
+- The day clock and rush hour; more districts; rivers, rails, the market and the highway; neighbour requests and collectibles; flap upgrades; the coop's chicks and decorations; real vehicle models; touch controls; sound.
+
+## Assets
+
+`assets/` (gitignored, in R2 by content hash): `hen.glb` (SK_Chicken), `rooster.glb` (SK_Rooster), `goose.glb` (SK_Goose, trimmed to the clips it needs), exported from the user's files in `media/chicken/`. Vehicles, the town and the chicks are primitives for now.
+
+## Test plan
+
+- [ ] A scripted player who **finishes the day**: crosses on the walk sign and in gaps, makes every delivery and brings every chick home
+- [ ] A scripted player who walks into traffic and **gets bumped**: the item drops, chicks scatter, and she can pick it up again
+- [ ] `assertDeterministic` over a scripted run
+- [ ] Pure rules: flight, signal, traffic (following, stopping, noticing), chicks, errands, the bump test, `groundAt`
+- [ ] View smoke test through `createGameLoop` on NullEngine
+
+## Open questions
+
+- Each animal's source and licence, before they go to R2.

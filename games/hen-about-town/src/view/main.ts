@@ -1,0 +1,101 @@
+// Browser entry point: wiring only. All logic lives in tested modules (sim/*, view/*).
+import { Engine, Scene } from "@babylonjs/core";
+import { createFixedStepper } from "@g/core";
+import { enablePhysics, initPhysics } from "@g/physics";
+import { createGameLoop } from "@g/render";
+import "@g/shell/shell.css";
+import { createOverlays, fillCard, isPauseKey, pauseWhenHidden, seedParam } from "@g/shell";
+import { type World, createWorld } from "../sim/world";
+import { BUMP_LINES, CHICK_LINES, CONTROLS_HINT, DELIVERY_LINES, chicksText, createToasts, crossingText, doneLines, errandText, flapsText } from "./hud";
+import { createKeyboardInput } from "./keyboard";
+import { loadModels } from "./loadModels";
+import { createSteering } from "./steering";
+import { createView } from "./view";
+
+const STEP_MS = 1000 / 60;
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const canvas = $<HTMLCanvasElement>("game");
+
+const engine = new Engine(canvas, true);
+const scene = new Scene(engine);
+const physics = enablePhysics(scene, await initPhysics(), { stepMs: STEP_MS });
+const view = createView(scene, { canvas, models: await loadModels(scene) });
+const keyboard = createKeyboardInput(window);
+const steering = createSteering(0); // facing north, towards Mill Road
+const toasts = createToasts();
+window.addEventListener("resize", () => engine.resize());
+if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { scene }); // for poking at the scene from the console
+
+let seed = seedParam(location.search, Math.random); // `?seed=123` replays one day's traffic (docs/framework/shell.md)
+let world!: World;
+const session = { started: false, paused: false };
+let hintMs = 9000;
+
+const newDay = () => {
+  world?.dispose();
+  world = createWorld(scene, physics, { seed: seed++ });
+  view.dress(world);
+  steering.reset(0);
+  session.paused = false;
+  let bumpLine = 0;
+  world.events.on("flap", () => view.hen.flapped());
+  world.events.on("bump", ({ at }) => {
+    view.puff(at);
+    toasts.show(BUMP_LINES[bumpLine++ % BUMP_LINES.length]!, 2200);
+  });
+  world.events.on("honk", () => toasts.text === "" && toasts.show("Honk!", 900));
+  world.events.on("delivered", ({ index }) => toasts.show(DELIVERY_LINES[index] ?? "", 7000));
+  world.events.on("pickedUp", () => toasts.show("Got it. Carry on.", 2000));
+  world.events.on("chickJoined", () => toasts.show(CHICK_LINES.joined, 2500));
+  world.events.on("chickHome", () => toasts.show(CHICK_LINES.home, 2500));
+  world.events.on("chickBumped", () => toasts.show(CHICK_LINES.bumped, 2500));
+};
+newDay();
+
+const begin = () => {
+  session.started = true;
+  canvas.focus();
+};
+const setPaused = (paused: boolean) => {
+  if (session.started && world.phase === "playing") session.paused = paused;
+};
+window.addEventListener("keydown", (event) => {
+  if (!session.started && event.key === "Enter") begin();
+  else if (isPauseKey(event.key)) setPaused(!session.paused);
+});
+pauseWhenHidden(document, () => setPaused(true));
+$("begin").addEventListener("click", begin);
+$("pause").addEventListener("click", () => setPaused(true));
+$("resume").addEventListener("click", () => setPaused(false));
+$("again").addEventListener("click", () => {
+  newDay();
+  canvas.focus();
+});
+
+const overlays = createOverlays({ title: $("overlay-title"), paused: $("overlay-paused"), done: $("overlay-done") }, [$("buttons")]);
+const [errand, crossing, toast, flaps, chicks, hint] = [$("errand"), $("crossing"), $("toast"), $("flaps"), $("chicks"), $("hint")];
+const running = () => session.started && !session.paused && world.phase === "playing";
+
+createGameLoop({
+  scene,
+  stepper: createFixedStepper({ stepMs: STEP_MS }),
+  step: (tick) => {
+    if (running()) world.step(tick, steering.step(keyboard.read(), STEP_MS));
+  },
+  onFrame: () => {
+    const ms = running() ? Math.min(100, engine.getDeltaTime()) : 0;
+    view.animate(world, ms, steering.heading);
+    toasts.update(ms);
+    hintMs = Math.max(0, hintMs - ms);
+    const overlay = !session.started ? "title" : world.phase === "done" ? "done" : session.paused ? "paused" : "none";
+    if (overlays.show(overlay) && overlay === "done") fillCard(document, $("done-title"), $("done-lines"), { title: "A good day in Puddleford", lines: doneLines(world.bumps) });
+    const playing = session.started && world.phase === "playing";
+    errand.textContent = playing ? errandText(world.errands, world.chicks) : "";
+    crossing.textContent = playing ? crossingText(world.hen.feet(), world.signal) : "";
+    flaps.textContent = playing ? flapsText(world.stamina) : "";
+    chicks.textContent = playing ? chicksText(world.chicks) : "";
+    toast.textContent = playing ? toasts.text : "";
+    toast.style.opacity = String(toasts.opacity);
+    hint.textContent = playing && hintMs > 0 ? CONTROLS_HINT : "";
+  },
+}).start();

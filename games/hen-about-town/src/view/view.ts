@@ -1,0 +1,118 @@
+import { type ArcRotateCamera, type AssetContainer, Color3, DirectionalLight, HemisphericLight, type Scene, ShadowGenerator, TransformNode, Vector3 } from "@babylonjs/core";
+import type { World } from "../sim/world";
+import { createCameraRig, createFollowCamera } from "./cameraRig";
+import { type ChickModels, createChickModels } from "./chickModels";
+import { type Effects, createEffects } from "./effects";
+import { type HenView, createHenView } from "./henView";
+import { type Items, createItems } from "./items";
+import { type Looks, createLooks } from "./looks";
+import { type Markers, createMarkers } from "./markers";
+import { type Neighbours, createNeighbours } from "./neighbours";
+import { createNature } from "./nature";
+import { createStreets } from "./streets";
+import { type Town, dressTown } from "./town";
+import { type Vehicles, createVehicles } from "./vehicles";
+
+export interface Models {
+  hen?: AssetContainer;
+  barnaby?: AssetContainer;
+  gertrude?: AssetContainer;
+}
+
+export interface ViewOptions {
+  canvas?: HTMLCanvasElement;
+  models?: Models;
+  /** Texture size for the materials and sky; tests pass a tiny one. */
+  textureSize?: number;
+  /** Soft sun shadows (default on): off in tests. */
+  shadows?: boolean;
+}
+
+export interface View {
+  readonly camera: ArcRotateCamera;
+  readonly looks: Looks;
+  readonly hen: HenView;
+  readonly neighbours: Neighbours;
+  /** Dresses a new day's world: the town over its boxes, its traffic, its chicks. */
+  dress(world: World): void;
+  /** Per frame: everything follows the sim; `heading` is the keys' (steering.ts). */
+  animate(world: World, ms: number, heading?: number): void;
+  /** A bump: feathers. */
+  puff(at: { x: number; y: number; z: number }): void;
+  dispose(): void;
+}
+
+/** Meshes that lie flat or glow: they never cast. */
+export const FLAT = /^(ground|fields|Mill Road|Elm Lane|centre line|edge line|dash|stripe|stop line|errand .*|chick beacon.*|feather|.* water|.* walk)$/;
+/** Morning sun from the south-west, behind her as she sets out: what faces the camera is lit, shadows fall away. */
+const SUN = new Vector3(0.45, -0.8, -0.4).normalize();
+/** The shadow map covers this far around her (m). */
+const SHADOW_REACH = 28;
+
+export function createView(scene: Scene, { canvas, models = {}, textureSize, shadows = true }: ViewOptions = {}): View {
+  const looks = createLooks(scene, { textureSize });
+  const sky = new HemisphericLight("sky-light", new Vector3(0, 1, 0), scene);
+  sky.intensity = 0.35;
+  scene.environmentIntensity = 0.45; // the sky's reflections: low, or they'd wash out the sun's shadows
+  sky.groundColor = new Color3(0.4, 0.42, 0.34);
+  const sun = new DirectionalLight("sun", SUN, scene);
+  sun.intensity = 3.2;
+  sun.diffuse = new Color3(1, 0.95, 0.85);
+  sun.autoUpdateExtends = false;
+  Object.assign(sun, { orthoLeft: -SHADOW_REACH, orthoRight: SHADOW_REACH, orthoTop: SHADOW_REACH, orthoBottom: -SHADOW_REACH, shadowMinZ: 1, shadowMaxZ: 120 });
+  const shadow = shadows ? new ShadowGenerator(2048, sun) : undefined;
+  if (shadow) {
+    shadow.usePercentageCloserFiltering = true;
+    shadow.bias = 0.002;
+    shadow.normalBias = 0.02;
+    // Every visible thing casts, instances included (pickets, trees, traffic), except the sky and what lies flat.
+    shadow.getShadowMap()!.renderListPredicate = (m) => m.isVisible && m.isEnabled() && !m.infiniteDistance && !FLAT.test(m.name); // never the sky
+  }
+
+  const focus = new TransformNode("focus", scene);
+  const camera = createFollowCamera(scene, focus);
+  if (canvas) camera.attachControl(canvas, true);
+  const rig = createCameraRig(camera);
+  const nature = createNature(scene, looks);
+  const streets = createStreets(scene, looks);
+  const hen = createHenView(scene, looks, models.hen);
+  const neighbours = createNeighbours(scene, looks, { barnaby: models.barnaby, gertrude: models.gertrude });
+  const items: Items = createItems(scene, looks);
+  const markers: Markers = createMarkers(scene, looks);
+  const effects: Effects = createEffects(scene, looks);
+  let [town, vehicles, chicks] = [undefined as Town | undefined, undefined as Vehicles | undefined, undefined as ChickModels | undefined];
+
+  return {
+    camera,
+    looks,
+    hen,
+    neighbours,
+    dress(world) {
+      town?.dispose();
+      vehicles?.dispose();
+      chicks?.dispose();
+      town = dressTown(scene, world, looks);
+      vehicles = createVehicles(scene, looks);
+      chicks = createChickModels(scene, looks, world.chicks.length);
+    },
+    animate(world, ms, heading) {
+      hen.update(world, ms, heading);
+      const at = hen.model.root.position;
+      focus.position.set(at.x, at.y + 0.45, at.z);
+      rig.frame(ms, heading ?? hen.model.root.rotation.y);
+      sun.position.copyFrom(at.subtract(SUN.scale(60)));
+      streets.update(world.signal);
+      vehicles!.update(world.vehicles);
+      chicks!.update(world.chicks, ms);
+      neighbours.update(at, ms);
+      items.update(world.errands, hen.back, ms);
+      markers.update(world.errands, world.chicks, ms);
+      effects.update(ms);
+    },
+    puff: (at) => effects.puff(at),
+    dispose() {
+      for (const x of [town, vehicles, chicks, streets, nature, hen, neighbours, items, markers, effects]) x?.dispose();
+      shadow?.dispose();
+    },
+  };
+}

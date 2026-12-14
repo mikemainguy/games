@@ -1,0 +1,72 @@
+import type { Input } from "../src/sim/input";
+import { type Vec3, distance2 } from "../src/sim/layout";
+import { CLEAR_TICKS } from "../src/sim/signal";
+import { KINDS, LANES, front } from "../src/sim/traffic";
+import type { World } from "../src/sim/world";
+
+/** A step of a scripted route: walk to a point, or wait at the curb until it's safe to cross. */
+export type Leg = { to: [number, number] } | { wait: "walk" } | { wait: "gap"; x: number };
+
+/** Safe to cross Elm Lane at x: nothing in its lanes will reach x within this long. */
+const GAP_SECONDS = 4.5;
+
+export function gapClear(world: World, x: number): boolean {
+  return world.vehicles.every((v) => {
+    const lane = LANES[v.lane]!;
+    if (lane.stopAt !== undefined) return true; // Mill Road has the signal
+    const d = lane.dir * x - front(v);
+    return d < -KINDS[v.kind].length - 2 || d > v.v * GAP_SECONDS + 3;
+  });
+}
+
+/** Walks the route, a leg at a time: steering straight for each point, waiting at the curb when told. */
+export function routePlayer(route: readonly Leg[]) {
+  let i = 0;
+  return (world: World): Input => {
+    const feet: Vec3 = world.hen.feet();
+    for (;;) {
+      const leg = route[i];
+      if (!leg) return { x: 0, z: 0, flap: false };
+      if ("to" in leg) {
+        const [x, z] = leg.to;
+        const d = distance2(feet, { x, z });
+        if (d < 0.45) {
+          i++;
+          continue;
+        }
+        return { x: (x - feet.x) / d, z: (z - feet.z) / d, flap: false };
+      }
+      const go = leg.wait === "walk" ? world.signal.walk && world.signal.remaining > CLEAR_TICKS + 200 : gapClear(world, leg.x);
+      if (!go) return { x: 0, z: 0, flap: false };
+      i++;
+    }
+  };
+}
+
+/** The whole day, by the crosswalk and the gaps: every delivery, every chick home. */
+export const DAY_ROUTE: Leg[] = [
+  { to: [0, -9] },
+  { to: [0, -4.6] },
+  { wait: "walk" },
+  { to: [0, 4.6] },
+  { to: [6, 11.6] }, // the first chick
+  { to: [-12, 12] },
+  { to: [-20, 11.8] }, // Barnaby: the letter, and the seed
+  { to: [-12, 12] },
+  { to: [-12, 29] },
+  { wait: "gap", x: -12 },
+  { to: [-12, 37.2] }, // the second chick
+  { to: [14, 38.5] },
+  { to: [16.5, 43.4] }, // Gertrude: the seed, and the pie
+  { to: [17, 41] },
+  { to: [27, 41] }, // the third chick
+  { to: [30, 37.6] },
+  { wait: "gap", x: 30 },
+  { to: [30, 28.6] },
+  { to: [30, 12] },
+  { to: [0, 4.6] },
+  { wait: "walk" },
+  { to: [0, -4.6] },
+  { to: [0, -9] },
+  { to: [-10, -21] }, // home: the pie, and the chicks
+];

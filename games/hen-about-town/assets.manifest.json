@@ -1,0 +1,28 @@
+{
+  "assets": [
+    {
+      "name": "goose.glb",
+      "key": "sha256/dbee249e73f2bf5cc1a8b20aa4b17f6ce42bc8ab15fd1e359d8f4bd5e604adb6.glb",
+      "bytes": 7044268,
+      "type": "model/gltf-binary",
+      "source": "Gertrude: the user's SK_Goose model (media/chicken/Goose/SK_Goose.blend), exported to GLB with the clips the game uses",
+      "license": ""
+    },
+    {
+      "name": "hen.glb",
+      "key": "sha256/2de9001232cf1c76cea809e94c6582c6e081b5a053a5e10fa975ba7936df0a1b.glb",
+      "bytes": 2006540,
+      "type": "model/gltf-binary",
+      "source": "Mabel: the user's SK_Chicken model (media/chicken/Chicken/SK_Chicken.blend), exported to GLB with its clips",
+      "license": ""
+    },
+    {
+      "name": "rooster.glb",
+      "key": "sha256/ea5743db2fcb913475e0919f900dec0f1961946b08bd45af61f0740d0c31b69a.glb",
+      "bytes": 5309752,
+      "type": "model/gltf-binary",
+      "source": "Barnaby: the user's SK_Rooster model (media/chicken/Rooster/SK_Rooster.blend), exported to GLB with its clips",
+      "license": ""
+    }
+  ]
+}

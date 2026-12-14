@@ -1,0 +1,45 @@
+# Game: Hen About Town
+
+Mabel the hen runs a day's errands round Puddleford, crossing its roads. Built from SPEC.md (slice 1 of dec-9p1a1zy, iss-r49y1st), scaffolded from templates/game. Read `docs/framework/` for the packages it uses. Cosy and funny: no deaths. A car bumps her, she drops what she carries and her chicks scatter.
+
+## Where things are
+
+- `src/sim/layout.ts`: the town as plain numbers (roads, sidewalks, fences, houses, the pond, where the neighbours and chicks are). Every box is both a physics body and something the view dresses.
+- `src/sim/world.ts`: the tick (input → walk/flap → physics → traffic → bump → chicks → errands) and its events. `flight.ts` is the stamina flaps (3, refill on the ground), `traffic.ts` the lanes and drivers (attentive ones stop for her, the rest honk), `signal.ts` the crossing's light cycle, `bump.ts` the knockback, `errands.ts` the delivery chain (letter → seed → pie), `chicks.ts` the following line.
+- Vehicles are shapes for now (`src/view/vehicles.ts`); the user will look for vehicle models later.
+- **The animals are the user's GLBs** (`hen.glb`, `rooster.glb`, `goose.glb` in `assets/`, from `media/chicken/` in the user's checkout, exported from their .blend files). `src/view/animalModel.ts` fits them to a height with the skeleton applied (they are Blender exports at armature scale 0.01), and falls back to primitive birds without the files. The hen's wings flap by turning the `CHICKEN_-L/R-UpperArm` bones about z after the clips (`henView.ts`).
+- Steering is tank-style (`src/view/steering.ts`): Left and Right turn her, Up and Down walk; the camera swings behind her.
+- Shadows: one sun, PCF, an ortho box that follows her. Everything casts except the sky and what lies flat (`FLAT` in `view.ts`). Keep the hemisphere light and the environment's intensity low, or they wash the shadows out.
+
+## Layout
+
+| Path | What goes there | Rules |
+|---|---|---|
+| `src/sim/` | Game state, rules, physics bodies, win/lose | Headless and deterministic: no rendering, no real time, no `Math.random`, no imports from `src/view` (lint enforces). Babylon nodes, `MeshBuilder` and `PhysicsAggregate` are fine. |
+| `src/sim/rules.ts` | Pure decisions over plain numbers | No Babylon, so they test in isolation |
+| `src/sim/input.ts` | The per-tick `Input` type | The sim only ever sees this, never devices |
+| `src/view/` | Camera, lights, materials, keyboard/touch → `Input`, HUD | Standard Babylon (`ArcRotateCamera`, `StandardMaterial`…), plus `@g/materials` for procedural materials (docs/framework/materials.md) and `@g/shell` for keys, pause, overlays, saved bests, URL switches and the page CSS (docs/framework/shell.md); no game rules |
+| `src/view/main.ts` | Browser wiring only | Excluded from coverage, so keep logic out of it |
+| `test/` | Vitest, headless | Sim tests via `@g/testing`; coverage ≥90% |
+| `SPEC.md` | What the game is: the spec it was built from | Keep it current; scope cuts go here |
+| `game.json` | The portal card: slug, title, status, release date… | See docs/framework/portal.md. Set `status: "live"` and `released` when it ships. |
+| `thumbnail.png` | Optional card image | ≤100 KB; otherwise a title card is generated |
+| `assets.manifest.json` | Assets in R2 | The hen, rooster and goose. Their licence is still empty, so `pnpm assets:sync hen-about-town` won't upload until the user fills it in ([docs/framework/assets.md](../../docs/framework/assets.md)) |
+
+## How a tick works
+
+`createGameLoop` (`@g/render`) turns real time into fixed ticks. Each tick, `world.step(tick, input)` applies input, calls `physics.step()` once, then applies the rules. Randomness comes only from `createRng(seed)`.
+
+## Testing
+
+- Play the sim with scripted players: `test/player.ts` walks the day's route, waiting at the crosswalk for the walk sign; `test/world.test.ts` finishes the day, gets bumped and fetches the dropped letter, and checks determinism.
+- Keep scripted players stateful-per-run (a factory), and guard that something moved.
+- `test/view.test.ts` is the smoke test: it dresses the world and runs frames through the real game loop on `NullEngine`, with and without (fake) GLB models.
+
+## Commands
+
+`pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build` (from this folder), or `pnpm check` from the repo root.
+
+## Keep files small
+
+Each file has one job and stays well under 200 lines (pri-9t8ezmh). Split a file before it grows past that.
