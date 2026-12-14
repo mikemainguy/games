@@ -33,6 +33,7 @@ const toasts = createToasts();
 window.addEventListener("resize", () => engine.resize());
 if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { scene, audio, world: () => world }); // for poking at the scene from the console
 
+const movement = new URLSearchParams(location.search).has("physics") ? "physics" : "scripted"; // `?physics`: the puck (hen.ts), dark till tuned
 let seed = seedParam(location.search, Math.random); // `?seed=123` replays one day's traffic (docs/framework/shell.md)
 let world!: World;
 const session = { started: false, paused: false };
@@ -40,7 +41,7 @@ let hintMs = 9000;
 
 const newDay = () => {
   world?.dispose();
-  world = createWorld(scene, physics, { seed: seed++, vehicleShape });
+  world = createWorld(scene, physics, { seed: seed++, vehicleShape, movement });
   view.dress(world);
   steering.reset(0);
   session.paused = false;

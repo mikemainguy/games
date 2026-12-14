@@ -5,7 +5,7 @@ import { BUMP_SPEED, DAZE_TICKS, SAFE_TICKS, bumpedBy, knockback } from "./bump"
 import { type Chick, chickStep, chicksHome, createChicks, recordTrail, scatter } from "./chicks";
 import { type Errands, type Item, drop, errandStep, errandsDone, startErrands } from "./errands";
 import { FLAP_RISE, type Stamina, flapStep, glide, rested } from "./flight";
-import { type Hen, HEN_RADIUS, WALK_SPEED, createHen } from "./hen";
+import { type Hen, HEN_RADIUS, type Movement, WALK_SPEED, createHen } from "./hen";
 import { type Input, clampInput } from "./input";
 import { BOUNDS, BOXES, type Box, CHICK_SPOTS, START, type Vec3, groundAt, nearestSidewalk } from "./layout";
 import { hopOff, nearEdge, sortContacts } from "./ride";
@@ -31,6 +31,8 @@ export interface WorldOptions {
   seed: number;
   /** Each vehicle's collision shell, from its file; without one, it collides as its box. */
   vehicleShape?: ShapeOf;
+  /** How Mabel moves: "physics" is the puck (`?physics`), dark till it's tuned. */
+  movement?: Movement;
 }
 
 export interface World {
@@ -62,7 +64,7 @@ export const WARM_TICKS = 40 * 60;
 const TRAIL_POINTS = 40;
 const DT = 1 / 60;
 
-export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, vehicleShape }: WorldOptions): World {
+export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, vehicleShape, movement }: WorldOptions): World {
   const statics: PhysicsAggregate[] = [];
   const solid = (mesh: Mesh) => statics.push(new PhysicsAggregate(mesh, PhysicsShapeType.BOX, { mass: 0, friction: 0.5, restitution: 0 }, scene));
   const ground = MeshBuilder.CreateBox("ground", { width: BOUNDS.x1 - BOUNDS.x0 + 20, height: 1, depth: BOUNDS.z1 - BOUNDS.z0 + 20 }, scene);
@@ -75,7 +77,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
     return { box, mesh };
   });
 
-  const hen = createHen(scene, START);
+  const hen = createHen(scene, START, movement);
   const traffic: Traffic = createTraffic(createRng(seed));
   for (let t = -WARM_TICKS; t < 0; t++) traffic.step(t, signalAt(t).light, []);
   const bodies = createVehicleBodies(scene, vehicleShape);

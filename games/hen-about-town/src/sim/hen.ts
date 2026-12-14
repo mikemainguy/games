@@ -1,5 +1,6 @@
 import { type Mesh, MeshBuilder, PhysicsAggregate, type PhysicsBody, PhysicsShapeType, type Scene, Vector3 } from "@babylonjs/core";
 import type { Vec3 } from "./layout";
+import { createPuck } from "./puck";
 import { isGrounded, steer } from "./rules";
 
 export const HEN_RADIUS = 0.25;
@@ -17,6 +18,15 @@ export interface Contact {
 }
 
 const STILL = { x: 0, z: 0 };
+
+/**
+ * How she moves. "scripted" (the default): her velocity is set each tick and riding is a rule (she takes on what
+ * she stands on). "physics" (`?physics`, dark till it's tuned): a puck moved by impulses (puck.ts).
+ */
+export type Movement = "scripted" | "physics";
+
+type GroundAt = (x: number, z: number, pad: number, below: number) => number;
+type Moves = Pick<Hen, "grounded" | "velocity" | "walk" | "rise" | "knock" | "observe">;
 
 /** Mabel's body: a sphere that walks towards a velocity, flaps up and gets knocked about. The view draws her over it. */
 export interface Hen {
@@ -40,16 +50,15 @@ export interface Hen {
    * something moving at `platform` (a vehicle) under her feet. Standing on something moving carries her: her
    * walking stays relative to what she last stood on, so stepping (or landing) onto it takes on its speed.
    */
-  observe(groundAt: (x: number, z: number, pad: number, below: number) => number, platform?: { x: number; z: number }): void;
+  observe(groundAt: GroundAt, platform?: { x: number; z: number }): void;
   dispose(): void;
 }
 
-export function createHen(scene: Scene, at: Vec3): Hen {
+export function createHen(scene: Scene, at: Vec3, movement: Movement = "scripted"): Hen {
   const mesh = MeshBuilder.CreateSphere("hen", { diameter: HEN_RADIUS * 2, segments: 8 }, scene);
   mesh.position.set(at.x, at.y + HEN_RADIUS + 0.01, at.z);
   const aggregate = new PhysicsAggregate(mesh, PhysicsShapeType.SPHERE, { mass: HEN_MASS, friction: 0.2, restitution: 0 }, scene);
   const body = aggregate.body;
-  body.setAngularDamping(4);
   body.setCollisionCallbackEnabled(true);
   const contacts: Contact[] = [];
   const touched = body.getCollisionObservable().add((e) => {
@@ -58,7 +67,47 @@ export function createHen(scene: Scene, at: Vec3): Hen {
   const cleared = scene.onBeforePhysicsObservable.add(() => {
     contacts.length = 0;
   });
+  const moves = movement === "physics" ? physicsMoves(body, mesh, contacts) : scriptedMoves(body, mesh);
 
+  return {
+    mesh,
+    get grounded() {
+      return moves.grounded;
+    },
+    velocity: moves.velocity,
+    contacts,
+    feet: () => ({ x: mesh.position.x, y: mesh.position.y - HEN_RADIUS, z: mesh.position.z }),
+    walk: moves.walk,
+    rise: moves.rise,
+    knock: moves.knock,
+    observe: moves.observe,
+    dispose() {
+      touched.remove();
+      cleared.remove();
+      aggregate.dispose();
+      mesh.dispose();
+    },
+  };
+}
+
+/** Physics: a puck that walks by pushing against what's under it; standing on a vehicle carries her by that push. */
+function physicsMoves(body: PhysicsBody, mesh: Mesh, contacts: readonly Contact[]): Moves {
+  const puck = createPuck(body, { mass: HEN_MASS, radius: HEN_RADIUS, grip: GROUND_ACCEL, airGrip: AIR_ACCEL });
+  return {
+    get grounded() {
+      return puck.grounded;
+    },
+    velocity: puck.velocity,
+    walk: puck.walk,
+    rise: puck.rise,
+    knock: puck.knock,
+    observe: () => puck.observe(contacts, mesh.position.y), // what she touches decides, never the layout
+  };
+}
+
+/** Scripted: her velocity is set each tick; what she stands on comes from the layout, or a vehicle's `platform`. */
+function scriptedMoves(body: PhysicsBody, mesh: Mesh): Moves {
+  body.setAngularDamping(4);
   let grounded = true;
   let carry = STILL; // the velocity of what she last stood on
   const velocity = { x: 0, y: 0, z: 0 };
@@ -68,13 +117,10 @@ export function createHen(scene: Scene, at: Vec3): Hen {
   };
 
   return {
-    mesh,
     get grounded() {
       return grounded;
     },
     velocity,
-    contacts,
-    feet: () => ({ x: mesh.position.x, y: mesh.position.y - HEN_RADIUS, z: mesh.position.z }),
     walk(vx, vz) {
       const own = { x: velocity.x - carry.x, z: velocity.z - carry.z };
       const change = steer(own, { x: vx, z: vz }, grounded ? GROUND_ACCEL : AIR_ACCEL);
@@ -102,12 +148,6 @@ export function createHen(scene: Scene, at: Vec3): Hen {
       const under = platform ?? STILL;
       if (under.x !== carry.x || under.z !== carry.z) set(under.x + own.x, velocity.y, under.z + own.z);
       carry = under;
-    },
-    dispose() {
-      touched.remove();
-      cleared.remove();
-      aggregate.dispose();
-      mesh.dispose();
     },
   };
 }

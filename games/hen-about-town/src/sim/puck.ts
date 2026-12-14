@@ -1,0 +1,103 @@
+import { type PhysicsBody, Vector3 } from "@babylonjs/core";
+import type { Vec3 } from "./layout";
+import { steer } from "./rules";
+
+/**
+ * Physics movement for a character (dec-e6m02rm): a "puck" that can't roll, moves only by impulses,
+ * and stands on whatever its contacts say is under it. Walking pushes against what's underfoot, as feet do, up
+ * to its grip; so a moving floor (a vehicle, a lift) carries it by the same push, with no rule for riding, and
+ * landing on one skids until the grip catches up. Nothing here knows about hens or vehicles: when a second game
+ * wants it, it moves to @g/physics (pri-hdnyt8t).
+ */
+
+/** A contact this far below the centre (a fraction of the radius) is under its feet. */
+export const UNDERFOOT = 0.5;
+/** Standing on something: no faster than this (m/s) up or down relative to it. */
+export const STILL_VERTICAL = 1.2;
+
+/** Is a contact at height `y` under its feet, its centre at `centre`? */
+export const underfoot = (y: number, centre: number, radius: number) => y <= centre - radius * UNDERFOOT;
+
+export interface Touch<B> {
+  body: B;
+  point: Vec3;
+}
+
+/** What it stands on, if anything: the first body touching it underfoot. */
+export function footingOf<B>(contacts: readonly Touch<B>[], centre: number, radius: number): B | undefined {
+  return contacts.find((c) => underfoot(c.point.y, centre, radius))?.body;
+}
+
+/** The change of velocity (m/s) a push makes this tick: towards `target`, relative to `ground`, at most `grip`. */
+export function pushFor(velocity: Vec3, ground: Vec3, target: { x: number; z: number }, grip: number) {
+  return steer({ x: velocity.x - ground.x, z: velocity.z - ground.z }, target, grip);
+}
+
+export interface PuckOptions {
+  mass: number;
+  radius: number;
+  /** How much its walking velocity can change per tick (m/s), standing and in the air. */
+  grip: number;
+  airGrip: number;
+}
+
+export interface Puck {
+  readonly grounded: boolean;
+  /** As of the last physics step, plus this tick's pushes. */
+  readonly velocity: Readonly<Vec3>;
+  /** The velocity of what it last stood on: walking is relative to it, in the air too (a jump keeps it). */
+  readonly ground: Readonly<Vec3>;
+  /** Before the step: push towards walking at (vx, vz) over the ground. */
+  walk(vx: number, vz: number): void;
+  /** Before the step: an impulse to make its vertical speed `vy` (a jump, or a cap on a fall). */
+  rise(vy: number): void;
+  /** Before the step: an impulse to make its whole velocity `v`. */
+  knock(v: Vec3): void;
+  /** After the step: what it stands on, from its contacts. */
+  observe(contacts: readonly Touch<PhysicsBody>[], centre: number): void;
+}
+
+const ZERO: Vec3 = { x: 0, y: 0, z: 0 };
+
+/** Makes `body` (dynamic) a puck: its rotation locked, its movement left to impulses. */
+export function createPuck(body: PhysicsBody, { mass, radius, grip, airGrip }: PuckOptions): Puck {
+  body.setMassProperties({ mass, inertia: Vector3.Zero() }); // zero inertia: it can't turn, so it slides, never rolls
+  body.setAngularVelocity(Vector3.Zero());
+  let grounded = false;
+  let ground = ZERO;
+  const velocity = { x: 0, y: 0, z: 0 };
+  const impulse = (dx: number, dy: number, dz: number) => {
+    if (dx === 0 && dy === 0 && dz === 0) return;
+    body.applyImpulse(new Vector3(dx * mass, dy * mass, dz * mass), body.transformNode.getAbsolutePosition());
+    Object.assign(velocity, { x: velocity.x + dx, y: velocity.y + dy, z: velocity.z + dz });
+  };
+  return {
+    get grounded() {
+      return grounded;
+    },
+    velocity,
+    get ground() {
+      return ground;
+    },
+    walk(vx, vz) {
+      const change = pushFor(velocity, ground, { x: vx, z: vz }, grounded ? grip : airGrip);
+      impulse(change.x, 0, change.z);
+    },
+    rise(vy) {
+      impulse(0, vy - velocity.y, 0);
+      if (vy > 0) grounded = false;
+    },
+    knock(v) {
+      impulse(v.x - velocity.x, v.y - velocity.y, v.z - velocity.z);
+      [grounded, ground] = [false, ZERO];
+    },
+    observe(contacts, centre) {
+      const v = body.getLinearVelocity();
+      Object.assign(velocity, { x: v.x, y: v.y, z: v.z });
+      const under = footingOf(contacts, centre, radius);
+      const g = under?.getLinearVelocity();
+      grounded = !!g && Math.abs(v.y - g.y) < STILL_VERTICAL;
+      if (grounded) ground = { x: g!.x, y: g!.y, z: g!.z };
+    },
+  };
+}

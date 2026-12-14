@@ -1,8 +1,7 @@
 /** Riding on vehicles (SPEC.md, Flight: Riding; dec-9cqmatm): landing on one is safe, standing on one carries her. Pure rules. */
 import { BOUNDS, type Vec3 } from "./layout";
+import { underfoot } from "./puck";
 
-/** A contact this far below her centre (a fraction of her radius) is under her feet: she's on it, not hit by it. */
-export const UNDERFOOT = 0.5;
 /** Riding towards the edge of town, she hops off this far (m) before it. */
 export const HOP_EDGE = 6;
 /** Her hop off: this fast up (m/s), and at most this fast across (m/s). */
@@ -10,8 +9,6 @@ export const HOP_UP = 4.5;
 export const HOP_ACROSS = 5;
 const G = 9.81;
 
-/** Is a contact at height `y` under her feet, her centre at `centre`? */
-export const underfoot = (y: number, centre: number, radius: number) => y <= centre - radius * UNDERFOOT;
 
 /**
  * Sorts what she touched: the first vehicle under her feet (she's on it), and the first she was hit by from the

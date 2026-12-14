@@ -64,6 +64,7 @@ Invisible walls keep Mabel within the neighbourhood; the roads run on past them 
 - **Stamina:** 3 flaps. Each sets her rise to 3.3 m/s (about 0.55 m each). On the ground, flaps refill one per 0.5 s.
 - **Glide:** holding flap while falling caps the fall at 2 m/s.
 - **Reach:** about one lane at most; never across a road. Three flaps lift her about 1.65 m: onto car-2's roof (1.3 m), car-1's bonnet or bed (about 1.2 m, its roof at 1.8 m is out of reach) or a tractor's bonnet (1.5 m); a truck's box (3.4 m) only from something else.
+- **Physics movement (dark, `?physics`, dec-e6m02rm):** she's a puck that can't roll, moved only by impulses: walking pushes against what's under her, up to her grip, so a vehicle carries her by that push and a landing on a moving one skids before she grips. Standing comes from what she touches. The default stays scripted until it's tuned.
 - **Riding:** a vehicle she stands on carries her: her walking is relative to what she last stood on, so she can walk about on a moving roof, and jump from one vehicle to another (keeping its speed in the air). Nearing the edge of town on one, she hops off onto the nearest sidewalk, steering held till she lands. The vehicle she rides (or just hopped off) never bumps her.
 - Upgrades come in later slices.
 
