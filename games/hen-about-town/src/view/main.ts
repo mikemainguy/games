@@ -5,10 +5,12 @@ import { enablePhysics, initPhysics } from "@g/physics";
 import { createGameLoop } from "@g/render";
 import "@g/shell/shell.css";
 import { createOverlays, fillCard, isPauseKey, pauseWhenHidden, seedParam } from "@g/shell";
+import { createGameAudio } from "../audio/babylonAudio";
+import { createEngineSounds } from "../audio/engineSounds";
 import { type World, createWorld } from "../sim/world";
 import { BUMP_LINES, CHICK_LINES, CONTROLS_HINT, DELIVERY_LINES, chicksText, createToasts, crossingText, doneLines, errandText, flapsText } from "./hud";
 import { createKeyboardInput } from "./keyboard";
-import { loadModels } from "./loadModels";
+import { assets, loadModels } from "./loadModels";
 import { createSteering } from "./steering";
 import { createView } from "./view";
 
@@ -19,12 +21,15 @@ const canvas = $<HTMLCanvasElement>("game");
 const engine = new Engine(canvas, true);
 const scene = new Scene(engine);
 const physics = enablePhysics(scene, await initPhysics(), { stepMs: STEP_MS });
-const view = createView(scene, { canvas, models: await loadModels(scene) });
+const [models, audio] = await Promise.all([loadModels(scene), createGameAudio(assets)]);
+const view = createView(scene, { canvas, models });
+// Engines heard from Mabel, panned as the camera faces; silent without the clips (`pnpm assets:pull`).
+const engineSounds = audio && createEngineSounds(audio);
 const keyboard = createKeyboardInput(window);
 const steering = createSteering(0); // facing north, towards Mill Road
 const toasts = createToasts();
 window.addEventListener("resize", () => engine.resize());
-if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { scene }); // for poking at the scene from the console
+if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { scene, audio }); // for poking at the scene from the console
 
 let seed = seedParam(location.search, Math.random); // `?seed=123` replays one day's traffic (docs/framework/shell.md)
 let world!: World;
@@ -54,6 +59,7 @@ newDay();
 
 const begin = () => {
   session.started = true;
+  void audio?.unlock(); // in the click or key that starts play: browsers allow sound only after one
   canvas.focus();
 };
 const setPaused = (paused: boolean) => {
@@ -75,6 +81,7 @@ $("again").addEventListener("click", () => {
 const overlays = createOverlays({ title: $("overlay-title"), paused: $("overlay-paused"), done: $("overlay-done") }, [$("buttons")]);
 const [errand, crossing, toast, flaps, chicks, hint] = [$("errand"), $("crossing"), $("toast"), $("flaps"), $("chicks"), $("hint")];
 const running = () => session.started && !session.paused && world.phase === "playing";
+let audioRunning: boolean | undefined;
 
 createGameLoop({
   scene,
@@ -85,6 +92,9 @@ createGameLoop({
   onFrame: () => {
     const ms = running() ? Math.min(100, engine.getDeltaTime()) : 0;
     view.animate(world, ms, steering.heading);
+    if (audioRunning !== running()) audio?.setRunning((audioRunning = running()));
+    const feet = world.hen.feet();
+    engineSounds?.update(world.vehicles, { x: feet.x, y: feet.y + 0.4, z: feet.z }, view.camera.absoluteRotation, ms / 1000);
     toasts.update(ms);
     hintMs = Math.max(0, hintMs - ms);
     const overlay = !session.started ? "title" : world.phase === "done" ? "done" : session.paused ? "paused" : "none";

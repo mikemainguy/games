@@ -4,8 +4,8 @@ import { createAssets, tryLoadMesh } from "@g/assets";
 import manifest from "../../assets.manifest.json";
 import type { Models } from "./view";
 
-/** The game's models, from R2 by content hash (games/hen-about-town/assets.manifest.json). */
-const assets = createAssets(manifest);
+/** The game's models and sounds, from R2 by content hash (games/hen-about-town/assets.manifest.json). */
+export const assets = createAssets(manifest);
 
 /** Mabel, Barnaby, Gertrude and the traffic, from the user's files (media/chicken/); any that's missing is drawn from shapes. */
 export async function loadModels(scene: Scene): Promise<Models> {

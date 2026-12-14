@@ -17,6 +17,38 @@
       "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the vehicles modified)"
     },
     {
+      "name": "engine-accelerate.mp3",
+      "key": "sha256/f434760c9909167f6745c15372b6a8f46aaa28412a3ff430ed6603834346db95.mp3",
+      "bytes": 45502,
+      "type": "audio/mpeg",
+      "source": "The user's own engine sound (media/audio/engine_accelerate.mp3): the engine pulling away from idle to driving, played once",
+      "license": "Made by the project owner; the project's own work"
+    },
+    {
+      "name": "engine-decelerate.mp3",
+      "key": "sha256/87ae8f7e4f3de3f2a262ccfc4350ed3b65269f219ac9405f1b2011dcda9236b5.mp3",
+      "bytes": 17370,
+      "type": "audio/mpeg",
+      "source": "The user's own engine sound (media/audio/engine_decelerate.mp3): the engine slowing from driving to idle, played once",
+      "license": "Made by the project owner; the project's own work"
+    },
+    {
+      "name": "engine-driving.mp3",
+      "key": "sha256/16bac390d4f5bdc77e1090f8de781f778276a57639164567971db4af6100db54.mp3",
+      "bytes": 25405,
+      "type": "audio/mpeg",
+      "source": "The user's own engine sound (media/audio/engine_driving.mp3): the engine driving, looped",
+      "license": "Made by the project owner; the project's own work"
+    },
+    {
+      "name": "engine-idle.mp3",
+      "key": "sha256/cb7c8b3176240ac37fd3d961bfa3897415bb3eaa5393fa97a587094d7324eb37.mp3",
+      "bytes": 16534,
+      "type": "audio/mpeg",
+      "source": "The user's own engine sound (media/audio/engine_idle.mp3): the engine idling, looped",
+      "license": "Made by the project owner; the project's own work"
+    },
+    {
       "name": "goose.glb",
       "key": "sha256/dbee249e73f2bf5cc1a8b20aa4b17f6ce42bc8ab15fd1e359d8f4bd5e604adb6.glb",
       "bytes": 7044268,
