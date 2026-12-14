@@ -115,7 +115,8 @@ jobs:
       - name: Build the preview (drafts included)
         run: |
           pnpm --filter @app/portal build
-          printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > apps/portal/dist/_headers
+          # Appended: the build's own _headers holds the immutable caching rules for hashed assets/.
+          printf '\n/*\n  X-Robots-Tag: noindex, nofollow\n' >> apps/portal/dist/_headers
 
       - name: Deploy the preview
         working-directory: apps/portal
