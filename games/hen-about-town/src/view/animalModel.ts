@@ -1,6 +1,7 @@
 import { type AnimationGroup, type AssetContainer, Mesh, MeshBuilder, type Scene, TransformNode, Vector3 } from "@babylonjs/core";
+import { fadeTowards, startFade, weightOf } from "./crossFade";
 import type { Looks } from "./looks";
-import { follow, lerp } from "./pose";
+import { follow } from "./pose";
 
 /** What an animal is doing, for its clips. */
 export type Motion = "idle" | "walk" | "run" | "air" | "flap" | "hit";
@@ -56,11 +57,11 @@ export function glbAnimal(scene: Scene, file: AssetContainer, name: string, { he
     if (g) groups.set(motion, g);
   }
   for (const g of made.animationGroups) g.stop();
-  const weights = new Map<AnimationGroup, number>();
-  for (const g of new Set(groups.values())) {
+  const clipsUsed = [...new Set(groups.values())];
+  const fade = startFade<AnimationGroup | undefined>(groups.get("idle"));
+  for (const g of clipsUsed) {
     g.start(true);
-    g.weight = g === groups.get("idle") ? 1 : 0;
-    weights.set(g, g.weight);
+    g.weight = weightOf(fade, g);
   }
   const bones = made.rootNodes.flatMap((r) => r.getDescendants(false)) as TransformNode[];
 
@@ -70,12 +71,8 @@ export function glbAnimal(scene: Scene, file: AssetContainer, name: string, { he
     bone: (bone) => bones.find((b) => b.name === `${name}-${bone}`),
     drive(motion, ms, rate = 1) {
       const want = groups.get(motion) ?? groups.get("idle");
-      const k = follow(ms, BLEND_MS);
-      for (const [g, w] of weights) {
-        const next = lerp(w, g === want ? 1 : 0, k);
-        weights.set(g, next);
-        g.weight = next;
-      }
+      fadeTowards(fade, want, follow(ms, BLEND_MS));
+      for (const g of clipsUsed) g.weight = weightOf(fade, g);
       if (want) want.speedRatio = rate;
     },
     replay(motion) {
