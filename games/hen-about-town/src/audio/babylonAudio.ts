@@ -13,6 +13,23 @@ export const ENGINE_CLIPS: Record<Loop | OneShot, string> = {
 };
 /** How many vehicles are heard at once. */
 export const VOICES = 6;
+/** The theme, looped behind everything: the user's own (media/audio/Theme_1.mp3). */
+export const THEME = "theme.mp3";
+/** The theme's level, under the traffic. */
+export const THEME_VOLUME = 0.3;
+/** The theme's own length (s): it's made to loop. */
+export const THEME_SECONDS = 45;
+/**
+ * MP3 pads the music with silence at both ends, which some browsers decode (Chrome adds 48 ms: 22.0 ms
+ * before, 26.0 ms after, measured against macOS's trimmed decode) and others trim. Looping the padding
+ * would leave a gap every 45 s, so the loop runs over the music alone: whatever extra the browser decoded,
+ * split in the same proportion. None decoded gives 0 to 45 s.
+ */
+export function themeLoop(decodedSeconds: number): { start: number; end: number } {
+  const extra = Math.max(0, decodedSeconds - THEME_SECONDS);
+  const start = extra * (1057 / 2304);
+  return { start, end: start + Math.min(THEME_SECONDS, decodedSeconds) };
+}
 
 export interface GameAudio extends EngineAudio {
   /** Babylon's audio engine, for poking at from the console with `?debug`. */
@@ -23,28 +40,37 @@ export interface GameAudio extends EngineAudio {
   setRunning(running: boolean): void;
 }
 
-/** Sound for the game, or undefined when the clips aren't here (no `pnpm assets:pull`) or the browser has no Web Audio. */
+/**
+ * Sound for the game: the traffic's engines and the theme, each only if its files are here (`pnpm assets:pull`).
+ * Undefined with neither, or when the browser has no Web Audio.
+ */
 export async function createGameAudio(assets: Assets): Promise<GameAudio | undefined> {
-  if (!Object.values(ENGINE_CLIPS).every((n) => assets.has(n))) return undefined;
+  const engines = Object.values(ENGINE_CLIPS).every((n) => assets.has(n));
+  if (!engines && !assets.has(THEME)) return undefined;
   let engine: AudioEngineV2;
   try {
     engine = await CreateAudioEngineAsync({ disableDefaultUI: true, volume: 0.8, parameterRampDuration: 0.05, listenerEnabled: true, resumeOnInteraction: true });
   } catch {
     return undefined;
   }
-  const loaded = await Promise.allSettled(Object.values(ENGINE_CLIPS).map((n) => engine.createSoundBufferAsync(assets.url(n))));
-  if (loaded.some((r) => r.status === "rejected")) {
+  const load = (name: string) => engine.createSoundBufferAsync(assets.url(name)).catch(() => undefined);
+  const [buffers, theme] = await Promise.all([engines ? Promise.all(Object.values(ENGINE_CLIPS).map(load)) : [], assets.has(THEME) ? load(THEME) : undefined]);
+  const [idle, driving, accelerate, decelerate] = buffers;
+  const engineBuffers = idle && driving && accelerate && decelerate ? { idle, driving, accelerate, decelerate } : undefined;
+  if (!engineBuffers && !theme) {
     engine.dispose();
     return undefined;
   }
-  const [idle, driving, accelerate, decelerate] = loaded.map((r) => (r as PromiseFulfilledResult<StaticSoundBuffer>).value) as [StaticSoundBuffer, StaticSoundBuffer, StaticSoundBuffer, StaticSoundBuffer];
-  const voices = await Promise.all(Array.from({ length: VOICES }, (_, i) => createVoice(engine, i, { idle, driving, accelerate, decelerate })));
+  const voices = engineBuffers ? await Promise.all(Array.from({ length: VOICES }, (_, i) => createVoice(engine, i, engineBuffers))) : [];
+  // Not spatial: straight to the speakers, the same wherever Mabel is.
+  const span = theme && themeLoop(theme.duration);
+  const music = theme && span && (await engine.createSoundAsync("theme", theme, { loop: true, loopStart: span.start, loopEnd: span.end, volume: THEME_VOLUME }));
 
   let started = false;
   return {
     engine,
     voices,
-    lengths: { accelerate: accelerate.duration, decelerate: decelerate.duration },
+    lengths: { accelerate: engineBuffers?.accelerate.duration ?? 1, decelerate: engineBuffers?.decelerate.duration ?? 1 },
     listen(x, y, z, facing: Quaternion) {
       engine.listener.position.set(x, y, z);
       engine.listener.rotationQuaternion.copyFrom(facing);
@@ -55,6 +81,7 @@ export async function createGameAudio(assets: Assets): Promise<GameAudio | undef
       if (started) return;
       started = true;
       for (const v of voices) v.start();
+      music?.play({ startOffset: span?.start ?? 0 });
     },
     setRunning(running) {
       void (running ? engine.resumeAsync() : engine.pauseAsync());

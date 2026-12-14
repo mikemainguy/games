@@ -73,6 +73,14 @@
       "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the vehicles modified)"
     },
     {
+      "name": "theme.mp3",
+      "key": "sha256/79ee5a6cffa2ac14046ea5a0cd156328f567b5bedc7c78d545c2b40294dbcadb.mp3",
+      "bytes": 976288,
+      "type": "audio/mpeg",
+      "source": "The user's own theme song (media/audio/Theme_1.mp3), looped behind the game",
+      "license": "Made by the project owner; the project's own work"
+    },
+    {
       "name": "tractor.glb",
       "key": "sha256/e29c650ac8ae771a18d91252f9e91e90bc89e9c5de27e380143a3e5841d2cd73.glb",
       "bytes": 302884,

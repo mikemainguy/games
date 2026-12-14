@@ -44,4 +44,4 @@ Mabel the hen runs a day's errands round Puddleford, crossing its roads. Built f
 
 Each file has one job and stays well under 200 lines (pri-9t8ezmh). Split a file before it grows past that.
 
-Sound lives in `src/audio/` (iss-9jynndh: it moves to a framework package when a second game wants sound). `engineState.ts` and `voices.ts` are pure; `engineSounds.ts` drives `Voice`s from the traffic; `babylonAudio.ts` is the browser-only Babylon backend (coverage-excluded, like `loadModels.ts`). With `?debug`, `window.audio.engine` is Babylon's audio engine.
+Sound lives in `src/audio/` (iss-9jynndh: it moves to a framework package when a second game wants sound). `engineState.ts` and `voices.ts` are pure; `engineSounds.ts` drives `Voice`s from the traffic; `babylonAudio.ts` is the browser-only Babylon backend, also playing the theme (looped over the music alone: `themeLoop` skips the MP3 padding a browser decodes) (coverage-excluded, like `loadModels.ts`). With `?debug`, `window.audio.engine` is Babylon's audio engine.
