@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { assemblePortal } from "../src/assemble.ts";
+import { assemblePortal, renderHeaders } from "../src/assemble.ts";
+import { IMMUTABLE } from "../src/worker.ts";
 import { REPO, builtGame, gameJson, repo } from "./fixtures.ts";
 
 const site = (root: string) => join(root, "site");
@@ -56,5 +57,18 @@ describe("assemblePortal", () => {
     expect(() => assemblePortal({ root, outDir: site(root), includeDrafts: true, repoUrl: REPO, extras })).toThrow(
       /not built yet: apps\/gallery/,
     );
+  });
+
+  it("writes _headers: every build's content-hashed assets/ cached for good, replacing Cloudflare's revalidate-always default", () => {
+    const root = repo({ ...builtGame("alpha"), "apps/gallery/dist/index.html": "<html>gallery</html>" });
+    const extras = [{ dir: "apps/gallery", path: "materials", title: "Material gallery" }];
+    assemblePortal({ root, outDir: site(root), includeDrafts: false, repoUrl: REPO, extras });
+    const headers = readFileSync(join(site(root), "_headers"), "utf8");
+    expect(headers).toBe(renderHeaders(extras));
+    for (const path of ["/games/:slug/assets/*", "/materials/assets/*"]) {
+      expect(headers).toContain(`${path}\n  ! Cache-Control\n  Cache-Control: ${IMMUTABLE}\n`);
+    }
+    expect(headers).not.toMatch(/^\/\*$|index\.html|^\/assets/m); // HTML keeps revalidating; R2's /assets/ is the Worker's
+    expect(headers.split("\n").every((line) => line.length <= 2000)).toBe(true); // Cloudflare's line limit
   });
 });

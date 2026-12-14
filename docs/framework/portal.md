@@ -29,6 +29,8 @@ The card shows the title (linking to the game), description, platforms, release 
 
 ## Other apps on the site
 
+**Caching.** The build also writes `_headers` (`renderHeaders` in `assemble.ts`), which Cloudflare applies to static files. Every built app's `assets/` (each game's, and each extra's) is content-hashed by Vite, so it is sent `Cache-Control: public, max-age=31536000, immutable` instead of Cloudflare's default `public, max-age=0, must-revalidate`, which made browsers re-check hundreds of chunks on every load. HTML keeps the default, so a deploy shows at once. Anything new outside `assets/` must not be given a long cache unless its name is hashed. The R2 files under `/assets/` are the Worker's, with their own immutable header ([assets.md](assets.md)).
+
 `cli.ts` passes `extras`: built apps copied from their `dist/` to `/<path>/` and linked in the footer. Today there are two: the material gallery (`apps/gallery`), at `/materials/`, and the model viewer (`apps/models`), at `/models/`. Each extra must be a dependency of `@app/portal`, so Turbo builds it first; a missing build fails the portal build.
 
 ## Building
