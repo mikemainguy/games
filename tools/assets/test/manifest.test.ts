@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { contentType, extensionOf, formatManifest, keyFor, parseManifest, plan } from "../src/manifest.ts";
+import { contentType, extensionOf, formatManifest, holdsKey, keyFor, parseManifest, plan } from "../src/manifest.ts";
 
 const A = "a".repeat(64);
 const B = "b".repeat(64);
@@ -60,5 +61,18 @@ describe("the manifest file", () => {
     expect(() => parseManifest("{}")).toThrow(/assets/);
     expect(() => parseManifest(JSON.stringify({ assets: [{ ...m.assets[0], license: undefined }] }))).toThrow(/license/);
     expect(() => parseManifest(JSON.stringify({ assets: [{ ...m.assets[0], key: "models/p.glb" }] }))).toThrow(/key/);
+  });
+});
+
+describe("holdsKey: whether a cached file is what its key names", () => {
+  const bytes = new TextEncoder().encode("a model");
+  const key = `sha256/${createHash("sha256").update(bytes).digest("hex")}.glb`;
+
+  it("accepts the bytes the key's hash names, and nothing else", () => {
+    expect(holdsKey(bytes, key)).toBe(true);
+    expect(holdsKey(new Uint8Array(0), key)).toBe(false); // what a failed pull left behind
+    expect(holdsKey(bytes.subarray(0, 3), key)).toBe(false); // cut off
+    expect(holdsKey(undefined, key)).toBe(false);
+    expect(holdsKey(bytes, "car-1.glb")).toBe(false); // not a content key
   });
 });

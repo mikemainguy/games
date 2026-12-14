@@ -29,7 +29,7 @@ URLs are content-hashed, so a changed file gets a new URL and browsers keep old 
 ## How it's served
 
 - **Deployed:** the portal Worker (`apps/portal/src/worker.ts`) runs only for `/assets/*` (`run_worker_first`); every other path is still free static assets. It serves only `sha256/<64 hex>.<ext>` keys from the R2 binding `BUCKET`, with ranges (206, so video can seek), `If-None-Match` (304), the content type, an ETag and `Cache-Control: immutable`, through Cloudflare's cache. The deploy smoke test checks that an unknown key is 404.
-- **Dev and `vite preview`:** every game's Vite config (`defineGameViteConfig`) serves `/assets/*` from the game's `assets/` folder, else from `games/<slug>/.asset-cache/`. On a machine without the source files, `pnpm assets:pull <slug>` fills that cache from R2.
+- **Dev and `vite preview`:** every game's Vite config (`defineGameViteConfig`) serves `/assets/*` from the game's `assets/` folder, else from `games/<slug>/.asset-cache/`. On a machine without the source files, `pnpm assets:pull <slug>` fills that cache from R2. A cached file counts only if its content matches its hash: downloads go to a `.part` file and are checked before they take the name, and an empty or cut-off file (as a failed pull once left, which drew Hen About Town's cars as boxes) is fetched again, so rerunning the pull repairs the cache.
 - **Tests** never touch the network: pass a manifest literal to `createAssets`, and a fake loader to `loadMesh`.
 
 Not built yet: compression per media type (meshopt or Draco, KTX2, Opus), a size budget per game, sound and video helpers, and garbage collection.

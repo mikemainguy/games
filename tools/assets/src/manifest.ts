@@ -1,5 +1,6 @@
 // A game's binary assets, as the repo records them (dec-d1w07s3, dec-z2j927f): the files themselves live in R2
 // under content-hashed keys; the repo holds only assets.manifest.json. Pure, so it's tested without R2 or disk.
+import { createHash } from "node:crypto";
 
 /** One file: what the game calls it, where it lives in R2, and where it came from (the repo is public). */
 export interface AssetEntry {
@@ -64,6 +65,15 @@ export const keyFor = (sha256: string, name: string): string => {
   if (!/^[0-9a-f]{64}$/.test(sha256)) throw new Error(`Not a sha256 hex digest: ${sha256}`);
   return `sha256/${sha256}.${extensionOf(name)}`;
 };
+
+/**
+ * Whether bytes are what a key names: its content hash. A pull keeps a cached file only if so, so an empty
+ * file left by a failed download (wrangler writes the file before it knows the download worked) is fetched again.
+ */
+export function holdsKey(bytes: Uint8Array | undefined, key: string): boolean {
+  const want = /^sha256\/([0-9a-f]{64})\./.exec(key)?.[1];
+  return !!bytes && !!want && createHash("sha256").update(bytes).digest("hex") === want;
+}
 
 export interface Plan {
   /** The manifest to write: every file in the folder, sorted by name, keeping what was written by hand. */
