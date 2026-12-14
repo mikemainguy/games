@@ -4,7 +4,8 @@ import type { Looks } from "./looks";
 import { follow } from "./pose";
 
 /** What an animal is doing, for its clips. */
-export type Motion = "idle" | "walk" | "run" | "air" | "flap" | "hit";
+/** `carry`: standing with something in its beak (Mabel looks about instead of pecking). */
+export type Motion = "idle" | "carry" | "walk" | "run" | "air" | "flap" | "hit";
 
 /** An animal's model: placed and turned by its root; `drive` picks and blends its clips. */
 export interface AnimalModel {
@@ -109,7 +110,7 @@ export function primitiveBird(scene: Scene, looks: Looks, name: string, { height
   return {
     root,
     meshes,
-    bone: (bone) => (bone === "head" ? head : undefined),
+    bone: (bone) => (bone === "head" ? head : bone === "Beak" ? beak : undefined),
     drive(motion, ms, rate = 1) {
       phase += (ms / 1000) * rate * (motion === "walk" ? 9 : motion === "run" || motion === "air" || motion === "flap" ? 14 : 2);
       const stride = motion === "walk" || motion === "run" ? 0.5 : 0;

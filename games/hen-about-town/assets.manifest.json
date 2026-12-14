@@ -26,8 +26,8 @@
     },
     {
       "name": "hen.glb",
-      "key": "sha256/f933b96b92f6eb3ec830a76d5422c849442b1fac18762215672710cfe599afa0.glb",
-      "bytes": 2081164,
+      "key": "sha256/fa98716884f1acceb1a15e6e2b479578f1c192f6dcef2d073f6d164f4bafb98a.glb",
+      "bytes": 2109844,
       "type": "model/gltf-binary",
       "source": "Mabel: the user's CGTrader SK_Chicken model (media/chicken/Chicken/SK_Chicken.blend), exported to GLB with its clips",
       "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the vehicles modified)"

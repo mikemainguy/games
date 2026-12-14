@@ -18,7 +18,11 @@ function fakeGlb(scene: AssetContainer["scene"], clips: string[]) {
   body.parent = root;
   const container = new AssetContainer(scene);
   const wings = ["CHICKEN_-L-UpperArm", "CHICKEN_-R-UpperArm"].map((bone) => Object.assign(new TransformNode(bone, scene), { parent: root }));
-  container.transformNodes.push(root, ...wings);
+  const head = Object.assign(new TransformNode("CHICKEN_-Head", scene), { parent: root });
+  head.position.set(0, 0.8, 0.2);
+  const beak = Object.assign(new TransformNode("Beak", scene), { parent: head });
+  beak.position.set(0, 0, 0.1);
+  container.transformNodes.push(root, ...wings, head, beak);
   container.meshes.push(body);
   for (const name of clips) {
     const a = new Animation(`${name}.x`, "position.x", 60, Animation.ANIMATIONTYPE_FLOAT, Animation.ANIMATIONLOOPMODE_CYCLE);

@@ -12,7 +12,7 @@ Mabel the hen runs the day's errands around the little town of Puddleford, which
 
 ## Core loop
 
-1. Read the errand: what Mabel carries, and who it's for.
+1. Read the errand: what Mabel carries (in her beak), and who it's for.
 2. Find a way across: wait for the crosswalk's walk sign, time a gap, or flap over a fence or a car.
 3. Hand it over. The neighbour says a line and gives the next errand.
 4. Gather the lost chicks on the way, and lead them home to the coop in a line.
@@ -116,7 +116,7 @@ The map is fixed. The seed decides the traffic: gaps, trucks and tractors, paint
 
 ## Assets
 
-`assets/` (gitignored, in R2 by content hash): `hen.glb` (SK_Chicken), `rooster.glb` (SK_Rooster), `goose.glb` (SK_Goose, trimmed to the clips it needs), exported from the user's files in `media/chicken/`. `car-1.glb`, `car-2.glb`, `truck.glb`, `tractor.glb` are made by `scripts/vehicles.py` from the user's low-poly car pack exports and its palette image (also in `media/chicken/`): the palette put back, the bodywork on a `paint` material the game colours per vehicle (a truck's box on `cargo`), each one mesh facing +z, its wheels separate so they roll. `hen.glb` is made by `scripts/hen.py`, which adds the Flap and Glide clips her file lacks. The town and the chicks are primitives for now.
+`assets/` (gitignored, in R2 by content hash): `hen.glb` (SK_Chicken), `rooster.glb` (SK_Rooster), `goose.glb` (SK_Goose, trimmed to the clips it needs), exported from the user's files in `media/chicken/`. `car-1.glb`, `car-2.glb`, `truck.glb`, `tractor.glb` are made by `scripts/vehicles.py` from the user's low-poly car pack exports and its palette image (also in `media/chicken/`): the palette put back, the bodywork on a `paint` material the game colours per vehicle (a truck's box on `cargo`), each one mesh facing +z, its wheels separate so they roll. `hen.glb` is made by `scripts/hen.py`, which adds the clips her file lacks (Flap, Glide, and IdleCarry: standing with something in her beak, she looks about instead of pecking) and a `Beak` node on her head bone, where what she carries hangs. The town and the chicks are primitives for now.
 
 ## Test plan
 

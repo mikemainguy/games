@@ -89,6 +89,8 @@ describe("motion and markers", () => {
     expect(henMotion({ ...still, dazed: true })).toBe("hit");
     expect(henMotion({ ...still, grounded: false, flapping: true })).toBe("flap");
     expect(henMotion({ ...still, dazed: true, flapping: true })).toBe("hit");
+    expect(henMotion({ ...still, carrying: true })).toBe("carry"); // head up, no pecking at what she holds
+    expect(henMotion({ ...still, speed: 2, carrying: true })).toBe("walk");
     expect(clipRate("walk", 30)).toBe(2.4);
     expect(clipRate("walk", 0)).toBe(0.7);
     expect(clipRate("idle", 3)).toBe(1);

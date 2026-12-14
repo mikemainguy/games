@@ -25,9 +25,19 @@ function makeItem(scene: Scene, looks: Looks, item: Item): TransformNode {
   return node;
 }
 
+/**
+ * How each thing hangs from her beak (in the beak's frame: +z ahead, +y up): the letter by its top edge,
+ * seal to the camera behind her; the sack by its tie; the pie by its rim, plums to the camera.
+ */
+export const GRIPS: Record<Item, { y: number; z: number; pitch: number; scale: number }> = {
+  letter: { y: -0.065, z: 0.01, pitch: -Math.PI / 2, scale: 0.8 },
+  seed: { y: -0.17, z: 0.01, pitch: 0, scale: 0.7 },
+  pie: { y: -0.1, z: 0.02, pitch: -Math.PI / 2, scale: 0.7 },
+};
+
 export interface Items {
-  /** Per frame: what she carries rides on her back; a dropped one lies where it fell, turning slowly so it's seen. */
-  update(state: { index: number; carrying: boolean; dropped?: { x: number; y: number; z: number } }, back: TransformNode, ms: number): void;
+  /** Per frame: what she carries hangs from her beak; a dropped one lies where it fell, turning slowly so it's seen. */
+  update(state: { index: number; carrying: boolean; dropped?: { x: number; y: number; z: number } }, beak: TransformNode, ms: number): void;
   dispose(): void;
 }
 
@@ -35,7 +45,7 @@ export function createItems(scene: Scene, looks: Looks): Items {
   const items = new Map(ERRANDS.map(({ item }) => [item, makeItem(scene, looks, item)]));
   let spin = 0;
   return {
-    update({ index, carrying, dropped }, back, ms) {
+    update({ index, carrying, dropped }, beak, ms) {
       spin += ms / 1000;
       const current = ERRANDS[index]?.item;
       for (const [item, node] of items) {
@@ -43,11 +53,15 @@ export function createItems(scene: Scene, looks: Looks): Items {
         node.setEnabled(shown);
         if (!shown) continue;
         if (carrying) {
-          node.parent = back;
-          node.position.set(0, 0, 0);
-          node.rotation.y = 0;
+          const grip = GRIPS[item];
+          node.parent = beak;
+          node.position.set(0, grip.y, grip.z);
+          node.rotation.set(grip.pitch, 0, 0);
+          node.scaling.setAll(grip.scale);
         } else if (dropped) {
           node.parent = null;
+          node.rotation.x = 0;
+          node.scaling.setAll(1);
           node.position.set(dropped.x, dropped.y + 0.05 + Math.sin(spin * 3) * 0.03, dropped.z);
           node.rotation.y = spin;
         }
