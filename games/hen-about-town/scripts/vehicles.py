@@ -15,68 +15,45 @@ import os, sys, math
 import bpy, mathutils
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mesh_parts import keep_only, loose_parts, welded_parts  # noqa: E402
+from mesh_parts import keep_only, welded_parts  # noqa: E402
 from collider import make_collider  # noqa: E402
 
 SRC, OUT = sys.argv[sys.argv.index("--") + 1:][:2]
 PALETTE = "color_256x256.jpg"
-# file, output, which way its front points in Blender (-Y faces glTF +Z), and the palette spots that are paint or cargo
+# file, output, which way its front points in Blender (-Y faces glTF +Z), the palette spots that are paint or cargo,
+# and the pack's objects that hold its wheels (tyres, rims, hubcaps, axles). Car_a01 and Car_a02 are the pack .blend's
+# car_a01_002 and car_a02_002 exported as they are: unlike Car_01 and Car_02, their parts are still separate objects.
 VEHICLES = [
-    ("Car_01", "car-1.glb", "-Y", {(0.71875, 0.0625): "paint"}),
-    ("Car_02", "car-2.glb", "-Y", {(0.46875, 0.46875): "paint"}),
-    ("Truck_01", "truck.glb", "+X", {(0.8125, 0.09375): "paint", (0.40625, 0.46875): "cargo"}),
-    ("Tractor_01", "tractor.glb", "-Y", {(0.78125, 0.125): "paint"}),
+    ("Car_a01", "car-1.glb", "-Y", {(0.5, 0.46875): "paint"}, {"Cylinder259"}),
+    ("Car_a02", "car-2.glb", "-Y", {(0.75, 0.96875): "paint"}, {"Object463"}),
+    ("Truck_01", "truck.glb", "+X", {(0.8125, 0.09375): "paint", (0.40625, 0.46875): "cargo"}, {"Cylinder160", "Object470"}),
+    ("Tractor_01", "tractor.glb", "-Y", {(0.78125, 0.125): "paint"}, {"Cylinder133", "Cylinder135"}),
 ]
 TURN = {"-Y": 0.0, "+X": -math.pi / 2}
 
 
 def split_wheels(car):
-    """Splits off each wheel: its tyre (round pieces on the ground: sidewalls, or a whole tyre) marks its drum, and every
-    piece inside that drum goes with it (rim, tread, hub); mudguards and axles stick out of it and stay. A piece
-    lying wholly outside the tyre stays too, though its box fits the drum's: a mudguard's curved edge sits in the
-    box's corner above the tyre, and taken with the wheel it would spin round it in the body's paint (the tractor's
-    did, and bits of trim on car-1 and the truck). Tread can reach past the sidewall that sizes the drum, but it's
-    welded to the tyre, which starts near the hub: so a piece is judged by its nearest point together with
-    everything it's welded to (welded_parts), within the drum's width."""
-    parts = loose_parts(car.data)
-    drums = {}
+    """Splits off each wheel from the faces of the pack's wheel objects (marked `wheel` before the join). Each tyre (a
+    round piece on the ground, welded across its UV seams) is a wheel; every other marked piece (rim, hubcap, axle)
+    goes with the tyre whose axle runs through it, nearest across the car. A marked piece off every axle (the
+    tractor's steering knuckle) stays with the body, where it can't spin round somebody else's axle."""
+    marked = car.data.attributes["wheel"].data
+    parts = welded_parts(car.data, lambda i: marked[i].value)
+    drums = []
     for faces, lo, hi in parts:
         size = hi - lo
-        if lo.z < 0.06 and size.z > 0.3 and size.x < 0.8 * size.z and abs(size.y - size.z) < 0.05 * size.z:
-            key = (lo.x > 0, round((lo.y + hi.y) / 2, 1))
-            d = drums.setdefault(key, {"x0": lo.x, "x1": hi.x, "y": (lo.y + hi.y) / 2, "z": (lo.z + hi.z) / 2, "r": size.z / 2})
-            d["x0"], d["x1"], d["r"] = min(d["x0"], lo.x), max(d["x1"], hi.x), max(d["r"], size.z / 2)
-    # A drum is as wide as the round pieces on its axle: some tyres' inner sidewall is smaller and misses the ground.
-    for faces, lo, hi in parts:
-        size, c = hi - lo, (lo + hi) / 2
-        for d in drums.values():
-            on_axle = abs(c.y - d["y"]) < 0.05 and abs(c.z - d["z"]) < 0.05 and (c.x > 0) == (d["x0"] > 0)
-            if on_axle and abs(size.y - size.z) < 0.05 * size.z and size.z / 2 <= d["r"] + 0.05 and size.x < d["r"]:
-                d["x0"], d["x1"] = min(d["x0"], lo.x), max(d["x1"], hi.x)
-    verts = car.data.vertices
-    polys = car.data.polygons
-    welded = {i: k for k, (faces, _, _) in enumerate(welded_parts(car.data)) for i in faces}
-    groups = {}
-    for i, k in welded.items():
-        groups.setdefault(k, []).append(i)
-
-    def outside_tyre(faces, d, m):
-        """Whether the piece, welded to what it touches, lies wholly outside the tyre within the drum's width."""
-        near = [math.hypot(verts[v].co.y - d["y"], verts[v].co.z - d["z"])
-                for i in groups[welded[faces[0]]] for v in polys[i].vertices if d["x0"] - m <= verts[v].co.x <= d["x1"] + m]
-        return bool(near) and min(near) >= d["r"]
-
+        if lo.z < 0.06 and size.z > 0.3 and abs(size.y - size.z) < 0.05 * size.z:
+            drums.append({"x0": lo.x, "x1": hi.x, "y": (lo.y + hi.y) / 2, "z": (lo.z + hi.z) / 2, "r": size.z / 2})
     owner = {}
     for faces, lo, hi in parts:
-        for n, d in enumerate(drums.values()):
-            m = 0.06
-            in_box = lo.x >= d["x0"] - m and hi.x <= d["x1"] + m and lo.y >= d["y"] - d["r"] - m and hi.y <= d["y"] + d["r"] + m and lo.z >= d["z"] - d["r"] - m and hi.z <= d["z"] + d["r"] + m
-            if in_box and not outside_tyre(faces, d, m):
-                for i in faces:
-                    owner[i] = n
-                break
+        c = (lo + hi) / 2
+        near = [(abs(c.x - (d["x0"] + d["x1"]) / 2), n) for n, d in enumerate(drums)
+                if math.hypot(c.y - d["y"], c.z - d["z"]) < d["r"] / 2]
+        if near:
+            for i in faces:
+                owner[i] = min(near)[1]
     wheels = []
-    for n, d in enumerate(drums.values()):
+    for n, d in enumerate(drums):
         mesh = car.data.copy()
         keep_only(mesh, lambda i: owner.get(i) == n)
         axle = mathutils.Vector(((d["x0"] + d["x1"]) / 2, d["y"], d["z"]))
@@ -87,6 +64,8 @@ def split_wheels(car):
         wheel.location = axle
         wheels.append(wheel)
     keep_only(car.data, lambda i: i not in owner)
+    for o in [car, *wheels]:
+        o.data.attributes.remove(o.data.attributes["wheel"])
     return wheels
 
 
@@ -96,10 +75,13 @@ def spot(uv, poly):
     return (round(u * 32) / 32, round(v * 32) / 32)
 
 
-for src, out, front, painted in VEHICLES:
+for src, out, front, painted, wheel_objects in VEHICLES:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=f"{SRC}/{src}.glb")
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    for o in meshes:  # mark the wheels' faces, which the join keeps
+        o.data.attributes.new("wheel", "BOOLEAN", "FACE").data.foreach_set("value", [o.name in wheel_objects] * len(o.data.polygons))
+    assert wheel_objects <= {o.name for o in meshes}, f"{src} lacks {wheel_objects}"
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:  # bake each part's place (and its parent's scale) into it, then join them
         o.select_set(True)
