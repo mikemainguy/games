@@ -4,9 +4,9 @@ import { COLLISION_GROUPS } from "@g/physics";
 import { createHeadlessScene } from "@g/testing";
 import { describe, expect, it } from "vitest";
 import type { ItemSpec } from "../src/levels";
-import { ITEM_SHAPES, grabPoint } from "../src/levels/itemShapes";
+import { ITEM_SHAPES, centrePoint, grabPoint } from "../src/levels/itemShapes";
 import { startErrands } from "../src/sim/errands";
-import { beakAt, createItemBodies, turnToward } from "../src/sim/itemBodies";
+import { beakAt, createItemBodies, dangle, turnToward } from "../src/sim/itemBodies";
 import { createItems } from "../src/view/items";
 import type { Looks } from "../src/view/looks";
 
@@ -84,11 +84,15 @@ describe("the megaphone's body", () => {
     dispose();
   });
 
-  it("carried, her grip holds it as modelled: it sways as she sets off, then settles back", async () => {
-    const { errands, bodies, run, dispose } = await setup();
+  it("carried, her grip holds it dangling: it sways as she sets off, then settles back", async () => {
+    const { scene, errands, bodies, run, dispose } = await setup();
     run(5);
     errands.items[0] = { state: "carried" };
-    const sway = () => 2 * Math.acos(Math.min(1, Math.abs(errands.items[0]!.turn![3]!))); // from facing her way, upright
+    const beak = scene.getTransformNodeByName("beak anchor")!;
+    const sway = () => {
+      const rel = Quaternion.FromArray(errands.items[0]!.turn!).multiply(Quaternion.Inverse(beak.rotationQuaternion!));
+      return 2 * Math.acos(Math.min(1, Math.abs(rel.w))); // from dangling
+    };
     let [feet, v, most] = [{ x: 0, y: 0, z: 0 }, 0, 0];
     run(30, feet);
     for (let t = 0; t < 60; t++) {
@@ -124,7 +128,7 @@ describe("the megaphone's body", () => {
     }
     const fwd = new Vector3(0, 0, 1).applyRotationQuaternion(Quaternion.FromArray(errands.items[0]!.turn!));
     expect(fwd.z).toBeLessThan(-0.7); // turned round with her
-    expect(most - before).toBeLessThan(Math.PI / 3); // not flung round her beak
+    expect(most - before).toBeLessThan(Math.PI / 2); // it trails as she turns, but isn't flung round her beak (~150°)
     bodies.dispose();
     dispose();
   });
@@ -133,6 +137,29 @@ describe("the megaphone's body", () => {
     expect(turnToward(0, 1, 0.1)).toBeCloseTo(0.1);
     expect(turnToward(0, 0.05, 0.1)).toBeCloseTo(0.05);
     expect(turnToward(3, -3, 0.1)).toBeCloseTo(3.1); // across ±π
+  });
+
+  it("dangles: carried and still, its weight hangs straight under her beak, its front her way", async () => {
+    const shape = ITEM_SHAPES.megaphone!;
+    const turn = (q: Quaternion, p: readonly number[]) => new Vector3(...p).applyRotationQuaternion(q);
+    const hang = dangle(shape);
+    const under = turn(hang, centrePoint(shape)).subtract(turn(hang, grabPoint(shape)));
+    expect(Math.hypot(under.x, under.z)).toBeLessThan(1e-6);
+    expect(under.y).toBeLessThan(0);
+    expect(turn(hang, [0, 0, 1]).z).toBeGreaterThan(0.5); // its front still ahead
+    const { errands, bodies, run, dispose } = await setup();
+    run(5);
+    errands.items[0] = { state: "carried" };
+    const feet = { x: 0, y: 0, z: 0 };
+    run(120, feet, Math.PI / 2);
+    const q = Quaternion.FromArray(errands.items[0]!.turn!);
+    const at = bodies.bodies[0]!.transformNode.position;
+    const weight = turn(q, centrePoint(shape)).addInPlace(at);
+    const beak = beakAt(feet, Math.PI / 2);
+    expect(Math.hypot(weight.x - beak.x, weight.z - beak.z)).toBeLessThan(0.02);
+    expect(weight.y).toBeLessThan(beak.y - 0.08);
+    bodies.dispose();
+    dispose();
   });
 
   it("has no body while someone has it", async () => {

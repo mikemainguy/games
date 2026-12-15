@@ -4,7 +4,8 @@ The .blend holds one root empty named after the item (`Megaphone`) with the item
 `Grab` under it too: where her beak holds it (the pivot of the ball-and-socket joint she carries it by). The root's
 origin is its body's. Metres; the front faces Blender -y, which the glTF exporter makes +z. The game
 reads `Grab` from the JSON. Prints JSON for src/levels/itemShapes.json, in the file's glTF frame (y up, front +z): the
-item's convex hull (at most HULL points, the body it collides as) and where `Grab` is, the joint's pivot. The source
+item's convex hull (at most HULL points, the body it collides as), where `Grab` is (the joint's pivot) and `centre`,
+where its weight is (it dangles with that straight under `Grab`). The source
 is never saved.
 
   Blender -b <media/chicken/Megaphone/megaphone.blend> --python scripts/items.py -- Megaphone <out/megaphone.glb>
@@ -43,6 +44,20 @@ if len(kept) > HULL:
         picked.add(i)
         i += max(1, len(kept) // HULL)
     kept = [kept[i] for i in sorted(picked)]
+# Where its weight is (the kept hull, a solid of even density, as Rapier weighs it): what hangs straight under `Grab`.
+solid = bmesh.new()
+for p in kept:
+    solid.verts.new(p)
+bmesh.ops.convex_hull(solid, input=solid.verts)
+bmesh.ops.triangulate(solid, faces=solid.faces)
+ref = sum(kept, Vector()) / len(kept)
+volume, moment = 0.0, Vector()
+for f in solid.faces:
+    a, b, c = (v.co for v in f.verts)
+    v = (a - ref).dot((b - ref).cross(c - ref)) / 6
+    volume += v
+    moment += v * (ref + a + b + c) / 4
+centre = moment / volume
 grab = to_root @ next(o for o in root.children_recursive if o.name == "Grab").matrix_world.translation
 print(f"wrote {OUT}", file=sys.stderr)
-print(json.dumps({ROOT.lower(): {"hull": [gltf(p) for p in kept], "grab": gltf(grab)}}))
+print(json.dumps({ROOT.lower(): {"hull": [gltf(p) for p in kept], "grab": gltf(grab), "centre": gltf(centre)}}))

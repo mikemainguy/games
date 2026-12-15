@@ -1,7 +1,7 @@
 import { BallAndSocketConstraint, type IPhysicsEnginePluginV2, type Mesh, PhysicsAggregate, PhysicsBody, PhysicsConstraintAxis, PhysicsConstraintMotorType, PhysicsMotionType, PhysicsShapeSphere, PhysicsShapeType, Quaternion, type Scene, TransformNode, Vector3 } from "@babylonjs/core";
 import { COLLISION_GROUPS } from "@g/physics";
 import type { ItemSpec } from "../levels";
-import { ITEM_SHAPES, type ItemShape, grabPoint } from "../levels/itemShapes";
+import { ITEM_SHAPES, type ItemShape, centrePoint, grabPoint } from "../levels/itemShapes";
 import { SETTINGS } from "../settings";
 import { hullMesh } from "./buildingBodies";
 import { ITEMS, type Errands, type ItemState } from "./errands";
@@ -37,6 +37,19 @@ export function turnToward(from: number, to: number, step: number): number {
   return Math.abs(d) <= step ? to : from + Math.sign(d) * step;
 }
 
+/**
+ * How an item dangles from her beak, facing her way: turned so its weight (`centre`) hangs straight under `grab`. Upside
+ * down (rolled half round its front-to-back axis, so a handle points up into her beak), then tipped the least way
+ * that brings its weight under. Her grip holds it like this.
+ */
+export function dangle(shape: ItemShape): Quaternion {
+  const roll = Quaternion.RotationAxis(Vector3.Forward(), Math.PI);
+  const down = new Vector3(...centrePoint(shape)).subtract(new Vector3(...grabPoint(shape))).normalize().applyRotationQuaternion(roll);
+  const tip = new Quaternion();
+  Quaternion.FromUnitVectorsToRef(down, Vector3.Down(), tip);
+  return tip.multiply(roll);
+}
+
 /** Where her beak is, from her feet and the way she faces. */
 export function beakAt(feet: Vec3, facing: number): Vector3 {
   return new Vector3(feet.x + Math.sin(facing) * BODY.beak.ahead, feet.y + BODY.beak.up, feet.z + Math.cos(facing) * BODY.beak.ahead);
@@ -46,7 +59,7 @@ export function beakAt(feet: Vec3, facing: number): Vector3 {
  * Items that are bodies (pri-zwekg6t, dec-wka13aq; those with a shape in itemShapes.json, the megaphone): lying about, a dynamic
  * convex hull on the ground, which she can knock about; carried, the same hanging from her beak by a ball-and-socket
  * joint at its `grab`, so it swings as she walks and falls where it is when she's bumped. With a neighbour (waiting
- * or handed over) it has no body. The joint's turning is held by her grip (see `start`), not free. Her beak is an animated body that collides with nothing, moved to her each tick.
+ * or handed over) it has no body. It dangles, its weight under its grab, held there by her grip (see `start`), not free. Her beak is an animated body that collides with nothing, moved to her each tick.
  */
 export function createItemBodies(scene: Scene, items: readonly ItemSpec[] = ITEMS): ItemBodies {
   const node = new TransformNode("beak anchor", scene);
@@ -57,6 +70,7 @@ export function createItemBodies(scene: Scene, items: readonly ItemSpec[] = ITEM
   const made: (Made | undefined)[] = items.map(() => undefined);
   let held: number | undefined; // the way her beak faces (radians)
   const shapes = items.map((it) => ITEM_SHAPES[it.kind]);
+  const hangs = shapes.map((shape) => shape && dangle(shape));
 
   const end = (i: number) => {
     const m = made[i];
@@ -78,8 +92,8 @@ export function createItemBodies(scene: Scene, items: readonly ItemSpec[] = ITEM
     made[i] = { mesh, aggregate };
     if (!carried) return;
     const joint = new BallAndSocketConstraint(Vector3.Zero(), new Vector3(...grabPoint(shape)), Vector3.Up(), Vector3.Up(), scene);
-    // Her grip: a servo on each turning axis back to how it was modelled, with only so much twist (BODY.grip), so it
-    // sways as she starts and stops but doesn't swing round her beak. (The plugin ignores spring stiffness on angular
+    // Her grip: a servo on each turning axis back to dangling (see `before`), with only so much twist (BODY.grip), so
+    // it sways as she starts and stops but doesn't swing round her beak. (The plugin ignores spring stiffness on angular
     // limits, so this is a position motor, not a soft limit.)
     const plugin = scene.getPhysicsEngine()!.getPhysicsPlugin() as IPhysicsEnginePluginV2;
     for (const axis of [PhysicsConstraintAxis.ANGULAR_X, PhysicsConstraintAxis.ANGULAR_Y, PhysicsConstraintAxis.ANGULAR_Z]) {
@@ -98,7 +112,11 @@ export function createItemBodies(scene: Scene, items: readonly ItemSpec[] = ITEM
       held = held === undefined ? facing : turnToward(held, facing, BODY.beak.turnRate / TICKS_PER_SECOND);
       const beak = beakAt(feet, held);
       const yaw = Quaternion.RotationYawPitchRoll(held, 0, 0);
-      anchor.setTargetTransform(beak, yaw);
+      // The joint's rest is the anchor's turn (its frames are the bodies'), so the anchor is turned as what she carries
+      // dangles: her grip pulls it that way, with gravity.
+      const carried = errands.items.findIndex((s, i) => s.state === "carried" && shapes[i]);
+      const hang = carried < 0 ? yaw : yaw.multiply(hangs[carried]!);
+      anchor.setTargetTransform(beak, hang);
       errands.items.forEach((s, i) => {
         const shape = shapes[i];
         if (!shape) return;
@@ -106,9 +124,9 @@ export function createItemBodies(scene: Scene, items: readonly ItemSpec[] = ITEM
         if (s.state === "carried") {
           if (m?.joint) return;
           end(i);
-          // Hung from the beak at once, upright and facing her way: its grab where her beak is.
-          const grab = new Vector3(...grabPoint(shape)).applyRotationQuaternion(yaw);
-          return start(i, shape, beak.subtract(grab), yaw.clone(), true);
+          // Hung from the beak at once, dangling and facing her way: its grab where her beak is.
+          const grab = new Vector3(...grabPoint(shape)).applyRotationQuaternion(hang);
+          return start(i, shape, beak.subtract(grab), hang.clone(), true);
         }
         if (s.at === undefined) return end(i); // with someone
         if (!m) return start(i, shape, new Vector3(s.at.x, s.at.y + LIFT, s.at.z), Quaternion.FromArray(s.turn ?? [0, 0, 0, 1]), false);
