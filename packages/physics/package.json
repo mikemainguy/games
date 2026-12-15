@@ -13,8 +13,8 @@
     "test": "vitest run --coverage"
   },
   "dependencies": {
-    "@rapierphysicsplugin/client": "1.0.23",
-    "@rapierphysicsplugin/shared": "1.0.23"
+    "@rapierphysicsplugin/client": "1.0.25",
+    "@rapierphysicsplugin/shared": "1.0.25"
   },
   "devDependencies": {
     "@babylonjs/core": "^9.39.0",

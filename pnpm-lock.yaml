@@ -464,11 +464,11 @@ importers:
   packages/physics:
     dependencies:
       '@rapierphysicsplugin/client':
-        specifier: 1.0.23
-        version: 1.0.23(@babylonjs/core@9.39.0)
+        specifier: 1.0.25
+        version: 1.0.25(@babylonjs/core@9.39.0)
       '@rapierphysicsplugin/shared':
-        specifier: 1.0.23
-        version: 1.0.23
+        specifier: 1.0.25
+        version: 1.0.25
     devDependencies:
       '@babylonjs/core':
         specifier: ^9.39.0
@@ -1269,13 +1269,13 @@ packages:
   '@poppinss/exception@1.2.3':
     resolution: {integrity: sha512-dCED+QRChTVatE9ibtoaxc+WkdzOSjYTKi/+uacHWIsfodVfpsueo3+DKpgU5Px8qXjgmXkSvhXvSCz3fnP9lw==}
 
-  '@rapierphysicsplugin/client@1.0.23':
-    resolution: {integrity: sha512-vuX0sTbsXlLby5CpK59zksO4uIdlKRfNYDoGBalbEpnxjup/Kgc+7u6nn9o79wgizlk855FdbR+2RVrkfi7Ojg==}
+  '@rapierphysicsplugin/client@1.0.25':
+    resolution: {integrity: sha512-d0V7A7QgCboXqj21CUrmVag2JvqiRTgJWrXe8OQVKwEyqF8l1TYOncGRgviuI5Ehnnh+yuij2V9mA7NCyjAzFg==}
     peerDependencies:
       '@babylonjs/core': '>=8.0.0'
 
-  '@rapierphysicsplugin/shared@1.0.23':
-    resolution: {integrity: sha512-pKOGwUuyUc0wLzHq/Igp+nW/tzKl0/dbfVxhSZxZEWSmUKWztdNrCAsv6VoLoeUIdR9EncWWmtC3xO2oflcaRw==}
+  '@rapierphysicsplugin/shared@1.0.25':
+    resolution: {integrity: sha512-oOQ5VRuW7SIl6o+HxWhu2wIzvIRbSvjgcBDw4FBPiWIrUbhKd5AmSXjhjjgmK14iM7OrmX9ZnkXU8meznkFa8A==}
 
   '@rolldown/binding-android-arm-eabi@1.4.0':
     resolution: {integrity: sha512-XvouOmCwiV6erLhn4u3gtzT3RE/tXmtG+0HS4r7t1sbUmSLzK4ZUsi8/dexfb/jGEgmjdh+9vWjsOz6pjpHw0Q==}
@@ -2760,13 +2760,13 @@ snapshots:
 
   '@poppinss/exception@1.2.3': {}
 
-  '@rapierphysicsplugin/client@1.0.23(@babylonjs/core@9.39.0)':
+  '@rapierphysicsplugin/client@1.0.25(@babylonjs/core@9.39.0)':
     dependencies:
       '@babylonjs/core': 9.39.0
       '@dimforge/rapier3d-compat': 0.20.0
-      '@rapierphysicsplugin/shared': 1.0.23
+      '@rapierphysicsplugin/shared': 1.0.25
 
-  '@rapierphysicsplugin/shared@1.0.23':
+  '@rapierphysicsplugin/shared@1.0.25':
     dependencies:
       msgpackr: 1.12.1
     optionalDependencies:
