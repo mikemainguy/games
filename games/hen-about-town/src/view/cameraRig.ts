@@ -2,10 +2,12 @@ import { ArcRotateCamera, type Scene, type TransformNode, Vector3 } from "@babyl
 import { alphaBehind } from "./steering";
 import { follow, wrapAngle } from "./pose";
 import { SETTINGS } from "../settings";
+import { SIGHT, type Sightline, clearView } from "./cameraSight";
 
 /** Where the camera starts: a little above and behind her. */
 export const CAMERA_BETA = SETTINGS.camera.beta;
 export const CAMERA_RADIUS = SETTINGS.camera.radius;
+export const CAMERA_ZOOM = SETTINGS.camera.zoom;
 const EASE_MS = 220;
 
 /** A camera that orbits the node following Mabel; the player drags and zooms it, and the arrows walk her instead. */
@@ -14,9 +16,8 @@ export function createFollowCamera(scene: Scene, focus: TransformNode): ArcRotat
   camera.lockedTarget = focus;
   camera.minZ = 0.05;
   camera.maxZ = 2000;
-  Object.assign(camera, { lowerRadiusLimit: 2.2, upperRadiusLimit: 16, lowerBetaLimit: 0.45, upperBetaLimit: 1.5, panningSensibility: 0, wheelPrecision: 40 });
-  camera.checkCollisions = true; // pulled in by houses and hedges (town.ts marks them)
-  camera.collisionRadius.setAll(0.3);
+  // The rig keeps the player's zoom within CAMERA_ZOOM; it may come nearer itself, to see past what's in the way.
+  Object.assign(camera, { lowerRadiusLimit: SIGHT.nearest, upperRadiusLimit: CAMERA_ZOOM[1], lowerBetaLimit: 0.45, upperBetaLimit: 1.5, panningSensibility: 0, wheelPrecision: 40 });
   camera.inputs.removeByType("ArcRotateCameraKeyboardMoveInput"); // the arrows walk her; they don't turn the camera
   return camera;
 }
@@ -24,7 +25,10 @@ export function createFollowCamera(scene: Scene, focus: TransformNode): ArcRotat
 export interface CameraRig {
   /** The player's turn away from straight behind her, from a drag. */
   readonly yaw: number;
-  /** Per frame: takes any drag since the last frame as the player's, then eases behind `heading`, plus their turn. */
+  /**
+   * Per frame: takes any drag or zoom since the last frame as the player's, then eases behind `heading`, plus their
+   * turn; and if something's between it and her, comes in front of it (or tilts up over it) till the way is clear.
+   */
   frame(ms: number, heading: number): void;
   /** Turns it by a controller's right stick (radians): `yaw` round her, `pitch` towards the horizon. It sticks, as a drag does. */
   look(yaw: number, pitch: number): void;
@@ -32,13 +36,18 @@ export interface CameraRig {
   recentre(): void;
 }
 
-/** The camera follows behind her as she turns; a drag turns it away from behind, and that turn sticks. */
-export function createCameraRig(camera: ArcRotateCamera): CameraRig {
+/**
+ * The camera follows behind her as she turns; a drag turns it away from behind, and that turn sticks. `sight` says
+ * how far it can be before something's in the way (cameraSight.ts); without it, nothing ever is.
+ */
+export function createCameraRig(camera: ArcRotateCamera, sight: Sightline = (_a, _b, radius) => radius): CameraRig {
   let yaw = 0;
   const start = camera.beta;
   let pitch = start;
   const limit = (beta: number) => Math.min(camera.upperBetaLimit ?? Math.PI, Math.max(camera.lowerBetaLimit ?? 0, beta));
-  let shown = { alpha: camera.alpha, beta: camera.beta };
+  const zoom = (radius: number) => Math.min(CAMERA_ZOOM[1], Math.max(CAMERA_ZOOM[0], radius));
+  let want = zoom(camera.radius);
+  let shown = { alpha: camera.alpha, beta: camera.beta, radius: camera.radius };
   return {
     get yaw() {
       return yaw;
@@ -46,11 +55,17 @@ export function createCameraRig(camera: ArcRotateCamera): CameraRig {
     frame(ms, heading) {
       yaw = wrapAngle(yaw + wrapAngle(camera.alpha - shown.alpha)); // what moved it since last frame was a drag
       pitch = limit(pitch + camera.beta - shown.beta);
-      const k = follow(ms, EASE_MS);
-      const alpha = alphaBehind(heading) + yaw;
-      shown = { alpha: camera.alpha + wrapAngle(alpha - camera.alpha) * k, beta: camera.beta + (pitch - camera.beta) * k };
-      camera.alpha = shown.alpha;
-      camera.beta = shown.beta;
+      want = zoom(want + camera.radius - shown.radius);
+      const alpha = camera.alpha + wrapAngle(alphaBehind(heading) + yaw - camera.alpha) * follow(ms, EASE_MS);
+      const view = clearView({ alpha, beta: pitch, radius: want }, sight, camera.lowerBetaLimit ?? 0);
+      const inward = (to: number, from: number) => follow(ms, to < from - 1e-3 ? SIGHT.inMs : SIGHT.outMs);
+      const kBeta = view.beta < pitch ? inward(view.beta, camera.beta) : follow(ms, EASE_MS); // tilting up over something, or back
+      shown = {
+        alpha,
+        beta: camera.beta + (view.beta - camera.beta) * kBeta,
+        radius: camera.radius + (view.radius - camera.radius) * inward(view.radius, camera.radius),
+      };
+      Object.assign(camera, shown);
     },
     look(dYaw, dPitch) {
       yaw = wrapAngle(yaw + dYaw);

@@ -134,6 +134,14 @@ const DEFAULTS = {
     /** Behind her: the angle down from straight above (radians) and the distance. */
     beta: 1.12,
     radius: 5.5,
+    /** How near and far the player can zoom it. */
+    zoom: [2.2, 16] as [number, number],
+    /**
+     * When something big (a house, a hedge, a tree, a truck) is between it and her: it comes in, `margin` short of it;
+     * if that's nearer than `closest`, it tilts up in `tiltSteps` to look over it (0: only zoom). Never nearer than
+     * `nearest`. It moves in over `inMs` and eases back out over `outMs` once the way is clear.
+     */
+    sight: { margin: 0.3, closest: 1.6, nearest: 0.7, tiltSteps: 4, inMs: 60, outMs: 450 },
   },
 
   controls: {

@@ -6,7 +6,6 @@ import { HOUSE_WALLS, type Looks } from "./looks";
 import { createRoof } from "./prism";
 
 /** What the camera can't pass through. */
-const SOLID = new Set<Box["kind"]>(["house", "coop", "hedge"]);
 /** How high a roof rises above its eaves, per metre of depth. */
 const PITCH = 0.42;
 const EAVE = 0.35;
@@ -68,7 +67,6 @@ export function dressTown(scene: Scene, world: World, looks: Looks): Town {
   let houses = 0;
   for (const { box, mesh } of world.boxes) {
     mesh.receiveShadows = true;
-    mesh.checkCollisions = SOLID.has(box.kind); // the camera stops short of walls, rather than looking through them
     switch (box.kind) {
       case "bound":
         mesh.isVisible = false;

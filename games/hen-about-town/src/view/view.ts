@@ -1,6 +1,7 @@
 import { type ArcRotateCamera, type AssetContainer, Color3, DirectionalLight, HemisphericLight, type Scene, ShadowGenerator, TransformNode, Vector3 } from "@babylonjs/core";
 import type { World } from "../sim/world";
 import { type CameraRig, createCameraRig, createFollowCamera } from "./cameraRig";
+import { createSightline } from "./cameraSight";
 import { type ChickModels, createChickModels } from "./chickModels";
 import { type Effects, createEffects } from "./effects";
 import { type HenView, createHenView } from "./henView";
@@ -77,7 +78,7 @@ export function createView(scene: Scene, { canvas, models = {}, textureSize, sha
   const focus = new TransformNode("focus", scene);
   const camera = createFollowCamera(scene, focus);
   if (canvas) camera.attachControl(canvas, true);
-  const rig = createCameraRig(camera);
+  const rig = createCameraRig(camera, createSightline(scene, focus));
   const nature = createNature(scene, looks);
   const streets = createStreets(scene, looks);
   const hen = createHenView(scene, looks, models.hen);
