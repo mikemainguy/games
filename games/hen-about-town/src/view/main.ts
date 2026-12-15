@@ -127,7 +127,10 @@ $("again").addEventListener("click", again);
 
 const overlays = createOverlays({ title: $("overlay-title"), paused: $("overlay-paused"), done: $("overlay-done") }, [$("buttons")]);
 const [errand, crossing, toast, flaps, chicks, hint] = [$("errand"), $("crossing"), $("toast"), $("flaps"), $("chicks"), $("hint")];
-const running = () => session.started && !session.paused && world.phase === "playing";
+// Dev only (pnpm dev): M opens the town map (view/devMap.ts), and the day waits while it's open.
+const devMap = { open: false };
+if (import.meta.env.DEV) void import("./devMap").then(({ attachDevMap }) => attachDevMap(devMap, () => world));
+const running = () => session.started && !session.paused && !devMap.open && world.phase === "playing";
 
 createGameLoop({
   scene,

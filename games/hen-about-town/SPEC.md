@@ -30,6 +30,8 @@ Mabel the hen runs the day's errands around the little town of Puddleford, which
 
 A bump rumbles the controller. The keys and the pad work together. In Chrome a controller button doesn't count as a user gesture, so sound starts only after the first click or key press.
 
+**Dev only:** in `pnpm dev`, M opens the town map: a plan of the town with every placement's x, z and where everything is now, for planning levels. The day waits while it's open.
+
 **Input:** `{ x, z, flap }` in world axes. The view's steering turns the keys and the pad into this, like For Punch's.
 
 ## Win and lose
