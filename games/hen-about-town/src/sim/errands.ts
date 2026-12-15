@@ -89,7 +89,7 @@ export function errandStep(e: Errands, feet: Vec3, items: readonly ItemSpec[] = 
   return undefined;
 }
 
-/** A bump: what she carries falls here. */
+/** A bump or a flap (dec-faej8t5): what she carries falls here. */
 export function drop(e: Errands, at: Vec3): void {
   if (e.held === undefined) return;
   e.items[e.held] = { state: "lying", at: { ...at } };

@@ -37,7 +37,7 @@ A bump rumbles the controller. The keys and the pad work together. In Chrome a c
 ## Win and lose
 
 - **The day is done** when the three deliveries are made and the three lost chicks are home. A card then says so, with how many bumps it took.
-- **No losing.** A vehicle that hits Mabel from the side bumps her (landing or standing on one never does): she's knocked back in a puff of feathers and dazed for a moment. What she carries drops where she was hit, and her chicks scatter to the nearest sidewalk. A vehicle that hits a chick knocks it rolling, much further than her (it's tiny and light), and once it's still it runs for the sidewalk. Nothing else is lost.
+- **No losing.** A vehicle that hits Mabel from the side bumps her (landing or standing on one never does): she's knocked back in a puff of feathers and dazed for a moment. What she carries drops where she was hit (as it does when she flaps), and her chicks scatter to the nearest sidewalk. A vehicle that hits a chick knocks it rolling, much further than her (it's tiny and light), and once it's still it runs for the sidewalk. Nothing else is lost.
 - **Restart:** "Another day" builds the town again from the next seed (the traffic changes; the map doesn't).
 
 ## The town (slice 1)
@@ -70,6 +70,7 @@ Invisible walls keep Mabel within the neighbourhood; the roads run on past them 
 
 - **Stamina:** 3 flaps. Each sets her rise to 3.3 m/s (about 0.55 m each). On the ground, flaps refill one per 0.5 s.
 - **Glide:** holding flap while falling caps the fall at 2 m/s.
+- **A flap drops what she carries** (dec-faej8t5), at her feet where she took off. She picks things up (from the ground or a neighbour) only standing on the ground, so flapping on the spot costs nothing, but flying across a road leaves the errand behind: carry it over on foot.
 - **Reach:** about one lane at most; never across a road. Three flaps lift her about 1.65 m: onto a car's bonnet (about 1.1 m) or the pickup's bed, or a tractor's bonnet (1.5 m); a car's roof (1.8 m) only from its bonnet, a truck's box (3.4 m) only from something else.
 - **Physics movement (dec-e6m02rm; the only movement, dec-85gh5a4):** she's a puck that can't roll, moved only by impulses: walking pushes against what's under her, up to her grip, so a vehicle carries her by that push and a landing on a moving one skids before she grips. Standing comes from what she touches. A bump tumbles her (dec-8dwxyne): her body becomes a rolling ball and her skeleton a ragdoll (wings, neck, head, legs and tail flopping on joints) until she's lain still, then she stands back up.
 - **Riding:** a vehicle she stands on carries her: her walking is relative to what she last stood on, so she can walk about on a moving roof, and jump from one vehicle to another (keeping its speed in the air). Nearing the edge of town on one, she hops off onto the nearest sidewalk, steering held till she lands. The vehicle she rides (or just hopped off) never bumps her.

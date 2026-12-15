@@ -124,6 +124,8 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
       if (dazed > 0) dazed--;
       else if (!hopping) hen.walk(input.x * WALK_SPEED, input.z * WALK_SPEED);
       if (flapStep(stamina, pressed && dazed === 0, hen.grounded)) {
+        const from = hen.feet();
+        drop(errands, { ...from, y: groundAt(from.x, from.z, 0, from.y + 0.2) }); // a flap lets go of what she carries (dec-faej8t5)
         hen.rise(FLAP_RISE * featherLift(feathers)); // twice as high with a feather
         events.emit("flap", { tick });
         strand(chicks); // the line stops: it can't follow her up
@@ -165,7 +167,10 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
 
       recordTrail(trail, feet, TRAIL_POINTS);
       for (const e of chickStep(chicks, feet, trail, 1 / 60, hen.grounded && dazed === 0)) events.emit(e.type === "joined" ? "chickJoined" : "chickHome", { chick: e.chick });
-      const done = dazed === 0 && feathers.held === undefined ? errandStep(errands, feet) : undefined; // dazed, or beak full, she can't take anything
+      // Dazed, or beak full, she can't take anything; and she takes things only standing (dec-faej8t5), so what a flap
+      // dropped stays where she took off.
+      const free = dazed === 0 && feathers.held === undefined && (errands.held !== undefined || hen.grounded);
+      const done = free ? errandStep(errands, feet) : undefined;
       if (done?.type === "delivered") events.emit("delivered", { index: done.index });
       else if (done) events.emit("pickedUp", { index: done.index, item: done.item });
       plumes.step(feathers, traffic.vehicles);

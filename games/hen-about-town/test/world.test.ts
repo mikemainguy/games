@@ -67,6 +67,37 @@ describe("Hen About Town: a day", () => {
     expect(run.errands.carrying).toBe(true);
   });
 
+  it("drops what she carries when she flaps, and takes it back only once she's down again", async () => {
+    // She sets off east with the letter in her beak, flaps once on the way, lands on, then walks back for it.
+    let [took, landed, back]: [{ x: number; z: number } | undefined, { x: number; z: number; carrying: boolean } | undefined, boolean] = [undefined, undefined, false];
+    let airborneWithIt = false;
+    const player: Player = (world, t) => {
+      const lying = world.errands.items[0]!;
+      if (!world.hen.grounded && world.errands.carrying && took) airborneWithIt = true;
+      if (t < 20) return { x: 1, z: 0, flap: false };
+      if (t === 20) {
+        took = { ...world.hen.feet() };
+        return { x: 1, z: 0, flap: true };
+      }
+      if (t < 90) return { x: 1, z: 0, flap: false };
+      if (!landed) landed = { ...world.hen.feet(), carrying: world.errands.carrying };
+      if (world.errands.carrying || !lying.at) return { x: 0, z: 0, flap: false };
+      back = true;
+      const at = world.hen.feet();
+      const d = Math.hypot(lying.at.x - at.x, lying.at.z - at.z) || 1;
+      return { x: (lying.at.x - at.x) / d, z: (lying.at.z - at.z) / d, flap: false };
+    };
+    const run = await play(1, player, 60 * 6);
+    expect(took).toBeDefined();
+    expect(landed!.carrying).toBe(false); // she left it behind
+    expect(Math.hypot(landed!.x - took!.x, landed!.z - took!.z)).toBeGreaterThan(1.5); // landing well past it
+    expect(airborneWithIt).toBe(false);
+    expect(back).toBe(true);
+    expect(run.events).toContain("pickedUp0"); // walked back and took it again
+    expect(run.errands.carrying).toBe(true);
+    expect(run.bumps).toBe(0);
+  });
+
   it("is deterministic", async () => {
     await assertDeterministic(
       async (seed) => {
