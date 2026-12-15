@@ -5,6 +5,7 @@ import { BUMP_SPEED, DAZE_TICKS, SAFE_TICKS, bumpedBy, knockback } from "./bump"
 import { createChickRolls } from "./chickRolls";
 import { chickStep, chicksHome, createChicks, recordTrail, scatter, strand } from "./chicks";
 import { drop, errandStep, errandsDone, startErrands } from "./errands";
+import { createFeatherBodies } from "./featherBodies";
 import { createFeathers, featherLift, featherStep, release } from "./feathers";
 import { FLAP_RISE, flapStep, glide, rested } from "./flight";
 import { HEN_RADIUS, WALK_SPEED, createHen } from "./hen";
@@ -55,6 +56,8 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
   const stamina = rested();
   const errands = startErrands(createRng(seed ^ 0x9e3779b9)); // its own stream: where items start doesn't shift the traffic
   const [chicks, rolls, feathers] = [createChicks(CHICK_SPOTS), createChickRolls(scene), createFeathers(FEATHER_SPOTS)];
+  physics.plugin.setFluidMedium({ density: SETTINGS.air.density, velocity: SETTINGS.air.wind }); // air, and a breeze: drag (pri-zwekg6t)
+  const plumes = createFeatherBodies(scene, physics);
   const trail: Vec3[] = [];
   let [signal, dazed, safe, bumps, held, phase] = [signalAt(0), 0, 0, 0, false, "playing" as Phase];
 
@@ -144,7 +147,8 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
       const done = dazed === 0 && feathers.held === undefined ? errandStep(errands, feet) : undefined; // dazed, or beak full, she can't take anything
       if (done?.type === "delivered") events.emit("delivered", { index: done.index });
       else if (done) events.emit("pickedUp", { index: done.index, item: done.item });
-      const plume = featherStep(feathers, feet, hen.grounded, errands.carrying || dazed > 0, traffic.vehicles, 1 / 60);
+      plumes.step(feathers, traffic.vehicles);
+      const plume = featherStep(feathers, feet, hen.grounded, errands.carrying || dazed > 0, 1 / 60);
       if (plume) events.emit(plume, { tick });
       if (phase === "playing" && errandsDone(errands) && chicksHome(chicks)) {
         phase = "done";
@@ -154,6 +158,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
     dispose() {
       hen.dispose();
       rolls.dispose();
+      plumes.dispose();
       bodies.dispose();
       for (const s of statics) s.dispose();
       ground.dispose();

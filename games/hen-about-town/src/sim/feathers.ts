@@ -1,16 +1,15 @@
 import { SETTINGS } from "../settings";
-import { BOUNDS, BOXES, type Box, ROADS, type Vec3, distance2, groundAt } from "./layout";
+import { BOXES, type Box, ROADS, ROOF, type Vec3, distance2 } from "./layout";
 import { KINDS, LANES, type Vehicle, xOf } from "./traffic";
 
 /**
  * Feathers (SPEC.md, Feathers; dec-yrvqgpd): one in her beak doubles how high her flaps take her, but fills it, so
- * she can't carry anything else. It's spent when she lands from a flight with it: it slips out and floats down; over
- * a roof, road or vehicle, it drifts on till it's over grass, where she can pick it up again. Pure rules.
+ * she can't carry anything else. It's spent when she lands from a flight with it: it slips out, and featherBodies.ts
+ * floats it down through the air, gusting it off roofs, roads and vehicles till it rests on grass, where she can pick
+ * it up again. Pure rules: who holds it, when it's spent, when it can be taken.
  */
 export const FEATHER = SETTINGS.feather;
 const PICKUP_RADIUS = SETTINGS.errands.pickupRadius;
-/** How far a roof rises over its walls (the view's pitched roofs): a feather rests on top, not in the tiles. */
-const ROOF = 2.6;
 
 export interface Feather {
   x: number;
@@ -19,8 +18,8 @@ export interface Feather {
   state: "lying" | "held" | "floating";
   /** Where it was put: it comes back here if it drifts out of town. */
   readonly home: Vec3;
-  /** Which way it drifts, once it finds itself over something not grass; kept till it's down. */
-  drift?: { x: number; z: number };
+  /** Floating, how it's turned (x, y, z, w), from its body. */
+  turn?: readonly [number, number, number, number];
   /** Seconds till it can be picked up again, after she's spent it: else it'd land at her feet and be hers again. */
   wait: number;
 }
@@ -60,45 +59,33 @@ export function notGrass(x: number, z: number, vehicles: readonly Vehicle[], box
     if (inside(p)) return p;
   }
   const box = boxes.find(inside);
-  if (box) return { ...box, top: box.y1 + (box.kind === "house" || box.kind === "coop" ? ROOF : 0) };
+  if (box) return { ...box, top: box.y1 + (box.kind === "house" || box.kind === "coop" ? (box.z1 - box.z0 + ROOF.eave * 2) * ROOF.pitch : 0) };
   const road = ROADS.find((r) => z >= r.z0 && z <= r.z1);
   return road && { x0: -Infinity, x1: Infinity, z0: road.z0, z1: road.z1, top: 0 };
 }
 
-/** Out of the patch the shortest way. */
-function away(p: Patch, x: number, z: number): { x: number; z: number } {
+/** Out of the patch the shortest way: where a gust blows a feather that's come to rest on it. */
+export function away(p: Patch, x: number, z: number): { x: number; z: number } {
   const ways = [
     { d: x - p.x0, x: -1, z: 0 },
     { d: p.x1 - x, x: 1, z: 0 },
     { d: z - p.z0, x: 0, z: -1 },
     { d: p.z1 - z, x: 0, z: 1 },
   ];
-  return ways.reduce((a, b) => (b.d < a.d ? b : a));
+  const { x: wx, z: wz } = ways.reduce((a, b) => (b.d < a.d ? b : a));
+  return { x: wx, z: wz };
 }
 
-/** One tick of a floating feather: down slowly; over anything but grass, it stays above it and drifts off. */
-function float(f: Feather, vehicles: readonly Vehicle[], dt: number) {
-  const under = notGrass(f.x, f.z, vehicles);
-  if (under) f.drift ??= away(under, f.x, f.z);
-  const floor = under ? under.top + FEATHER.clearance : groundAt(f.x, f.z);
-  f.y = Math.max(floor, f.y - FEATHER.fall * dt);
-  if (under && f.drift) {
-    f.x += f.drift.x * FEATHER.drift * dt;
-    f.z += f.drift.z * FEATHER.drift * dt;
-  } else if (f.y <= floor) {
-    f.state = "lying";
-    f.drift = undefined;
-  }
-  if (f.x < BOUNDS.x0 || f.x > BOUNDS.x1 || f.z < BOUNDS.z0 || f.z > BOUNDS.z1) Object.assign(f, f.home, { state: "lying", drift: undefined });
-}
+/** Back where it was put, lying there: it floated out of town, or never came down. */
+export const sendHome = (f: Feather) => Object.assign(f, f.home, { state: "lying", turn: undefined });
 
 export type FeatherEvent = "featherTaken" | "featherSpent";
 
 /**
- * One tick: she lands from a flight with it, and it's spent (it slips out, a little above her); the floating ones
- * float; empty-beaked, she picks up one lying within reach.
+ * One tick: she lands from a flight with it, and it's spent (it slips out, a little above her, to float); empty-
+ * beaked, she picks up one lying within reach.
  */
-export function featherStep(f: Feathers, feet: Vec3, grounded: boolean, beakFull: boolean, vehicles: readonly Vehicle[], dt: number): FeatherEvent | undefined {
+export function featherStep(f: Feathers, feet: Vec3, grounded: boolean, beakFull: boolean, dt: number): FeatherEvent | undefined {
   let event: FeatherEvent | undefined;
   if (f.held !== undefined) {
     if (f.flown && !grounded) f.aloft = true;
@@ -107,10 +94,7 @@ export function featherStep(f: Feathers, feet: Vec3, grounded: boolean, beakFull
       event = "featherSpent";
     }
   }
-  for (const feather of f.list) {
-    if (feather.state === "floating") float(feather, vehicles, dt);
-    feather.wait = Math.max(0, feather.wait - dt);
-  }
+  for (const feather of f.list) feather.wait = Math.max(0, feather.wait - dt);
   if (event || f.held !== undefined || beakFull) return event;
   const i = f.list.findIndex((it) => it.state === "lying" && it.wait === 0 && distance2(feet, it) < PICKUP_RADIUS && Math.abs(feet.y - it.y) < 0.8);
   if (i < 0) return undefined;
@@ -122,6 +106,6 @@ export function featherStep(f: Feathers, feet: Vec3, grounded: boolean, beakFull
 /** It leaves her beak (spent, or knocked out by a bump) and floats down from just above her. */
 export function release(f: Feathers, at: Vec3): void {
   if (f.held === undefined) return;
-  Object.assign(f.list[f.held]!, { x: at.x, y: at.y + 0.5, z: at.z, state: "floating", drift: undefined, wait: FEATHER.wait });
+  Object.assign(f.list[f.held]!, { x: at.x, y: at.y + 0.5, z: at.z, state: "floating", wait: FEATHER.wait });
   Object.assign(f, { held: undefined, flown: false, aloft: false });
 }

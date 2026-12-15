@@ -95,14 +95,22 @@ const DEFAULTS = {
     roll: { radius: 0.07, mass: 0.1, friction: 0.6, bounce: 0.3, knockAside: 2.6, knockUp: 0.6, damping: { spin: 3, speed: 1 } },
   },
 
-  /** A feather in her beak (src/sim/feathers.ts). */
+  /** The air everything moves through (the plugin's fluid medium): its density (kg/m³, Density.AIR) and the breeze (m/s). */
+  air: { density: 1.225, wind: { x: 0.6, y: 0, z: 0.25 } },
+
+  /** A feather in her beak (src/sim/feathers.ts, featherBodies.ts). */
   feather: {
     /** How much higher her flaps take her with it. */
     lift: 2,
-    /** Floating down: how fast it falls and drifts (m/s), how far above a roof or vehicle it hangs. */
-    fall: 0.45,
-    drift: 1.2,
-    clearance: 0.15,
+    /** Its body: a thin flat box (m), its mass (kg), and its drag in the air: light and broad, so it drifts down. */
+    size: { width: 0.07, thick: 0.012, length: 0.32 },
+    mass: 0.002,
+    drag: 1.6,
+    /**
+     * Come to rest on anything but grass, a gust blows it up and off the shortest way: forces, in its weights (up
+     * must beat 1 to lift it), for this long.
+     */
+    gust: { up: 2, off: 1.5, seconds: 0.6 },
     /** Seconds after she's spent it before it can be picked up again. */
     wait: 3,
   },

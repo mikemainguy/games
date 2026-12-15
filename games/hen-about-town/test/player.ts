@@ -71,11 +71,15 @@ export const DAY_ROUTE: Leg[] = [
   { to: [30, 12] },
   { to: [-12, 12] },
   { to: [-20, 11.8] }, // Barnaby: his megaphone back
+  { to: [-27, 12] },
+  { to: [-28, 22.6] }, // Corvin: the tin can
+  { to: [-27, 12] },
   { to: [-12, 12] },
   { to: [0, 4.6] },
   { wait: "walk" },
   { to: [0, -4.6] },
   { to: [0, -9] },
-  { fetch: 3 }, // the mug, wherever it is today
+  { to: [16, -18.4] }, // Billy: the can
+  { fetch: 4 }, // the mug, wherever it is today
   { to: [-10, -21] }, // home: the mug, and the chicks
 ];

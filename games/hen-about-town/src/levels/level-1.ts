@@ -18,6 +18,9 @@ export const level1: Level = {
   characters: [
     { id: "barnaby", name: "Barnaby", kind: "rooster", at: { x: -20, z: 11.5 }, facing: 180 }, // at his gate, across Mill Road
     { id: "gertrude", name: "Gertrude", kind: "goose", at: { x: 16.5, z: 44 }, facing: 180 }, // by her pond, across Elm Lane
+    { id: "corvin", name: "Corvin", kind: "raven", at: { x: -28, z: 24 } }, // past Barnaby's house, minding his shiny things
+    { id: "billy", name: "Billy", kind: "goat", at: { x: 16, z: -20 }, facing: 0 }, // out on the farm, east of the coop
+    { id: "rusty", name: "Rusty", kind: "fox", at: { x: 40, z: 42 }, facing: 270 }, // lurking by the pond, eyeing the chicks
   ],
 
   chicks: [
@@ -29,7 +32,7 @@ export const level1: Level = {
   // What to carry. Each says where it starts (from) and where it goes (to): a character's id, "coop", "mabel"
   // (from only: in her beak), a spot { x, z }, or (from only) a list of spots, one picked each day. `after` keeps an
   // item back till another is delivered: Barnaby gives the seed for the letter, Gertrude the megaphone for the seed.
-  // The mug is out from the start. Kinds: letter, seed, can, megaphone, mug.
+  // The can and the mug are out from the start. Kinds: letter, seed, can, megaphone, mug.
   items: [
     {
       id: "letter",
@@ -61,6 +64,16 @@ export const level1: Level = {
       deliver: "Take Barnaby's megaphone back to him, across Elm Lane.",
       pickupLine: "Gertrude: “Barnaby left his megaphone by the pond. Would you take it back?”",
       deliveryLine: "Barnaby: “My megaphone! Now the whole town will hear me crow.”",
+    },
+    {
+      id: "can",
+      kind: "can",
+      name: "the tin can",
+      from: "corvin",
+      to: "billy",
+      deliver: "Take the tin can to Billy the goat, out on the farm past your coop.",
+      pickupLine: "Corvin: “Caw. Shiny, but not shiny enough. Billy the goat will eat it.”",
+      deliveryLine: "Billy: “A can! Crunchy on the outside, crunchy on the inside.”",
     },
     {
       id: "mug",

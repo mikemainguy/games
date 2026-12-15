@@ -1,11 +1,11 @@
-import { MeshBuilder, type Scene, TransformNode } from "@babylonjs/core";
+import { MeshBuilder, Quaternion, type Scene, TransformNode } from "@babylonjs/core";
 import type { Feathers } from "../sim/feathers";
 import type { Looks } from "./looks";
 
 export interface Plumes {
   /**
    * Per frame: each feather in her beak (across it, quill and all), lying on the grass (bobbing and turning slowly
-   * so it's seen), or rocking down through the air.
+   * so it's seen), or where its body is as it floats down (featherBodies.ts), turned as it is.
    */
   update(feathers: Readonly<Feathers>, beak: TransformNode, ms: number): void;
   dispose(): void;
@@ -32,20 +32,22 @@ export function createPlumes(scene: Scene, looks: Looks, count: number): Plumes 
         const f = feathers.list[i];
         node.setEnabled(f !== undefined);
         if (!f) return;
+        if (f.state === "floating" && f.turn) {
+          node.parent = null;
+          node.position.set(f.x, f.y, f.z);
+          node.rotationQuaternion = Quaternion.FromArray(f.turn);
+          return;
+        }
+        node.rotationQuaternion = null;
         if (f.state === "held") {
           node.parent = beak;
           node.position.set(0, -0.01, 0.03);
           node.rotation.set(-0.3, Math.PI / 2, 1.3); // across her beak, its face to the camera behind her, one tip up
           return;
         }
-        node.parent = null;
-        if (f.state === "lying") {
-          node.position.set(f.x, f.y + 0.06 + Math.sin(t * 3 + i) * 0.03, f.z);
-          node.rotation.set(0, t * 0.8 + i, 0);
-        } else {
-          node.position.set(f.x + Math.sin(t * 1.3 + i) * 0.15, f.y, f.z + Math.cos(t * 0.9 + i) * 0.1); // drifting side to side
-          node.rotation.set(0, t * 0.5 + i, Math.sin(t * 2.2 + i) * 0.5);
-        }
+        node.parent = null; // lying (or just let go, its body not made yet)
+        node.position.set(f.x, f.y + 0.06 + Math.sin(t * 3 + i) * 0.03, f.z);
+        node.rotation.set(0, t * 0.8 + i, 0);
       });
     },
     dispose() {

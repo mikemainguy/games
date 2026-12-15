@@ -39,6 +39,8 @@ export const BOUNDS = { x0: -60, x1: 60, z0: -42, z1: 58 } as const;
 /** How far the roads run past the edges, either way: vehicles start and end out of sight. */
 export const ROAD_END = 130;
 export const CURB = 0.1;
+/** Roofs on the houses and coop: pitched, the ridge along x, this high per metre of depth, overhanging the walls this much. */
+export const ROOF = { pitch: 0.42, eave: 0.35 } as const;
 
 export const MILL_ROAD: Road = { name: "Mill Road", z0: -3.5, z1: 3.5 };
 export const ELM_LANE: Road = { name: "Elm Lane", z0: 30, z1: 36 };

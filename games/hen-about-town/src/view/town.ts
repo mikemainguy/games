@@ -1,5 +1,5 @@
 import { type InstancedMesh, type Mesh, MeshBuilder, type Scene, TransformNode } from "@babylonjs/core";
-import type { Box } from "../sim/layout";
+import { type Box, ROOF } from "../sim/layout";
 import type { World } from "../sim/world";
 import { createFence, createPicket } from "./fences";
 import { HOUSE_WALLS, type Looks } from "./looks";
@@ -7,8 +7,7 @@ import { createRoof } from "./prism";
 
 /** What the camera can't pass through. */
 /** How high a roof rises above its eaves, per metre of depth. */
-const PITCH = 0.42;
-const EAVE = 0.35;
+const { pitch: PITCH, eave: EAVE } = ROOF;
 
 /** What the town's buildings add over the sim's boxes, to be disposed with them. */
 export interface Town {
