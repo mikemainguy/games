@@ -36,7 +36,7 @@ async function play(seed: number, player: Player, ticks: number, movement: Movem
 describe("Hen About Town: a day", () => {
   it.each([1, 2, 3])("is finished by the careful route: every delivery made and every chick home (seed %i)", async (seed) => {
     const run = await play(seed, routePlayer(DAY_ROUTE), 60 * 240);
-    expect(run.events.filter((e) => e.startsWith("delivered"))).toEqual(["delivered0", "delivered1", "delivered2"]);
+    expect(run.events.filter((e) => e.startsWith("delivered"))).toEqual(["delivered0", "delivered1", "delivered2", "delivered3"]);
     expect(run.chicks).toEqual(["home", "home", "home"]);
     expect(run.phase).toBe("done");
     expect(run.events.at(-1)).toBe("done");
@@ -44,7 +44,7 @@ describe("Hen About Town: a day", () => {
 
   it("is finished by the careful route with physics movement too (the puck, `?physics`)", async () => {
     const run = await play(1, routePlayer(DAY_ROUTE), 60 * 240, "physics");
-    expect(run.events.filter((e) => e.startsWith("delivered"))).toEqual(["delivered0", "delivered1", "delivered2"]);
+    expect(run.events.filter((e) => e.startsWith("delivered"))).toEqual(["delivered0", "delivered1", "delivered2", "delivered3"]);
     expect(run.chicks).toEqual(["home", "home", "home"]);
     expect(run.phase).toBe("done");
   });

@@ -65,7 +65,7 @@ export function createHenView(scene: Scene, looks: Looks, file?: AssetContainer)
       const turn = ms > 0 ? (yaw - lastYaw) / (ms / 1000) : 0;
       lastYaw = yaw;
       model.root.rotation.y = yaw;
-      const motion = henMotion({ speed, grounded: hen.grounded, dazed: world.dazed > 0, turn, flapping: sinceFlap < FLAP_MS, carrying: world.errands.carrying });
+      const motion = henMotion({ speed, grounded: hen.grounded, dazed: world.dazed > 0, turn, flapping: sinceFlap < FLAP_MS, carrying: world.errands.carrying || world.feathers.held !== undefined });
       model.drive(motion, ms, clipRate(motion, speed));
       ragdoll.follow(hen.tumble, hen.mesh, ms);
     },

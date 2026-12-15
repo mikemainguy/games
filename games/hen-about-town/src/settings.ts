@@ -95,6 +95,18 @@ const DEFAULTS = {
     roll: { radius: 0.07, mass: 0.1, friction: 0.6, bounce: 0.3, knockAside: 2.6, knockUp: 0.6, damping: { spin: 3, speed: 1 } },
   },
 
+  /** A feather in her beak (src/sim/feathers.ts). */
+  feather: {
+    /** How much higher her flaps take her with it. */
+    lift: 2,
+    /** Floating down: how fast it falls and drifts (m/s), how far above a roof or vehicle it hangs. */
+    fall: 0.45,
+    drift: 1.2,
+    clearance: 0.15,
+    /** Seconds after she's spent it before it can be picked up again. */
+    wait: 3,
+  },
+
   errands: {
     /** She hands an item over this near its neighbour, and picks one up this near it. */
     deliverRadius: 1.8,

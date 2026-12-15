@@ -4,8 +4,8 @@ import { CLEAR_TICKS } from "../src/sim/signal";
 import { KINDS, LANES, front } from "../src/sim/traffic";
 import type { World } from "../src/sim/world";
 
-/** A step of a scripted route: walk to a point, or wait at the curb until it's safe to cross. */
-export type Leg = { to: [number, number] } | { wait: "walk" } | { wait: "gap"; x: number };
+/** A step of a scripted route: walk to a point, or to where an item lies (by index), or wait at the curb till it's safe. */
+export type Leg = { to: [number, number] } | { fetch: number } | { wait: "walk" } | { wait: "gap"; x: number };
 
 /** Safe to cross Elm Lane at x: nothing in its lanes will reach x within this long. */
 const GAP_SECONDS = 4.5;
@@ -27,8 +27,13 @@ export function routePlayer(route: readonly Leg[]) {
     for (;;) {
       const leg = route[i];
       if (!leg) return { x: 0, z: 0, flap: false };
-      if ("to" in leg) {
-        const [x, z] = leg.to;
+      if ("fetch" in leg || "to" in leg) {
+        const lying = "fetch" in leg ? world.errands.items[leg.fetch] : undefined;
+        if (lying && (lying.state === "carried" || lying.state === "done" || !lying.at)) {
+          i++;
+          continue;
+        }
+        const [x, z] = "to" in leg ? leg.to : [lying!.at!.x, lying!.at!.z];
         const d = distance2(feet, { x, z });
         if (d < 0.45) {
           i++;
@@ -57,16 +62,20 @@ export const DAY_ROUTE: Leg[] = [
   { wait: "gap", x: -12 },
   { to: [-12, 37.2] }, // the second chick
   { to: [14, 38.5] },
-  { to: [16.5, 43.4] }, // Gertrude: the seed, and the pie
+  { to: [16.5, 43.4] }, // Gertrude: the seed, and the megaphone
   { to: [17, 41] },
   { to: [27, 41] }, // the third chick
   { to: [30, 37.6] },
   { wait: "gap", x: 30 },
   { to: [30, 28.6] },
   { to: [30, 12] },
+  { to: [-12, 12] },
+  { to: [-20, 11.8] }, // Barnaby: his megaphone back
+  { to: [-12, 12] },
   { to: [0, 4.6] },
   { wait: "walk" },
   { to: [0, -4.6] },
   { to: [0, -9] },
-  { to: [-10, -21] }, // home: the pie, and the chicks
+  { fetch: 3 }, // the mug, wherever it is today
+  { to: [-10, -21] }, // home: the mug, and the chicks
 ];

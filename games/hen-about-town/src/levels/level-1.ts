@@ -28,8 +28,8 @@ export const level1: Level = {
 
   // What to carry. Each says where it starts (from) and where it goes (to): a character's id, "coop", "mabel"
   // (from only: in her beak), a spot { x, z }, or (from only) a list of spots, one picked each day. `after` keeps an
-  // item back till another is delivered, so this day's story runs in order: Barnaby gives the seed for the letter,
-  // Gertrude the pie for the seed.
+  // item back till another is delivered: Barnaby gives the seed for the letter, Gertrude the megaphone for the seed.
+  // The mug is out from the start. Kinds: letter, seed, can, megaphone, mug.
   items: [
     {
       id: "letter",
@@ -52,16 +52,36 @@ export const level1: Level = {
       deliveryLine: "Gertrude: “Seed! Honk! I mean: thank you.”",
     },
     {
-      id: "pie",
-      kind: "pie",
-      name: "the plum pie",
+      id: "megaphone",
+      kind: "megaphone",
+      name: "Barnaby's megaphone",
       from: "gertrude",
       after: "seed",
-      to: "coop",
-      deliver: "Take the plum pie home to your coop, back over both roads.",
-      pickupLine: "Gertrude: “Take this plum pie home, Mabel. Mind the traffic.”",
-      deliveryLine: "Home with a plum pie. What a morning.",
+      to: "barnaby",
+      deliver: "Take Barnaby's megaphone back to him, across Elm Lane.",
+      pickupLine: "Gertrude: “Barnaby left his megaphone by the pond. Would you take it back?”",
+      deliveryLine: "Barnaby: “My megaphone! Now the whole town will hear me crow.”",
     },
+    {
+      id: "mug",
+      kind: "mug",
+      name: "your coffee mug",
+      from: [
+        { x: 8, z: -16 }, // east of the coop
+        { x: -24, z: -12 }, // by the farm fence, west
+        { x: 6, z: -30 }, // out in the field
+      ],
+      to: "coop",
+      find: "Your coffee mug's gone walkabout. Find it, somewhere on the farm.",
+      deliver: "Take your coffee mug home to the coop.",
+      pickupLine: "There it is: your coffee mug!",
+      deliveryLine: "Home with your mug. Time for a cup.",
+    },
+  ],
+
+  // Feathers: with one in her beak, a flight goes twice as high (over the traffic?), but she can't carry anything.
+  feathers: [
+    { x: -9, z: 7 }, // by Mill Road, near Barnaby's
   ],
 
   end: { title: "A good day in Puddleford", line: "Every errand run, every chick home." },

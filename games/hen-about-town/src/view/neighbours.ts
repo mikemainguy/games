@@ -5,10 +5,16 @@ import { type AnimalModel, type Clips, glbAnimal, primitiveBird } from "./animal
 import type { Looks } from "./looks";
 import { easeAngle, follow } from "./pose";
 
-/** Each kind of neighbour: how tall, their clips, their stand-in colours (feathers, comb or bill). */
-export const KINDS: Record<CharacterKind, { height: number; clips: Clips; feathers: string; comb: string }> = {
+/**
+ * Each kind of neighbour: how tall, their clips (scripts/animals.py picks the goat's, fox's and raven's), which way
+ * the file faces (radians, if it isn't +z), and the colours of the bird drawn in its place without the file.
+ */
+export const KINDS: Record<CharacterKind, { height: number; clips: Clips; facing?: number; feathers: string; comb: string }> = {
   rooster: { height: 0.75, clips: { idle: "Idle", walk: "Walk" }, feathers: "#7a3a1c", comb: "#c8322a" },
   goose: { height: 0.85, clips: { idle: "Idle", walk: "WalkSlow" }, feathers: "#e9e6df", comb: "#e69a2e" },
+  goat: { height: 1, clips: { idle: "Idle", walk: "Walk" }, feathers: "#d9d2c3", comb: "#6b5a45" },
+  fox: { height: 0.55, clips: { idle: "Idle", walk: "Walk" }, feathers: "#c8642a", comb: "#f2ece0" },
+  raven: { height: 0.4, clips: { idle: "Idle", walk: "Walk" }, feathers: "#1d1d24", comb: "#3a3a40" },
 };
 /** They turn to Mabel when she's this near. */
 export const NOTICE = 8;

@@ -20,7 +20,7 @@ const item = (over: Partial<ItemSpec> & Pick<ItemSpec, "id" | "from" | "to">): I
 const far = { x: 50, y: 0, z: -40 };
 
 describe("day 1's items", () => {
-  it("run in order: the letter to Barnaby, his seed to Gertrude, her pie home", () => {
+  it("run in order: the letter to Barnaby, his seed to Gertrude, his megaphone back; the mug, found, home", () => {
     const e = startErrands(createRng(1));
     expect(e).toMatchObject({ held: 0, carrying: true });
     expect(errandText(e, [], far)).toBe(ITEMS[0]!.deliver);
@@ -28,10 +28,14 @@ describe("day 1's items", () => {
     expect(errandStep(e, far)).toBeUndefined();
     expect(errandStep(e, PLACES.barnaby!)).toEqual({ type: "delivered", index: 0 });
     expect(errandStep(e, PLACES.barnaby!)).toEqual({ type: "pickedUp", index: 1, item: "seed" }); // he hands over the seed
-    expect(available(e, 2)).toBe(false); // Gertrude keeps the pie till she has the seed
+    expect(available(e, 2)).toBe(false); // Gertrude keeps the megaphone till she has the seed
     expect(errandStep(e, PLACES.gertrude!)).toEqual({ type: "delivered", index: 1 });
-    expect(errandStep(e, PLACES.gertrude!)).toEqual({ type: "pickedUp", index: 2, item: "pie" });
-    expect(errandStep(e, PLACES.coop)).toEqual({ type: "delivered", index: 2 });
+    expect(errandStep(e, PLACES.gertrude!)).toEqual({ type: "pickedUp", index: 2, item: "megaphone" });
+    expect(errandStep(e, PLACES.barnaby!)).toEqual({ type: "delivered", index: 2 });
+    const mug = e.items[3]!.at!;
+    expect(errandText(e, [], far)).toBe(ITEMS[3]!.find);
+    expect(errandStep(e, mug)).toEqual({ type: "pickedUp", index: 3, item: "mug" });
+    expect(errandStep(e, PLACES.coop)).toEqual({ type: "delivered", index: 3 });
     expect(errandsDone(e)).toBe(true);
     expect(errandStep(e, PLACES.coop)).toBeUndefined();
   });
@@ -44,7 +48,7 @@ describe("day 1's items", () => {
     expect(e).toMatchObject({ carrying: false, held: undefined });
     expect(e.items[0]).toEqual({ state: "lying", at });
     expect(errandText(e, [], far)).toBe("You dropped the letter! Go back for it.");
-    expect(errandTargets(e)).toEqual([at]);
+    expect(errandTargets(e)).toEqual([at, e.items[3]!.at]); // and the mug, out from the start
     expect(errandStep(e, PLACES.barnaby!)).toBeUndefined(); // empty-handed: nothing to hand over
     expect(errandStep(e, { ...at, y: 2 })).toBeUndefined(); // flying over it
     expect(errandStep(e, { ...at, x: at.x + PICKUP_RADIUS * 0.9 })).toEqual({ type: "pickedUp", index: 0, item: "letter" });
@@ -55,7 +59,7 @@ describe("items a level places", () => {
   const spots = [{ x: 10, z: -10 }, { x: 20, z: -10 }, { x: 30, z: -10 }];
   const items = [
     item({ id: "gift", from: "barnaby", to: { x: 0, z: -20 }, find: "Collect Barnaby's gift." }),
-    item({ id: "stray", kind: "pie", from: spots, to: "gertrude" }),
+    item({ id: "stray", kind: "can", from: spots, to: "gertrude" }),
     item({ id: "found", kind: "seed", from: { x: -30, z: -10 }, to: "coop", after: "gift" }),
   ];
 
@@ -76,7 +80,7 @@ describe("items a level places", () => {
     expect(errandTargets(e, items)).toEqual([PLACES.barnaby, stray]); // "found" waits for the gift
     expect(errandText(e, [], { ...stray, x: stray.x + 3 }, items)).toBe("Find the stray. (1 more to find)"); // the nearest
     expect(errandText(e, [], PLACES.barnaby!, items)).toBe("Collect Barnaby's gift. (1 more to find)");
-    expect(errandStep(e, stray, items)).toEqual({ type: "pickedUp", index: 1, item: "pie" });
+    expect(errandStep(e, stray, items)).toEqual({ type: "pickedUp", index: 1, item: "can" });
     expect(errandStep(e, PLACES.barnaby!, items)).toBeUndefined(); // her beak's full
     expect(errandText(e, [], stray, items)).toBe("Take the stray along.");
     expect(errandStep(e, PLACES.gertrude!, items)).toEqual({ type: "delivered", index: 1 });

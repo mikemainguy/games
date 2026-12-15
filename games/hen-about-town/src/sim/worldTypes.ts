@@ -1,0 +1,63 @@
+import type { Mesh } from "@babylonjs/core";
+import type { EventBus } from "@g/core";
+import type { Chick } from "./chicks";
+import type { Errands, Item } from "./errands";
+import type { Feathers } from "./feathers";
+import type { Stamina } from "./flight";
+import type { Hen, Movement } from "./hen";
+import type { Input } from "./input";
+import type { Box, Vec3 } from "./layout";
+import type { Signal } from "./signal";
+import type { Vehicle } from "./traffic";
+import type { ShapeOf } from "./vehicleBodies";
+
+/** What world.ts makes: the day's state, read by the view, and its events. */
+export type Phase = "playing" | "done";
+
+export interface WorldEvents {
+  flap: { tick: number };
+  bump: { tick: number; at: Vec3; by: Vehicle };
+  honk: { vehicle: Vehicle };
+  delivered: { index: number };
+  pickedUp: { index: number; item: Item };
+  featherTaken: { tick: number };
+  featherSpent: { tick: number };
+  chickJoined: { chick: number };
+  chickHome: { chick: number };
+  chickBumped: { chick: number };
+  done: { tick: number; bumps: number };
+}
+
+export interface WorldOptions {
+  seed: number;
+  /** Each vehicle's collision shell, from its file; without one, it collides as its box. */
+  vehicleShape?: ShapeOf;
+  /** How Mabel moves: "physics" is the puck (`?physics`), dark till it's tuned. */
+  movement?: Movement;
+}
+
+export interface World {
+  readonly hen: Hen;
+  /** The static boxes' meshes, in BOXES order, and the ground: the view dresses them. */
+  readonly boxes: readonly { box: Box; mesh: Mesh }[];
+  readonly ground: Mesh;
+  readonly vehicles: readonly Vehicle[];
+  /** The vehicle she's standing on, as of the last tick: it carries her. */
+  readonly riding: Vehicle | undefined;
+  readonly chicks: readonly Chick[];
+  readonly errands: Readonly<Errands>;
+  /** The day's feathers, and whether she holds one. */
+  readonly feathers: Readonly<Feathers>;
+  readonly stamina: Readonly<Stamina>;
+  /** The crosswalk signal, as of the last tick. */
+  readonly signal: Signal;
+  /** Ticks of daze left after a bump: she can't walk or flap. */
+  readonly dazed: number;
+  readonly bumps: number;
+  readonly phase: Phase;
+  readonly events: EventBus<WorldEvents>;
+  /** One sim tick: apply input, step physics, then apply the rules. */
+  step(tick: number, input: Input): void;
+  dispose(): void;
+}
+

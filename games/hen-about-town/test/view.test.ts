@@ -39,7 +39,7 @@ async function run(withModels: boolean) {
   const { engine, scene, physics, dispose } = await createHeadlessScene();
   allowRawCubeTextures(engine);
   const clips = [...new Set(Object.values(HEN_CLIPS))];
-  const models = withModels ? { hen: fakeGlb(scene, clips), rooster: fakeGlb(scene, ["Idle"]), goose: fakeGlb(scene, ["Idle"]), vehicles: { car1: fakeVehicle(scene), truck: fakeVehicle(scene) } } : {};
+  const models = withModels ? { hen: fakeGlb(scene, clips), animals: { rooster: fakeGlb(scene, ["Idle"]), goose: fakeGlb(scene, ["Idle"]) }, vehicles: { car1: fakeVehicle(scene), truck: fakeVehicle(scene) } } : {};
   const view = createView(scene, { textureSize: 8, models, shadows: withModels });
   const world = createWorld(scene, physics, { seed: 2 });
   view.dress(world);

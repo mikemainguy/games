@@ -10,7 +10,7 @@ import { createClucks } from "../audio/clucks";
 import { createDualSense } from "../input/dualsense";
 import { createEngineSounds } from "../audio/engineSounds";
 import { type World, createWorld } from "../sim/world";
-import { BUMP_LINES, CHICK_LINES, joinLines, CONTROLS_HINT, PAD_HINT, chicksText, createToasts, crossingText, doneLines, errandText, flapsText } from "./hud";
+import { BUMP_LINES, CHICK_LINES, FEATHER_LINES, joinLines, CONTROLS_HINT, PAD_HINT, chicksText, createToasts, crossingText, doneLines, errandText, flapsText } from "./hud";
 import { createKeyboardInput } from "./keyboard";
 import { BUMP_RUMBLE, mergeKeys, padAction, padKeys, padLook, padUsed } from "./padControls";
 import { assets, loadModels } from "./loadModels";
@@ -71,6 +71,8 @@ const newDay = () => {
     said = { line: ITEMS[index]!.deliveryLine, at: performance.now() };
     toasts.show(said.line, 7000);
   });
+  world.events.on("featherTaken", () => toasts.show(FEATHER_LINES.taken, 5000));
+  world.events.on("featherSpent", () => toasts.show(FEATHER_LINES.spent, 3000));
   world.events.on("pickedUp", ({ index }) => {
     const line = ITEMS[index]!.pickupLine;
     if (!line) toasts.show("Got it. Carry on.", 2000);
@@ -146,7 +148,7 @@ createGameLoop({
     const playing = session.started && world.phase === "playing";
     errand.textContent = playing ? errandText(world.errands, world.chicks, world.hen.feet()) : "";
     crossing.textContent = playing ? crossingText(world.hen.feet(), world.signal) : "";
-    flaps.textContent = playing ? flapsText(world.stamina) : "";
+    flaps.textContent = playing ? flapsText(world.stamina, world.feathers.held !== undefined) : "";
     chicks.textContent = playing ? chicksText(world.chicks) : "";
     toast.textContent = playing ? toasts.text : "";
     toast.style.opacity = String(toasts.opacity);

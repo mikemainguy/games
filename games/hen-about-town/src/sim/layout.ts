@@ -126,3 +126,5 @@ export const START: Vec3 = standing(LEVEL.start);
 export const START_FACING = ((LEVEL.start.facing ?? 0) * Math.PI) / 180;
 /** Where the lost chicks wait. */
 export const CHICK_SPOTS: Vec3[] = LEVEL.chicks.map(standing);
+/** Where the day's feathers lie. */
+export const FEATHER_SPOTS: readonly Vec3[] = (LEVEL.feathers ?? []).map(standing);

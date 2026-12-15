@@ -6,20 +6,22 @@ import { type ChickModels, createChickModels } from "./chickModels";
 import { type Effects, createEffects } from "./effects";
 import { type HenView, createHenView } from "./henView";
 import { type Items, createItems } from "./items";
+import { createPlumes } from "./plumes";
+import { FEATHER_SPOTS } from "../sim/layout";
 import { type Looks, createLooks } from "./looks";
 import { type Markers, createMarkers } from "./markers";
 import { type Neighbours, createNeighbours } from "./neighbours";
 import { createNature } from "./nature";
 import { createStreets } from "./streets";
 import { type Town, dressTown } from "./town";
+import type { CharacterKind } from "../levels";
 import type { VehicleFiles } from "./vehicleModels";
 import { type Vehicles, createVehicles } from "./vehicles";
 
 export interface Models {
   hen?: AssetContainer;
-  /** One file per kind of neighbour: every rooster or goose in the day's cast is a copy. */
-  rooster?: AssetContainer;
-  goose?: AssetContainer;
+  /** One file per kind of neighbour: every rooster, goose, goat… in the day's cast is a copy. */
+  animals?: Partial<Record<CharacterKind, AssetContainer>>;
   vehicles?: VehicleFiles;
 }
 
@@ -82,8 +84,9 @@ export function createView(scene: Scene, { canvas, models = {}, textureSize, sha
   const nature = createNature(scene, looks);
   const streets = createStreets(scene, looks);
   const hen = createHenView(scene, looks, models.hen);
-  const neighbours = createNeighbours(scene, looks, { rooster: models.rooster, goose: models.goose });
+  const neighbours = createNeighbours(scene, looks, models.animals ?? {});
   const items: Items = createItems(scene, looks);
+  const plumes = createPlumes(scene, looks, FEATHER_SPOTS.length);
   const markers: Markers = createMarkers(scene, looks);
   const effects: Effects = createEffects(scene, looks);
   let [town, vehicles, chicks] = [undefined as Town | undefined, undefined as Vehicles | undefined, undefined as ChickModels | undefined];
@@ -113,12 +116,13 @@ export function createView(scene: Scene, { canvas, models = {}, textureSize, sha
       chicks!.update(world.chicks, ms);
       neighbours.update(at, ms);
       items.update(world.errands, hen.beak, ms);
+      plumes.update(world.feathers, hen.beak, ms);
       markers.update(world.errands, world.chicks, ms);
       effects.update(ms);
     },
     puff: (at) => effects.puff(at),
     dispose() {
-      for (const x of [town, vehicles, chicks, streets, nature, hen, neighbours, items, markers, effects]) x?.dispose();
+      for (const x of [town, vehicles, chicks, streets, nature, hen, neighbours, items, plumes, markers, effects]) x?.dispose();
       shadow?.dispose();
     },
   };

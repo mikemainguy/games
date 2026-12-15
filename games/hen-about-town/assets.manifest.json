@@ -65,6 +65,22 @@
       "license": "Made by the project owner; the project's own work"
     },
     {
+      "name": "fox.glb",
+      "key": "sha256/833a40a16abc39cbd112753ab1728332c899554436ef91f73c03224df736cdcc.glb",
+      "bytes": 2350208,
+      "type": "model/gltf-binary",
+      "source": "A fox: the user's CGTrader SK_Fox model (media/chicken/Fox/SK_Fox.blend), exported to GLB with the clips the game uses by scripts/animals.py",
+      "license": "CGTrader Royalty Free License, held by the project owner; used in this game"
+    },
+    {
+      "name": "goat.glb",
+      "key": "sha256/9002a31eebcf42e652aa8bd982eb987f27cebfb1bc0d19cca582b4f5d2233c80.glb",
+      "bytes": 3148184,
+      "type": "model/gltf-binary",
+      "source": "A goat: the user's CGTrader SK_Goat model (media/chicken/Goat/SK_Goat.blend), exported to GLB with the clips the game uses by scripts/animals.py",
+      "license": "CGTrader Royalty Free License, held by the project owner; used in this game"
+    },
+    {
       "name": "goose.glb",
       "key": "sha256/dbee249e73f2bf5cc1a8b20aa4b17f6ce42bc8ab15fd1e359d8f4bd5e604adb6.glb",
       "bytes": 7044268,
@@ -79,6 +95,14 @@
       "type": "model/gltf-binary",
       "source": "Mabel: the user's CGTrader SK_Chicken model (media/chicken/Chicken/SK_Chicken.blend), exported to GLB with its clips",
       "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the vehicles modified)"
+    },
+    {
+      "name": "raven.glb",
+      "key": "sha256/566f47d82c4029bf391cf587c1afcf9c20a4e699c17cffe886152cbb5234e408.glb",
+      "bytes": 4822832,
+      "type": "model/gltf-binary",
+      "source": "A raven: the user's CGTrader Raven model (media/chicken/Raven: its mesh, textures and in-place animation FBXs), put together and exported to GLB with the clips the game uses by scripts/animals.py",
+      "license": "CGTrader Royalty Free License, held by the project owner; used in this game"
     },
     {
       "name": "rooster.glb",

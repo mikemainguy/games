@@ -1,65 +1,24 @@
 import { type Mesh, MeshBuilder, PhysicsAggregate, PhysicsShapeType, type Scene } from "@babylonjs/core";
-import { type EventBus, createEventBus, createRng } from "@g/core";
+import { createEventBus, createRng } from "@g/core";
 import { COLLISION_GROUPS, type FixedStepPhysics } from "@g/physics";
 import { BUMP_SPEED, DAZE_TICKS, SAFE_TICKS, bumpedBy, knockback } from "./bump";
 import { createChickRolls } from "./chickRolls";
-import { type Chick, chickStep, chicksHome, createChicks, recordTrail, scatter, strand } from "./chicks";
-import { type Errands, type Item, drop, errandStep, errandsDone, startErrands } from "./errands";
-import { FLAP_RISE, type Stamina, flapStep, glide, rested } from "./flight";
-import { type Hen, HEN_RADIUS, type Movement, WALK_SPEED, createHen } from "./hen";
-import { type Input, clampInput } from "./input";
-import { BOUNDS, BOXES, type Box, CHICK_SPOTS, START, type Vec3, groundAt, nearestSidewalk } from "./layout";
+import { chickStep, chicksHome, createChicks, recordTrail, scatter, strand } from "./chicks";
+import { drop, errandStep, errandsDone, startErrands } from "./errands";
+import { createFeathers, featherLift, featherStep, release } from "./feathers";
+import { FLAP_RISE, flapStep, glide, rested } from "./flight";
+import { HEN_RADIUS, WALK_SPEED, createHen } from "./hen";
+import { clampInput } from "./input";
+import { BOUNDS, BOXES, CHICK_SPOTS, FEATHER_SPOTS, START, type Vec3, groundAt, nearestSidewalk } from "./layout";
 import { hopOff, nearEdge, sortContacts } from "./ride";
-import { type Signal, signalAt } from "./signal";
+import { signalAt } from "./signal";
 import { LANES, type Traffic, type Vehicle, createTraffic } from "./traffic";
 import { GETUP_TICKS } from "./tumble";
-import { type ShapeOf, createVehicleBodies, velocityOf } from "./vehicleBodies";
+import { createVehicleBodies, velocityOf } from "./vehicleBodies";
 import { SETTINGS } from "../settings";
+import type { Phase, World, WorldEvents, WorldOptions } from "./worldTypes";
 
-export type Phase = "playing" | "done";
-
-export interface WorldEvents {
-  flap: { tick: number };
-  bump: { tick: number; at: Vec3; by: Vehicle };
-  honk: { vehicle: Vehicle };
-  delivered: { index: number };
-  pickedUp: { index: number; item: Item };
-  chickJoined: { chick: number };
-  chickHome: { chick: number };
-  chickBumped: { chick: number };
-  done: { tick: number; bumps: number };
-}
-
-export interface WorldOptions {
-  seed: number;
-  /** Each vehicle's collision shell, from its file; without one, it collides as its box. */
-  vehicleShape?: ShapeOf;
-  /** How Mabel moves: "physics" is the puck (`?physics`), dark till it's tuned. */
-  movement?: Movement;
-}
-
-export interface World {
-  readonly hen: Hen;
-  /** The static boxes' meshes, in BOXES order, and the ground: the view dresses them. */
-  readonly boxes: readonly { box: Box; mesh: Mesh }[];
-  readonly ground: Mesh;
-  readonly vehicles: readonly Vehicle[];
-  /** The vehicle she's standing on, as of the last tick: it carries her. */
-  readonly riding: Vehicle | undefined;
-  readonly chicks: readonly Chick[];
-  readonly errands: Readonly<Errands>;
-  readonly stamina: Readonly<Stamina>;
-  /** The crosswalk signal, as of the last tick. */
-  readonly signal: Signal;
-  /** Ticks of daze left after a bump: she can't walk or flap. */
-  readonly dazed: number;
-  readonly bumps: number;
-  readonly phase: Phase;
-  readonly events: EventBus<WorldEvents>;
-  /** One sim tick: apply input, step physics, then apply the rules. */
-  step(tick: number, input: Input): void;
-  dispose(): void;
-}
+export type { Phase, World, WorldEvents, WorldOptions } from "./worldTypes";
 
 /** Traffic runs this long before the day starts, so the roads are already busy. */
 export const WARM_TICKS = 40 * 60;
@@ -95,7 +54,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
   const events = createEventBus<WorldEvents>();
   const stamina = rested();
   const errands = startErrands(createRng(seed ^ 0x9e3779b9)); // its own stream: where items start doesn't shift the traffic
-  const [chicks, rolls] = [createChicks(CHICK_SPOTS), createChickRolls(scene)];
+  const [chicks, rolls, feathers] = [createChicks(CHICK_SPOTS), createChickRolls(scene), createFeathers(FEATHER_SPOTS)];
   const trail: Vec3[] = [];
   let [signal, dazed, safe, bumps, held, phase] = [signalAt(0), 0, 0, 0, false, "playing" as Phase];
 
@@ -104,6 +63,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
     [riding, carriedBy] = [undefined, undefined];
     hen.startTumble(facing); // physics movement: she rolls till she's still
     drop(errands, { ...feet, y: groundAt(feet.x, feet.z, 0, feet.y + 0.2) });
+    release(feathers, feet);
     scatter(chicks);
     [dazed, safe] = [DAZE_TICKS, SAFE_TICKS];
     bumps++;
@@ -120,6 +80,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
     },
     chicks,
     errands,
+    feathers,
     stamina,
     get signal() {
       return signal;
@@ -143,7 +104,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
       if (dazed > 0) dazed--;
       else if (!hopping) hen.walk(input.x * WALK_SPEED, input.z * WALK_SPEED);
       if (flapStep(stamina, pressed && dazed === 0, hen.grounded)) {
-        hen.rise(FLAP_RISE);
+        hen.rise(FLAP_RISE * featherLift(feathers)); // twice as high with a feather
         events.emit("flap", { tick });
         strand(chicks); // the line stops: it can't follow her up
       } else if (!hen.grounded) {
@@ -180,9 +141,11 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
 
       recordTrail(trail, feet, TRAIL_POINTS);
       for (const e of chickStep(chicks, feet, trail, 1 / 60, hen.grounded && dazed === 0)) events.emit(e.type === "joined" ? "chickJoined" : "chickHome", { chick: e.chick });
-      const done = dazed === 0 ? errandStep(errands, feet) : undefined; // dazed, she can't pick anything up
+      const done = dazed === 0 && feathers.held === undefined ? errandStep(errands, feet) : undefined; // dazed, or beak full, she can't take anything
       if (done?.type === "delivered") events.emit("delivered", { index: done.index });
       else if (done) events.emit("pickedUp", { index: done.index, item: done.item });
+      const plume = featherStep(feathers, feet, hen.grounded, errands.carrying || dazed > 0, traffic.vehicles, 1 / 60);
+      if (plume) events.emit(plume, { tick });
       if (phase === "playing" && errandsDone(errands) && chicksHome(chicks)) {
         phase = "done";
         events.emit("done", { tick, bumps });

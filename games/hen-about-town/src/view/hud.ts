@@ -44,7 +44,12 @@ export function chicksText(chicks: readonly Chick[]): string {
 }
 
 /** Her flaps, as feathers: full ones left, empty ones spent. */
-export const flapsText = (s: Readonly<Stamina>) => `Flaps ${"●".repeat(s.flaps)}${"○".repeat(FLAPS - s.flaps)}`;
+/** Her flaps left, and, with a feather in her beak, that they go twice as high. */
+export const flapsText = (s: Readonly<Stamina>, feather = false) => `Flaps ${"●".repeat(s.flaps)}${"○".repeat(FLAPS - s.flaps)}${feather ? " · Feather: twice as high" : ""}`;
+export const FEATHER_LINES = {
+  taken: "A feather! Your flaps go twice as high, but your beak's full till you land.",
+  spent: "The feather slips away on the breeze.",
+} as const;
 
 /** At the crosswalk, the signal in words. */
 export function crossingText(feet: Vec3, signal: Signal): string {

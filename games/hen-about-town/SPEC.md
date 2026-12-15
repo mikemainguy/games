@@ -91,9 +91,15 @@ A level lists its items (`items` in `src/levels/`). Each starts in Mabel's beak,
 |---|---|---|---|---|
 | 1 | a letter | the coop (she starts with it) | Barnaby | Mill Road |
 | 2 | a bag of seed | Barnaby | Gertrude | Elm Lane |
-| 3 | a plum pie | Gertrude | the coop | both roads |
+| 3 | Barnaby's megaphone | Gertrude | Barnaby | Elm Lane |
+| 4 | her coffee mug | one of three spots on the farm (by the day's seed) | the coop | none |
 
 Three lost chicks wait around town: one in a front yard, one by Elm Lane, one near the pond. Day 1 is `src/levels/level-1.ts`; further days are levels of their own (the same town, their own story, neighbours, chicks, errands and tuning), reached by "Next day" on the end card.
+
+
+## Feathers
+
+A level can lay feathers on the grass (`feathers`). With one in her beak, Mabel's flaps take her twice as high, so she can clear traffic or a hedge, but her beak's full: she can't take anything else. It's spent when she lands from a flight with it: it slips out and floats down. If it comes down on a roof, the road, a sidewalk, the pond or a vehicle, it drifts on till it's over grass. After a moment there she can pick it up again. A feather that drifts out of town goes back to where it started. Day 1 has one by Mill Road, near Barnaby's.
 
 ## Scoring
 

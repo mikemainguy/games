@@ -6,10 +6,10 @@ export interface Spot {
   z: number;
 }
 
-/** Who can live in town: each kind has its own model (rooster.glb, goose.glb). */
-export type CharacterKind = "rooster" | "goose";
+/** Who can live in town: each kind has its own model (rooster.glb, goose.glb, goat.glb, fox.glb, raven.glb). */
+export type CharacterKind = "rooster" | "goose" | "goat" | "fox" | "raven";
 /** What Mabel can carry: each has its own shape in the view (items.ts). */
-export type ItemKind = "letter" | "seed" | "pie";
+export type ItemKind = "letter" | "seed" | "can" | "megaphone" | "mug";
 
 export interface Character {
   /** What errands call them by. Not "coop", which is Mabel's home. */
@@ -58,12 +58,14 @@ export interface Level {
   start: Spot & { facing?: number };
   /** Her coop door: home, where the chicks go in and where "coop" errands end. */
   coop: Spot;
-  /** The neighbours: any number of roosters and geese. */
+  /** The neighbours: any number of roosters, geese, goats, foxes and ravens. */
   characters: Character[];
   /** Where each lost chick waits. */
   chicks: Spot[];
   /** The things to carry today, where each starts and where it goes. */
   items: ItemSpec[];
+  /** Where feathers lie: one in her beak doubles how high she flies, till she lands (src/sim/feathers.ts). */
+  feathers?: Spot[];
   /** The card when every errand's run and every chick's home. */
   end: { title: string; line: string };
   /** This level's own tuning, on top of src/settings.ts: busier traffic, fewer flaps… */
