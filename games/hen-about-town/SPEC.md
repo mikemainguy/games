@@ -88,7 +88,7 @@ A tractor is slow, and nobody overtakes: it holds up whatever's behind it.
 
 ## Errands
 
-A level lists its items (`items` in `src/levels/`). Each starts in Mabel's beak, with a neighbour (or at the coop), at a spot, or at one of several spots picked by the day's seed. Each goes to a neighbour, the coop, or a spot, where she puts it down and it stays. Every item is out from the start, unless it waits `after` another's delivery. She carries one at a time, in any order: walking up to a neighbour who has one gets it handed over, and walking onto one on the ground picks it up. The HUD says where what she carries goes; empty-handed, it shows the nearest item waiting for her, and beacons stand over every one. Day 1 tells its story in order:
+A level lists its items (`items` in `src/levels/`). Each starts in Mabel's beak, with a neighbour (or at the coop), at a spot, or with one of a list (spots, neighbours and the coop, mixed) picked by the day's seed. Each goes to a neighbour, the coop, or a spot, where she puts it down and it stays. Every item is out from the start, unless it waits `after` another's delivery. She carries one at a time, in any order: walking up to a neighbour who has one gets it handed over, and walking onto one on the ground picks it up. The HUD says where what she carries goes; empty-handed, it shows the nearest item waiting for her, and beacons stand over every one. Day 1 tells its story in order:
 
 | # | Mabel carries | From | To | Crossing |
 |---|---|---|---|---|

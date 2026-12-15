@@ -1,7 +1,7 @@
 import { BUILDING_KINDS } from "../src/levels/buildingKinds";
 import { createHeadlessScene } from "@g/testing";
 import { describe, expect, it } from "vitest";
-import { LEVELS } from "../src/levels";
+import { LEVELS, type Spot } from "../src/levels";
 import { FEATHER, type Feathers, away, createFeathers, featherLift, featherStep, notGrass, release } from "../src/sim/feathers";
 import { BOXES, MILL_ROAD, type Vec3 } from "../src/sim/layout";
 import type { Vehicle } from "../src/sim/traffic";
@@ -102,7 +102,7 @@ describe("every level", () => {
   it("puts its chicks, feathers and items' spots on open ground: grass or a sidewalk, not a road, a house, the pond", () => {
     const open = BOXES.filter((b) => b.kind !== "sidewalk");
     for (const level of LEVELS) {
-      const spots = [...level.chicks, ...(level.feathers ?? []), ...level.items.flatMap((i) => [i.from, i.to].flatMap((s) => (typeof s === "string" ? [] : Array.isArray(s) ? s : [s])))];
+      const spots = [...level.chicks, ...(level.feathers ?? []), ...level.items.flatMap((i) => [i.from, i.to].flat().filter((s): s is Spot => typeof s !== "string"))];
       for (const s of spots) expect(notGrass(s.x, s.z, [], open), `${s.x}, ${s.z}`).toBeUndefined();
     }
   });

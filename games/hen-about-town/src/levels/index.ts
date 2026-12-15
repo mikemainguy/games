@@ -34,8 +34,11 @@ export function levelProblems(level: Level): string[] {
     ...twice(items).map((id) => `two items are called "${id}"`),
   ];
   level.items.forEach((item, i) => {
-    if (typeof item.from === "string" && item.from !== "mabel" && !places.includes(item.from)) problems.push(`${item.id} starts with "${item.from}", but no character has that id`);
+    for (const from of [item.from].flat()) {
+      if (typeof from === "string" && from !== "mabel" && !places.includes(from)) problems.push(`${item.id} starts with "${from}", but no character has that id`);
+    }
     if (Array.isArray(item.from) && item.from.length === 0) problems.push(`${item.id} starts at one of no spots`);
+    if (Array.isArray(item.from) && item.from.includes("mabel")) problems.push(`${item.id} can't start in Mabel's beak only on some days: "mabel" goes on its own`);
     if (typeof item.to === "string" && !places.includes(item.to)) problems.push(`${item.id} goes to "${item.to}", but no character has that id`);
     if (item.after !== undefined && !items.slice(0, i).includes(item.after)) problems.push(`${item.id} waits after "${item.after}", which isn't an item listed before it`);
     if (item.after !== undefined && item.from === "mabel") problems.push(`${item.id} starts in Mabel's beak, so it can't wait after another`);

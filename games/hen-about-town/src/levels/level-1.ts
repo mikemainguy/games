@@ -47,7 +47,7 @@ export const level1: Level = {
   ],
 
   // What to carry. Each says where it starts (from) and where it goes (to): a character's id, "coop", "mabel"
-  // (from only: in her beak), a spot { x, z }, or (from only) a list of spots, one picked each day. `after` keeps an
+  // (from only: in her beak), a spot { x, z }, or (from only) a list of spots and ids mixed, one picked each day. `after` keeps an
   // item back till another is delivered: Barnaby gives the seed for the letter, Gertrude the megaphone for the seed.
   // The can and the mug are out from the start. Kinds: letter, seed, can, megaphone, mug.
   items: [

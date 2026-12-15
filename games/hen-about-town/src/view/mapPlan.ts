@@ -1,6 +1,6 @@
 import { LEVEL, type Level, type Spot } from "../levels";
 import { ITEMS, whereIs } from "../sim/errands";
-import { BOUNDS, BOXES, type Box, ROADS } from "../sim/layout";
+import { BOUNDS, BOXES, type Box, PLACES, ROADS } from "../sim/layout";
 import { KINDS, LANES, xOf } from "../sim/traffic";
 import type { World } from "../sim/world";
 
@@ -55,8 +55,12 @@ export function levelPlan(level: Level = LEVEL, boxes: readonly Box[] = BOXES): 
     ...(level.feathers ?? []).map((s, i): Mark => ({ kind: "feather", label: `feather ${i + 1} ${named(s)}`, ...s })),
   ];
   for (const item of level.items) {
-    const froms = typeof item.from === "string" ? [] : Array.isArray(item.from) ? item.from : [item.from];
-    froms.forEach((s, i) => marks.push({ kind: "item-from", label: `${item.id}${froms.length > 1 ? ` ${i + 1}?` : ""} ${named(s)}`, ...s }));
+    const froms = [item.from].flat();
+    froms.forEach((s, i) => {
+      const which = froms.length > 1 ? ` ${i + 1}?` : "";
+      if (typeof s !== "string") marks.push({ kind: "item-from", label: `${item.id}${which} ${named(s)}`, ...s });
+      else if (froms.length > 1 && PLACES[s]) marks.push({ kind: "item-from", label: `${item.id}${which} with ${s}`, x: PLACES[s].x, z: PLACES[s].z });
+    });
     if (typeof item.to !== "string") marks.push({ kind: "item-to", label: `${item.id} → ${named(item.to)}`, ...item.to });
   }
   return { bounds: BOUNDS, areas, marks };

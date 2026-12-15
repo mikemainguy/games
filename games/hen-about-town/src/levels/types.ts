@@ -44,9 +44,10 @@ export interface ItemSpec {
   name: string;
   /**
    * Where it starts: "mabel" (in her beak, at most one item), a character's id or "coop" (handed over when she walks
-   * up), a spot (lying on the ground), or a list of spots (one is picked each day, by the day's seed).
+   * up), a spot (lying on the ground), or a list of those, spots and ids mixed (not "mabel"): one is picked each
+   * day, by the day's seed.
    */
-  from: string | Spot | Spot[];
+  from: string | Spot | (string | Spot)[];
   /** Where it goes: a character's id or "coop" (handed over), or a spot (she puts it down there, and it stays). */
   to: string | Spot;
   /** Out of reach (still with whoever has it, or hidden) till the item with this id is delivered: for a story told in order. */

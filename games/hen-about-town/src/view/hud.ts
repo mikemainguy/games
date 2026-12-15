@@ -11,9 +11,12 @@ export const CHICK_LINES = { joined: "Peep! A chick joins your line.", home: "Ho
 /** Who has it, in words: a character's name, or her coop. */
 const whose = (id: string) => (id === "coop" ? "your coop" : (LEVEL.characters.find((c) => c.id === id)?.name ?? id));
 
-/** What an item waiting for her says to do: its level's `find`, else "Fetch it from Barnaby." or "Find it." */
-export const findText = (spec: ItemSpec) =>
-  spec.find ?? (typeof spec.from === "string" && spec.from !== "mabel" ? `Fetch ${spec.name} from ${whose(spec.from)}.` : `Find ${spec.name}.`);
+/**
+ * What an item waiting for her says to do: its level's `find`, else "Fetch it from Barnaby." (whoever has it today:
+ * `holder`, as picked from a list) or "Find it."
+ */
+export const findText = (spec: ItemSpec, holder = typeof spec.from === "string" && spec.from !== "mabel" ? spec.from : undefined) =>
+  spec.find ?? (holder ? `Fetch ${spec.name} from ${whose(holder)}.` : `Find ${spec.name}.`);
 
 /**
  * The errand line: what to do now. Carrying, where it goes; else what she dropped; else the nearest item waiting for
@@ -24,7 +27,7 @@ export function errandText(e: Readonly<Errands>, chicks: readonly Chick[], feet:
   const lying = e.items.findIndex((s) => s.state === "lying");
   if (lying >= 0) return `You dropped ${items[lying]!.name}! Go back for it.`;
   const open = e.items.flatMap((s, i) => (available(e, i, items) ? [{ i, d: distance2(feet, whereIs(s)) }] : [])).sort((a, b) => a.d - b.d);
-  if (open.length > 0) return findText(items[open[0]!.i]!) + (open.length > 1 ? ` (${open.length - 1} more to find)` : "");
+  if (open.length > 0) return findText(items[open[0]!.i]!, e.items[open[0]!.i]!.holder) + (open.length > 1 ? ` (${open.length - 1} more to find)` : "");
   if (!errandsDone(e)) return "";
   const left = chicks.filter((c) => c.state !== "home").length;
   return left > 0 ? `Bring the ${left === 1 ? "last chick" : `${left} chicks`} home to the coop.` : "";

@@ -2,7 +2,7 @@ import { StandardMaterial, TransformNode } from "@babylonjs/core";
 import { createRng } from "@g/core";
 import { createHeadlessScene } from "@g/testing";
 import { describe, expect, it } from "vitest";
-import type { ItemSpec } from "../src/levels";
+import { type ItemSpec, LEVEL, levelProblems } from "../src/levels";
 import { DELIVER_RADIUS, ITEMS, PICKUP_RADIUS, available, drop, errandStep, errandsDone, startErrands } from "../src/sim/errands";
 import { PLACES } from "../src/sim/layout";
 import { errandText, findText, joinLines } from "../src/view/hud";
@@ -124,5 +124,27 @@ describe("items a level places", () => {
     expect(node(0).position.y).toBe(0); // at rest
     view.dispose();
     dispose();
+  });
+});
+
+describe("an item that starts with someone or somewhere", () => {
+  const spec: ItemSpec = { id: "hat", kind: "mug", name: "the hat", from: ["corvin", { x: 6, z: -30 }, "coop"], to: "barnaby", deliver: "Take the hat to Barnaby.", deliveryLine: "Thanks." };
+
+  it("is with one of them each day, picked by the seed: a spot or a character, mixed", () => {
+    const starts = new Set(Array.from({ length: 40 }, (_, seed) => JSON.stringify(startErrands(createRng(seed), [spec]).items[0])));
+    expect(starts).toEqual(new Set([JSON.stringify({ state: "waiting", holder: "corvin" }), JSON.stringify({ state: "waiting", holder: "coop" }), JSON.stringify({ state: "waiting", at: { x: 6, y: 0, z: -30 } })]));
+    expect(startErrands(createRng(5), [spec])).toEqual(startErrands(createRng(5), [spec]));
+  });
+
+  it("says to fetch it from whoever has it today, or to find it", () => {
+    expect(findText(spec, "corvin")).toBe("Fetch the hat from Corvin.");
+    expect(findText(spec, "coop")).toBe("Fetch the hat from your coop.");
+    expect(findText(spec)).toBe("Find the hat.");
+  });
+
+  it("is checked: everyone in the list is someone, and \"mabel\" isn't one of them", () => {
+    const level = { ...LEVEL, items: [{ ...spec, from: ["corvin", "nobody", "mabel"] }] };
+    expect(levelProblems(level)).toEqual(expect.arrayContaining([`hat starts with "nobody", but no character has that id`, `hat can't start in Mabel's beak only on some days: "mabel" goes on its own`]));
+    expect(levelProblems({ ...LEVEL, items: [spec] })).toEqual([]);
   });
 });

@@ -34,12 +34,13 @@ export interface Errands {
 
 const standing = (s: Spot): Vec3 => ({ x: s.x, y: groundAt(s.x, s.z), z: s.z });
 
-/** Each item where it starts: a spot from a list is picked by `rng` (the day's seed). */
+/** Each item where it starts: one from a list (a spot or someone) is picked by `rng` (the day's seed). */
 export function startErrands(rng: Rng, items: readonly ItemSpec[] = ITEMS): Errands {
   const states = items.map(({ from }): ItemState => {
-    if (from === "mabel") return { state: "carried" };
-    if (typeof from === "string") return { state: "waiting", holder: from };
-    return { state: "waiting", at: standing(Array.isArray(from) ? rng.pick(from) : from) };
+    const start = Array.isArray(from) ? rng.pick(from) : from;
+    if (start === "mabel") return { state: "carried" };
+    if (typeof start === "string") return { state: "waiting", holder: start };
+    return { state: "waiting", at: standing(start) };
   });
   const held = states.findIndex((s) => s.state === "carried");
   return { items: states, held: held < 0 ? undefined : held, carrying: held >= 0 };
