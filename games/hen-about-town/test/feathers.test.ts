@@ -1,3 +1,4 @@
+import { BUILDING_KINDS } from "../src/levels/buildingKinds";
 import { createHeadlessScene } from "@g/testing";
 import { describe, expect, it } from "vitest";
 import { LEVELS } from "../src/levels";
@@ -46,7 +47,7 @@ describe("a feather's rules", () => {
   it("knows grass from roofs, roads, sidewalks and vehicles, and the shortest way off them", () => {
     const car: Vehicle = { id: 2, lane: 0, kind: "car", t: 20, v: 0, attentive: true, honked: false, paint: 0 };
     expect(notGrass(20, MILL_ROAD.z0 + 1.75, [car])).toMatchObject({ top: 1.5 });
-    expect(notGrass(-20, 18, [])!.top).toBeGreaterThan(6); // up on the roof's ridge
+    expect(notGrass(-20, 18, [])).toMatchObject({ kind: "building", top: BUILDING_KINDS.store.h }); // Barnaby's store, as high as it stands
     expect(notGrass(0, MILL_ROAD.z0 - 1, [])).toMatchObject({ kind: "sidewalk" });
     expect(notGrass(10, -15, [])).toBeUndefined();
     expect(away({ x0: 0, x1: 10, z0: 0, z1: 2, top: 0 }, 5, 1.5)).toEqual({ x: 0, z: 1 });

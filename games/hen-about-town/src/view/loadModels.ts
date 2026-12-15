@@ -9,12 +9,15 @@ import type { Models } from "./view";
 export const assets = createAssets(manifest);
 
 /**
- * Mabel, the day's kinds of neighbour (only those its cast has: each file is megabytes), and the traffic, from the
+ * Mabel, the day's kinds of neighbour and of building (only those its level has: each file is big), and the traffic, from the
  * user's files (media/chicken/); any that's missing is drawn from shapes.
  */
 export async function loadModels(scene: Scene): Promise<Models> {
   const kinds = [...new Set(LEVEL.characters.map((c) => c.kind))];
   const names = ["hen.glb", "car-1.glb", "car-2.glb", "truck.glb", "tractor.glb", ...kinds.map((k) => `${k}.glb`)];
-  const [hen, car1, car2, truck, tractor, ...animals] = await Promise.all(names.map((name) => tryLoadMesh(scene, assets, name)));
-  return { hen, animals: Object.fromEntries(kinds.map((k, i) => [k, animals[i]])), vehicles: { car1, car2, truck, tractor } };
+  const built = [...new Set(LEVEL.buildings.map((b) => b.kind))];
+  const [hen, car1, car2, truck, tractor, ...rest] = await Promise.all([...names, ...built.map((k) => `building-${k}.glb`)].map((name) => tryLoadMesh(scene, assets, name)));
+  const animals = rest.slice(0, kinds.length);
+  const buildings = Object.fromEntries(built.map((k, i) => [k, rest[kinds.length + i]]));
+  return { hen, animals: Object.fromEntries(kinds.map((k, i) => [k, animals[i]])), vehicles: { car1, car2, truck, tractor }, buildings };
 }

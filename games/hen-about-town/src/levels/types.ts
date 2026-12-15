@@ -1,3 +1,4 @@
+import type { BuildingKind } from "./buildingKinds";
 import type { Settings } from "../settings";
 
 /** A spot in town, in metres: x runs east, z north. The game works out the ground under it (a sidewalk's curb, say). */
@@ -10,6 +11,17 @@ export interface Spot {
 export type CharacterKind = "rooster" | "goose" | "goat" | "fox" | "raven";
 /** What Mabel can carry: each has its own shape in the view (items.ts). */
 export type ItemKind = "letter" | "seed" | "can" | "megaphone" | "mug";
+
+/** A building from the western pack. Its footprint is its own (buildings.json), turned by `facing`. */
+export interface Building {
+  /** What the town calls it: "Barnaby's store". */
+  name: string;
+  kind: BuildingKind;
+  /** The middle of its footprint. */
+  at: Spot;
+  /** Which way its front faces, in degrees, a multiple of 90: 0 north, 90 east, 180 south (the default), 270 west. */
+  facing?: number;
+}
 
 export interface Character {
   /** What errands call them by. Not "coop", which is Mabel's home. */
@@ -66,6 +78,8 @@ export interface Level {
   chicks: Spot[];
   /** The things to carry today, where each starts and where it goes. */
   items: ItemSpec[];
+  /** The town's buildings: which of the western pack stands where, facing which way (src/levels/buildingKinds.ts). */
+  buildings: Building[];
   /** Where feathers lie: one in her beak doubles how high she flies, till she lands (src/sim/feathers.ts). */
   feathers?: Spot[];
   /** The card when every errand's run and every chick's home. */

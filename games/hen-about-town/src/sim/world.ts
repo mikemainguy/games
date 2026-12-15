@@ -7,6 +7,7 @@ import { chickStep, chicksHome, createChicks, recordTrail, scatter, strand } fro
 import { drop, errandStep, errandsDone, startErrands } from "./errands";
 import { createFeatherBodies } from "./featherBodies";
 import { createFeathers, featherLift, featherStep, release } from "./feathers";
+import { createHullMesh, hullBody } from "./buildingBodies";
 import { FLAP_RISE, flapStep, glide, rested } from "./flight";
 import { HEN_RADIUS, WALK_SPEED, createHen } from "./hen";
 import { clampInput } from "./input";
@@ -38,6 +39,11 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
   ground.position.set((BOUNDS.x0 + BOUNDS.x1) / 2, -0.5, (BOUNDS.z0 + BOUNDS.z1) / 2);
   solid(ground);
   const boxes = BOXES.map((box) => {
+    if (box.model) {
+      const mesh = createHullMesh(scene, box);
+      statics.push(hullBody(scene, mesh, SETTINGS.ground.friction));
+      return { box, mesh };
+    }
     const mesh = MeshBuilder.CreateBox(box.name, { width: box.x1 - box.x0, height: box.y1 - box.y0, depth: box.z1 - box.z0 }, scene);
     mesh.position.set((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, (box.z0 + box.z1) / 2);
     solid(mesh);

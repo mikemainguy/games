@@ -16,7 +16,6 @@ export const FOG = new Color3(0.84, 0.88, 0.9);
 
 /** Paint for cars, a little faded: a small town's. */
 export const PAINTS = ["#b23a32", "#2f5d8c", "#d8d4c8", "#3d6b47", "#e0b13a", "#4a4a52"];
-export const HOUSE_WALLS = ["#e8dcc4", "#a9c2d6", "#d9b8a0", "#c9d3b0", "#efe6d2", "#c4a6a0"];
 
 export interface Looks {
   grass: Material;

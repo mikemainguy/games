@@ -15,6 +15,7 @@ import { type Neighbours, createNeighbours } from "./neighbours";
 import { createNature } from "./nature";
 import { createStreets } from "./streets";
 import { type Town, dressTown } from "./town";
+import type { BuildingFiles } from "./buildings";
 import type { CharacterKind } from "../levels";
 import type { VehicleFiles } from "./vehicleModels";
 import { type Vehicles, createVehicles } from "./vehicles";
@@ -24,6 +25,8 @@ export interface Models {
   /** One file per kind of neighbour: every rooster, goose, goat… in the day's cast is a copy. */
   animals?: Partial<Record<CharacterKind, AssetContainer>>;
   vehicles?: VehicleFiles;
+  /** The western pack: one file per kind of building the day's level has. */
+  buildings?: BuildingFiles;
 }
 
 export interface ViewOptions {
@@ -107,7 +110,7 @@ export function createView(scene: Scene, { canvas, models = {}, textureSize, sha
       town?.dispose();
       vehicles?.dispose();
       chicks?.dispose();
-      town = dressTown(scene, world, looks);
+      town = dressTown(scene, world, looks, models.buildings);
       vehicles = createVehicles(scene, looks, models.vehicles);
       chicks = createChickModels(scene, looks, world.chicks.length);
     },

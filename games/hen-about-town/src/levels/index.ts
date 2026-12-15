@@ -1,7 +1,8 @@
 import { level1 } from "./level-1";
-import type { DeepPartial, Level } from "./types";
+import { BUILDING_KINDS } from "./buildingKinds";
+import type { Building, DeepPartial, Level, Spot } from "./types";
 
-export type { Character, CharacterKind, DeepPartial, ItemKind, ItemSpec, Level, Spot } from "./types";
+export type { Building, Character, CharacterKind, DeepPartial, ItemKind, ItemSpec, Level, Spot } from "./types";
 
 /** Every day, in order. Add one by copying level-1.ts and listing it here. */
 export const LEVELS: readonly Level[] = [level1];
@@ -41,6 +42,36 @@ export function levelProblems(level: Level): string[] {
   });
   if (level.items.filter((i) => i.from === "mabel").length > 1) problems.push("only one item can start in Mabel's beak");
   if (level.items.length === 0) problems.push("there are no items");
+  return [...problems, ...buildingProblems(level)];
+}
+
+/** A building's footprint: its size turned its way (a multiple of 90 degrees), round its middle. */
+export function footprint({ kind, at, facing = 180 }: Building) {
+  const { w, d } = BUILDING_KINDS[kind];
+  const [across, deep] = facing % 180 === 0 ? [w, d] : [d, w];
+  return { x0: at.x - across / 2, x1: at.x + across / 2, z0: at.z - deep / 2, z1: at.z + deep / 2 };
+}
+
+/** Buildings turned other than square, on top of each other, or standing on someone's spot (with a step to spare). */
+function buildingProblems(level: Level): string[] {
+  const problems: string[] = [];
+  const feet = level.buildings.map(footprint);
+  const spots: [string, Spot][] = [
+    ["Mabel's start", level.start],
+    ["the coop door", level.coop],
+    ...level.characters.map((c): [string, Spot] => [c.name, c.at]),
+    ...level.chicks.map((s, i): [string, Spot] => [`chick ${i + 1}`, s]),
+    ...(level.feathers ?? []).map((s, i): [string, Spot] => [`feather ${i + 1}`, s]),
+    ...level.items.flatMap((it) => [it.from, it.to].flat().filter((s): s is Spot => typeof s === "object").map((s): [string, Spot] => [it.id, s])),
+  ];
+  level.buildings.forEach((b, i) => {
+    const f = feet[i]!;
+    if ((b.facing ?? 180) % 90 !== 0) problems.push(`${b.name} faces ${b.facing}: buildings face north, east, south or west`);
+    feet.slice(0, i).forEach((g, j) => {
+      if (f.x0 < g.x1 && g.x0 < f.x1 && f.z0 < g.z1 && g.z0 < f.z1) problems.push(`${b.name} stands on ${level.buildings[j]!.name}`);
+    });
+    for (const [who, s] of spots) if (s.x > f.x0 - 1 && s.x < f.x1 + 1 && s.z > f.z0 - 1 && s.z < f.z1 + 1) problems.push(`${who} is inside ${b.name}`);
+  });
   return problems;
 }
 

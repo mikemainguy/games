@@ -49,7 +49,7 @@ export function featherLift(f: Feathers): number {
 
 type Patch = { x0: number; x1: number; z0: number; z1: number; top: number };
 
-/** What's under (x, z) that isn't grass: a box (its top; a house's roof), a road, a vehicle on it. Grass: nothing. */
+/** What's under (x, z) that isn't grass: a box (its top; the coop's roof; a building's hull top), a road, a vehicle on it. Grass: nothing. */
 export function notGrass(x: number, z: number, vehicles: readonly Vehicle[], boxes: readonly Box[] = BOXES): Patch | undefined {
   const inside = (p: { x0: number; x1: number; z0: number; z1: number }) => x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1;
   for (const v of vehicles) {
@@ -59,7 +59,7 @@ export function notGrass(x: number, z: number, vehicles: readonly Vehicle[], box
     if (inside(p)) return p;
   }
   const box = boxes.find(inside);
-  if (box) return { ...box, top: box.y1 + (box.kind === "house" || box.kind === "coop" ? (box.z1 - box.z0 + ROOF.eave * 2) * ROOF.pitch : 0) };
+  if (box) return { ...box, top: box.y1 + (box.kind === "coop" ? (box.z1 - box.z0 + ROOF.eave * 2) * ROOF.pitch : 0) };
   const road = ROADS.find((r) => z >= r.z0 && z <= r.z1);
   return road && { x0: -Infinity, x1: Infinity, z0: road.z0, z1: road.z1, top: 0 };
 }

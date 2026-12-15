@@ -46,9 +46,9 @@ One neighbourhood, laid out on x (east) and z (north), in metres:
 |---|---|---|
 | The farm edge | south of Mill Road | Mabel's coop (home), grass, a low farm fence with a gate gap by the crosswalk |
 | Mill Road | z −3.5..3.5 | Two lanes (eastbound in the south lane), sidewalks with a curb, a crosswalk at x 0 with a signal |
-| Suburb block | between the two roads | Houses, hedges and low walls; Barnaby the rooster's yard |
+| Main street | between the two roads | The general store (Barnaby the rooster's), hotel, bank, saloon and sheriff's office; hedges and low walls |
 | Elm Lane | z 30..36 | The quiet side street: two narrower lanes, slow and rare cars, no signal |
-| North of Elm Lane | beyond | Gertrude the goose's pond and garden, more houses |
+| North of Elm Lane | beyond | Gertrude the goose's pond and cottage, the blacksmith's and the church |
 
 Invisible walls keep Mabel within the neighbourhood; the roads run on past them into fog.
 
@@ -57,7 +57,8 @@ Invisible walls keep Mabel within the neighbourhood; the roads run on past them 
 | Entity | Physics body | Behaviour |
 |---|---|---|
 | Mabel | dynamic sphere (r 0.25) | Walks by input; flaps (stamina); glides while flap is held; knocked back by a bump |
-| Ground, sidewalks, fences, walls, houses, the coop | static boxes | What she stands on and walks into; `groundAt` reads the same boxes |
+| Ground, sidewalks, fences, walls, the coop | static boxes | What she stands on and walks into; `groundAt` reads the same boxes |
+| The level's buildings (a western main street: store, hotel, bank, saloon, sheriff, church…) | static convex hulls, their models over them | She walks into their walls and lands on their real roofs; the feather slides off them |
 | Vehicles | animated (kinematic) bodies the traffic moves: each file's simplified collision shell (about 300 triangles), or its kind's box without one | Cars, trucks and tractors drive their lane, keep their distance, stop for the red light, and brake (and honk) for a hen or chick in the lane when the driver notices. Solid: she stands on them and is stopped by their sides |
 | Chicks | kinematic points; a ball (sphere, 0.1 kg) while one rolls after a hit, on the town's boxes only (`chickRolls.ts`) | Lost until Mabel comes near on her feet, then follow her trail in a line. The line stops when she flaps (they can't follow her up): followers wait where they are, or run off the road first, till she comes back for them. Scatter when she's bumped; roll when hit themselves; home at the coop |
 | Barnaby, Gertrude | none | Stand in their yards; take a delivery and give the next |
@@ -95,7 +96,7 @@ A level lists its items (`items` in `src/levels/`). Each starts in Mabel's beak,
 | 4 | a tin can | Corvin the raven | Billy the goat, on the farm | Mill Road |
 | 5 | her coffee mug | one of three spots on the farm (by the day's seed) | the coop | none |
 
-Around town on day 1 too: Corvin the raven past Barnaby's house, Billy the goat roaming the farm (he wanders, so she has to find him; he stands still when she comes near; his beacon only shows once she's within 15 m), and Rusty the fox lurking by the pond.
+Around town on day 1 too: Corvin the raven past Barnaby's store, Billy the goat roaming the farm (he wanders, so she has to find him; he stands still when she comes near; his beacon only shows once she's within 15 m), and Rusty the fox lurking by the pond.
 
 Three lost chicks wait around town: one in a front yard, one by Elm Lane, one near the pond. Day 1 is `src/levels/level-1.ts`; further days are levels of their own (the same town, their own story, neighbours, chicks, errands and tuning), reached by "Next day" on the end card.
 

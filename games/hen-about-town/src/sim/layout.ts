@@ -2,7 +2,8 @@
  * Puddleford, slice 1 (SPEC.md, dec-9p1a1zy): the neighbourhood as plain data. x is east, z north, metres.
  * The sim builds its static bodies from these boxes and the view dresses the same boxes, so looks and physics match.
  */
-import { LEVEL, type Spot } from "../levels";
+import { type Building, LEVEL, type Spot, footprint } from "../levels";
+import { BUILDING_KINDS, type BuildingKind } from "../levels/buildingKinds";
 
 export interface Vec2 {
   x: number;
@@ -13,7 +14,7 @@ export interface Vec3 extends Vec2 {
   y: number;
 }
 
-export type BoxKind = "sidewalk" | "fence" | "wall" | "hedge" | "house" | "coop" | "pond" | "bound";
+export type BoxKind = "sidewalk" | "fence" | "wall" | "hedge" | "building" | "coop" | "pond" | "bound";
 
 /** A static box: what Mabel stands on or walks into. */
 export interface Box {
@@ -25,6 +26,8 @@ export interface Box {
   y1: number;
   z0: number;
   z1: number;
+  /** A building from the western pack (a level's `buildings`): its model, turned to face this way (radians). */
+  model?: { kind: BuildingKind; yaw: number };
 }
 
 /** A road: its lanes run along x, past the edges of the neighbourhood into the fog. */
@@ -55,8 +58,11 @@ const W = BOUNDS.x1 + 6;
 /** Sidewalks along both sides of each road, a curb high. */
 const sidewalks = ROADS.flatMap((r) => [box(`${r.name} south walk`, "sidewalk", -W, W, r.z0 - 1.8, r.z0, CURB), box(`${r.name} north walk`, "sidewalk", -W, W, r.z1, r.z1 + 1.8, CURB)]);
 
-/** A house: walls to the eaves (the view adds the roof). */
-const house = (name: string, x: number, z: number, w = 8, d = 7, h = 4.2) => box(name, "house", x - w / 2, x + w / 2, z - d / 2, z + d / 2, h);
+/** A building of the day's level: its footprint, turned to face its way, as tall as it is. */
+export function buildingBox({ name, kind, at, facing = 180 }: Building): Box {
+  const f = footprint({ name, kind, at, facing });
+  return { ...box(name, "building", f.x0, f.x1, f.z0, f.z1, BUILDING_KINDS[kind].h), model: { kind, yaw: (facing * Math.PI) / 180 } };
+}
 
 export const BOXES: Box[] = [
   ...sidewalks,
@@ -65,21 +71,15 @@ export const BOXES: Box[] = [
   box("farm fence east", "fence", 2.5, BOUNDS.x1, -7.1, -6.9, 0.8),
   box("coop", "coop", -12.5, -7.5, -27, -23, 2.6),
   // The suburb block between the roads.
-  house("Barnaby's house", -20, 18),
   box("Barnaby's fence west", "fence", -27, -22, 7.9, 8.1, 0.6),
   box("Barnaby's fence east", "fence", -18, -13, 7.9, 8.1, 0.6),
-  house("the blue house", 0, 20),
   box("hedge", "hedge", 9, 14, 9, 10.2, 1),
-  house("the corner house", 22, 19),
-  house("the long house", 42, 20, 10),
-  house("the west house", -42, 19),
   box("garden wall", "wall", -36, -30, 10, 10.4, 0.5),
   // North of Elm Lane: Gertrude's pond and garden, more houses.
   box("pond", "pond", 18, 26, 44, 52, 0.35),
-  house("Gertrude's house", 32, 52),
-  house("the north house", -20, 49),
-  house("the old house", 0, 51),
   box("garden hedge", "hedge", 8, 13, 40, 41, 0.9),
+  // The day's buildings (src/levels/).
+  ...LEVEL.buildings.map(buildingBox),
   // The edges.
   box("bound west", "bound", BOUNDS.x0 - 1, BOUNDS.x0, BOUNDS.z0, BOUNDS.z1, 4),
   box("bound east", "bound", BOUNDS.x1, BOUNDS.x1 + 1, BOUNDS.z0, BOUNDS.z1, 4),

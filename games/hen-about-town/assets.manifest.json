@@ -1,6 +1,102 @@
 {
   "assets": [
     {
+      "name": "building-bank.glb",
+      "key": "sha256/e6721548d276d9194d3dd3aa5be5ff59c56124d8463146274519efb9ac7595b8.glb",
+      "bytes": 424420,
+      "type": "model/gltf-binary",
+      "source": "The user's CGTrader western building pack (media/Western+architect.blend: \"Westen building pack.blend\", its textures relinked for Blender 5): the bank, scaled to the game and its textures shrunk to WebP by scripts/buildings.py",
+      "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the models modified)"
+    },
+    {
+      "name": "building-barn.glb",
+      "key": "sha256/48d59de81819b30b3a8cdbd186f3963b7b7975d2c7b75568866ba9266a63680c.glb",
+      "bytes": 245820,
+      "type": "model/gltf-binary",
+      "source": "The user's CGTrader western building pack (media/Western+architect.blend: \"Westen building pack.blend\", its textures relinked for Blender 5): the barn, scaled to the game and its textures shrunk to WebP by scripts/buildings.py",
+      "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the models modified)"
+    },
+    {
+      "name": "building-blacksmith.glb",
+      "key": "sha256/8f42f17a8b7c3943bba519eca041183c0f703e9848d4e3551e3fe9912b5097b9.glb",
+      "bytes": 454068,
+      "type": "model/gltf-binary",
+      "source": "The user's CGTrader western building pack (media/Western+architect.blend: \"Westen building pack.blend\", its textures relinked for Blender 5): the blacksmith, scaled to the game and its textures shrunk to WebP by scripts/buildings.py",
+      "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the models modified)"
+    },
+    {
+      "name": "building-cabin.glb",
+      "key": "sha256/9961d9d8098cd5bd37ddd06fc0dad536ad643111b7afa91043b195518a9b5def.glb",
+      "bytes": 585904,
+      "type": "model/gltf-binary",
+      "source": "The user's CGTrader western building pack (media/Western+architect.blend: \"Westen building pack.blend\", its textures relinked for Blender 5): the cabin, scaled to the game and its textures shrunk to WebP by scripts/buildings.py",
+      "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the models modified)"
+    },
+    {
+      "name": "building-church.glb",
+      "key": "sha256/c29a8b15f5462c1c617f4f6e7de3e50f671af11e71e1c81600da68ce956079fe.glb",
+      "bytes": 784984,
+      "type": "model/gltf-binary",
+      "source": "The user's CGTrader western building pack (media/Western+architect.blend: \"Westen building pack.blend\", its textures relinked for Blender 5): the church, scaled to the game and its textures shrunk to WebP by scripts/buildings.py",
+      "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the models modified)"
+    },
+    {
+      "name": "building-cottage.glb",
+      "key": "sha256/6debad44a5a0b80db8ebb074f04434a614df93372896fbb83c8cb4fef659d45f.glb",
+      "bytes": 544444,
+      "type": "model/gltf-binary",
+      "source": "The user's CGTrader western building pack (media/Western+architect.blend: \"Westen building pack.blend\", its textures relinked for Blender 5): the cottage, scaled to the game and its textures shrunk to WebP by scripts/buildings.py",
+      "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the models modified)"
+    },
+    {
+      "name": "building-hotel.glb",
+      "key": "sha256/6930f309b66f00c8016965da2b795f3ed8ea899d614aaea4889b2bed9ad5d3bd.glb",
+      "bytes": 527948,
+      "type": "model/gltf-binary",
+      "source": "The user's CGTrader western building pack (media/Western+architect.blend: \"Westen building pack.blend\", its textures relinked for Blender 5): the hotel, scaled to the game and its textures shrunk to WebP by scripts/buildings.py",
+      "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the models modified)"
+    },
+    {
+      "name": "building-saloon.glb",
+      "key": "sha256/ed77b19f0b2a183b4707838672cee58066c0d1231bc6b803e0796d9fb8680605.glb",
+      "bytes": 2244816,
+      "type": "model/gltf-binary",
+      "source": "The user's CGTrader western building pack (media/Western+architect.blend: \"Westen building pack.blend\", its textures relinked for Blender 5): the saloon, scaled to the game and its textures shrunk to WebP by scripts/buildings.py",
+      "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the models modified)"
+    },
+    {
+      "name": "building-sheriff.glb",
+      "key": "sha256/316069d88e034902126bc07dd2154446a19160bce0ce19a21c1849a56c605df9.glb",
+      "bytes": 786260,
+      "type": "model/gltf-binary",
+      "source": "The user's CGTrader western building pack (media/Western+architect.blend: \"Westen building pack.blend\", its textures relinked for Blender 5): the sheriff, scaled to the game and its textures shrunk to WebP by scripts/buildings.py",
+      "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the models modified)"
+    },
+    {
+      "name": "building-store.glb",
+      "key": "sha256/fdf61bbbf5de5b042358047e6a9c70524c68e894105beac228829b6af2335f4c.glb",
+      "bytes": 627060,
+      "type": "model/gltf-binary",
+      "source": "The user's CGTrader western building pack (media/Western+architect.blend: \"Westen building pack.blend\", its textures relinked for Blender 5): the store, scaled to the game and its textures shrunk to WebP by scripts/buildings.py",
+      "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the models modified)"
+    },
+    {
+      "name": "building-water-tower.glb",
+      "key": "sha256/c1cd12363eeed10adc8d998d6636143f8c8580a827ed76edcd7abfe50948528f.glb",
+      "bytes": 121732,
+      "type": "model/gltf-binary",
+      "source": "The user's CGTrader western building pack (media/Western+architect.blend: \"Westen building pack.blend\", its textures relinked for Blender 5): the water tower, scaled to the game and its textures shrunk to WebP by scripts/buildings.py",
+      "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the models modified)"
+    },
+    {
+      "name": "building-windmill.glb",
+      "key": "sha256/7479088b80cdb35fb2e6d383a3f205a8eab41b9e8e017d7825f5a14851307639.glb",
+      "bytes": 111904,
+      "type": "model/gltf-binary",
+      "source": "The user's CGTrader western building pack (media/Western+architect.blend: \"Westen building pack.blend\", its textures relinked for Blender 5): the windmill, scaled to the game and its textures shrunk to WebP by scripts/buildings.py",
+      "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the models modified)"
+    },
+    {
       "name": "car-1.glb",
       "key": "sha256/220fa2dcb4da117d2473a3444c5e632ec738cca1df7eab423c1bc94c665598e8.glb",
       "bytes": 355584,

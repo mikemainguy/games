@@ -27,7 +27,7 @@ export interface FeatherBodies {
  */
 function roofSlopes(scene: Scene, boxes: readonly Box[]): PhysicsAggregate[] {
   return boxes
-    .filter((b) => b.kind === "house" || b.kind === "coop")
+    .filter((b) => b.kind === "coop")
     .flatMap((b) => {
       const half = (b.z1 - b.z0) / 2 + ROOF.eave;
       const rise = half * 2 * ROOF.pitch;

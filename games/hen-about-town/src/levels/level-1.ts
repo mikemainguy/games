@@ -23,6 +23,23 @@ export const level1: Level = {
     { id: "rusty", name: "Rusty", kind: "fox", at: { x: 40, z: 42 }, facing: 270 }, // lurking by the pond, eyeing the chicks
   ],
 
+  // The western pack (src/levels/buildingKinds.ts): fronts face south, to the roads, unless `facing` says.
+  buildings: [
+    { name: "Barnaby's store", kind: "store", at: { x: -20, z: 18 } },
+    { name: "the hotel", kind: "hotel", at: { x: 0, z: 20 } },
+    { name: "the bank", kind: "bank", at: { x: 22, z: 19 } },
+    { name: "the saloon", kind: "saloon", at: { x: 42, z: 20 } },
+    { name: "the sheriff's office", kind: "sheriff", at: { x: -42, z: 19 } },
+    // North of Elm Lane.
+    { name: "Gertrude's cottage", kind: "cottage", at: { x: 32, z: 52 } },
+    { name: "the blacksmith's", kind: "blacksmith", at: { x: -20, z: 49 } },
+    { name: "the church", kind: "church", at: { x: 0, z: 51 } },
+    // Out on the farm.
+    { name: "the windmill", kind: "windmill", at: { x: -28, z: -22 } },
+    { name: "the water tower", kind: "water-tower", at: { x: -36, z: -32 } },
+    { name: "the barn", kind: "barn", at: { x: 32, z: -31 }, facing: 0 },
+  ],
+
   chicks: [
     { x: 6, z: 12 }, // a front yard
     { x: -12, z: 37 }, // the far side of Elm Lane

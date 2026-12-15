@@ -1,8 +1,10 @@
 import { type InstancedMesh, type Mesh, MeshBuilder, type Scene, TransformNode } from "@babylonjs/core";
 import { type Box, ROOF } from "../sim/layout";
 import type { World } from "../sim/world";
+import type { BuildingFiles } from "./buildings";
 import { createFence, createPicket } from "./fences";
-import { HOUSE_WALLS, type Looks } from "./looks";
+import type { Looks } from "./looks";
+import { placeBuilding } from "./buildings";
 import { createRoof } from "./prism";
 
 /** What the camera can't pass through. */
@@ -15,12 +17,12 @@ export interface Town {
 }
 
 /**
- * Dresses the sim's boxes (sidewalks, fences, walls, hedges, houses, the coop, the pond) and adds what only
+ * Dresses the sim's boxes (sidewalks, fences, walls, hedges, the coop, the pond; a level's buildings, from their models) and adds what only
  * shows: roofs, windows and doors. The invisible walls stay invisible.
  */
-export function dressTown(scene: Scene, world: World, looks: Looks): Town {
+export function dressTown(scene: Scene, world: World, looks: Looks, buildings: BuildingFiles = {}): Town {
   const node = new TransformNode("town", scene);
-  const made: (Mesh | InstancedMesh)[] = [];
+  const made: (Mesh | InstancedMesh | TransformNode)[] = [];
   const glass = MeshBuilder.CreateBox("window", { width: 1.1, height: 1.1, depth: 0.08 }, scene);
   glass.material = looks.paint("glass", "#33465a", 0.25);
   const door = MeshBuilder.CreateBox("door", { width: 1, height: 2.1, depth: 0.08 }, scene);
@@ -38,21 +40,6 @@ export function dressTown(scene: Scene, world: World, looks: Looks): Town {
     return m;
   };
 
-  /** Windows either side of a door, on the house's south and north faces. */
-  const facade = (b: Box) => {
-    const cx = (b.x0 + b.x1) / 2;
-    for (const [z, flip] of [[b.z0 - 0.04, 0], [b.z1 + 0.04, Math.PI]] as const) {
-      const d = add(door.createInstance(`${b.name} door`));
-      d.position.set(cx + 1.2, 1.05, z);
-      d.rotation.y = flip;
-      for (const dx of [-2.2, 2.6]) {
-        const w = add(glass.createInstance(`${b.name} window`));
-        w.position.set(cx + dx, 2.2, z);
-        w.rotation.y = flip;
-      }
-    }
-  };
-
   const roofOn = (b: Box, material = looks.roof) => {
     const depth = b.z1 - b.z0 + EAVE * 2;
     const roof = add(createRoof(`${b.name} roof`, { width: b.x1 - b.x0 + EAVE * 2, depth, height: depth * PITCH }, scene));
@@ -63,7 +50,6 @@ export function dressTown(scene: Scene, world: World, looks: Looks): Town {
   world.ground.material = looks.grass;
   world.ground.receiveShadows = true;
   world.hen.mesh.isVisible = false;
-  let houses = 0;
   for (const { box, mesh } of world.boxes) {
     mesh.receiveShadows = true;
     switch (box.kind) {
@@ -85,21 +71,18 @@ export function dressTown(scene: Scene, world: World, looks: Looks): Town {
         break;
       case "pond":
         mesh.material = looks.concrete; // the stone rim; the water lies on top
-        add(MeshBuilder.CreateGround(`${box.name} water`, { width: box.x1 - box.x0 - 0.6, height: box.z1 - box.z0 - 0.6 }, scene)).position.set(
-          (box.x0 + box.x1) / 2,
-          box.y1 + 0.01,
-          (box.z0 + box.z1) / 2,
-        );
-        made.at(-1)!.material = looks.water;
+        {
+          const water = add(MeshBuilder.CreateGround(`${box.name} water`, { width: box.x1 - box.x0 - 0.6, height: box.z1 - box.z0 - 0.6 }, scene));
+          water.position.set((box.x0 + box.x1) / 2, box.y1 + 0.01, (box.z0 + box.z1) / 2);
+          water.material = looks.water;
+        }
         break;
       case "coop":
         mesh.material = looks.paint("coop", "#9c3b2e");
         roofOn(box, looks.paint("coop roof", "#4d4a44"));
         break;
-      case "house":
-        mesh.material = looks.paint("house", HOUSE_WALLS[houses++ % HOUSE_WALLS.length]!);
-        roofOn(box);
-        facade(box);
+      case "building":
+        made.push(placeBuilding(scene, box, buildings[box.model!.kind], looks, node));
         break;
     }
   }
