@@ -95,6 +95,20 @@ const DEFAULTS = {
     roll: { radius: 0.07, mass: 0.1, friction: 0.6, bounce: 0.3, knockAside: 2.6, knockUp: 0.6, damping: { spin: 3, speed: 1 } },
   },
 
+  /** Neighbours who wander (a level's `wander`): their body, how they stroll, and how near she stops them. */
+  wander: {
+    radius: 0.35,
+    mass: 40,
+    /** Walking speed (m/s), and how fast they get up to it (m/s a tick). */
+    speed: 0.8,
+    grip: 0.05,
+    /** Seconds they rest between strolls, least and most; ticks before they give up on a spot they can't reach. */
+    pause: [1.5, 5] as [number, number],
+    giveUpTicks: 60 * 12,
+    /** They stand still while she's this near (m). */
+    stopFor: 3,
+  },
+
   /** The air everything moves through (the plugin's fluid medium): its density (kg/m³, Density.AIR) and the breeze (m/s). */
   air: { density: 1.225, wind: { x: 0.6, y: 0, z: 0.25 } },
 

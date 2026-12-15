@@ -95,7 +95,7 @@ A level lists its items (`items` in `src/levels/`). Each starts in Mabel's beak,
 | 4 | a tin can | Corvin the raven | Billy the goat, on the farm | Mill Road |
 | 5 | her coffee mug | one of three spots on the farm (by the day's seed) | the coop | none |
 
-Around town on day 1 too: Corvin the raven past Barnaby's house, Billy the goat on the farm, and Rusty the fox lurking by the pond.
+Around town on day 1 too: Corvin the raven past Barnaby's house, Billy the goat roaming the farm (he wanders, so she has to find him; he stands still when she comes near), and Rusty the fox lurking by the pond.
 
 Three lost chicks wait around town: one in a front yard, one by Elm Lane, one near the pond. Day 1 is `src/levels/level-1.ts`; further days are levels of their own (the same town, their own story, neighbours, chicks, errands and tuning), reached by "Next day" on the end card.
 

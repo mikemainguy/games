@@ -19,7 +19,7 @@ export const level1: Level = {
     { id: "barnaby", name: "Barnaby", kind: "rooster", at: { x: -20, z: 11.5 }, facing: 180 }, // at his gate, across Mill Road
     { id: "gertrude", name: "Gertrude", kind: "goose", at: { x: 16.5, z: 44 }, facing: 180 }, // by her pond, across Elm Lane
     { id: "corvin", name: "Corvin", kind: "raven", at: { x: -28, z: 24 } }, // past Barnaby's house, minding his shiny things
-    { id: "billy", name: "Billy", kind: "goat", at: { x: 16, z: -20 }, facing: 0 }, // out on the farm, east of the coop
+    { id: "billy", name: "Billy", kind: "goat", at: { x: 16, z: -20 }, facing: 0, wander: 12 }, // roaming the farm, east of the coop
     { id: "rusty", name: "Rusty", kind: "fox", at: { x: 40, z: 42 }, facing: 270 }, // lurking by the pond, eyeing the chicks
   ],
 

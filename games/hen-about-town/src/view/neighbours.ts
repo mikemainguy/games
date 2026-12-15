@@ -1,6 +1,7 @@
 import type { AssetContainer, Scene } from "@babylonjs/core";
 import { type Character, type CharacterKind, LEVEL } from "../levels";
 import { PLACES, type Vec3 } from "../sim/layout";
+import type { Wanderer } from "../sim/wanderers";
 import { type AnimalModel, type Clips, glbAnimal, primitiveBird } from "./animalModel";
 import type { Looks } from "./looks";
 import { easeAngle, follow } from "./pose";
@@ -22,8 +23,11 @@ export const NOTICE = 8;
 export interface Neighbours {
   /** Each of the day's characters (src/levels/), by id. */
   readonly models: Record<string, AnimalModel>;
-  /** Per frame: idle where they stand, turning to her when she's near. */
-  update(henAt: Vec3, ms: number): void;
+  /**
+   * Per frame: each stands where their place is (a wanderer's moves), walking the way they go, or idles, turning to
+   * her when she's near.
+   */
+  update(henAt: Vec3, ms: number, wanderers?: readonly Readonly<Wanderer>[]): void;
   dispose(): void;
 }
 
@@ -40,13 +44,15 @@ export function createNeighbours(scene: Scene, looks: Looks, files: Partial<Reco
   });
   return {
     models: Object.fromEntries(made.map((m) => [m.id, m.model])),
-    update(henAt, ms) {
+    update(henAt, ms, wanderers = []) {
       for (const m of made) {
+        const walker = wanderers.find((w) => w.id === m.id);
+        m.model.root.position.set(m.at.x, m.at.y, m.at.z);
         const near = Math.hypot(henAt.x - m.at.x, henAt.z - m.at.z) < NOTICE;
-        const want = near ? Math.atan2(henAt.x - m.at.x, henAt.z - m.at.z) : m.rest;
+        const want = walker?.moving ? walker.heading : near ? Math.atan2(henAt.x - m.at.x, henAt.z - m.at.z) : m.rest;
         m.yaw = easeAngle(m.yaw, want, follow(ms, 400));
         m.model.root.rotation.y = m.yaw;
-        m.model.drive("idle", ms);
+        m.model.drive(walker?.moving ? "walk" : "idle", ms);
       }
     },
     dispose() {

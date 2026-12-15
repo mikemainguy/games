@@ -114,7 +114,7 @@ export function createView(scene: Scene, { canvas, models = {}, textureSize, sha
       streets.update(world.signal);
       vehicles!.update(world.vehicles);
       chicks!.update(world.chicks, ms);
-      neighbours.update(at, ms);
+      neighbours.update(at, ms, world.wanderers);
       items.update(world.errands, hen.beak, ms);
       plumes.update(world.feathers, hen.beak, ms);
       markers.update(world.errands, world.chicks, ms);

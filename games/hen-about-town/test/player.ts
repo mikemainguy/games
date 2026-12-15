@@ -1,11 +1,11 @@
 import type { Input } from "../src/sim/input";
-import { type Vec3, distance2 } from "../src/sim/layout";
+import { PLACES, type Vec3, distance2 } from "../src/sim/layout";
 import { CLEAR_TICKS } from "../src/sim/signal";
 import { KINDS, LANES, front } from "../src/sim/traffic";
 import type { World } from "../src/sim/world";
 
 /** A step of a scripted route: walk to a point, or to where an item lies (by index), or wait at the curb till it's safe. */
-export type Leg = { to: [number, number] } | { fetch: number } | { wait: "walk" } | { wait: "gap"; x: number };
+export type Leg = { to: [number, number] } | { fetch: number } | { meet: string } | { wait: "walk" } | { wait: "gap"; x: number };
 
 /** Safe to cross Elm Lane at x: nothing in its lanes will reach x within this long. */
 const GAP_SECONDS = 4.5;
@@ -27,6 +27,15 @@ export function routePlayer(route: readonly Leg[]) {
     for (;;) {
       const leg = route[i];
       if (!leg) return { x: 0, z: 0, flap: false };
+      if ("meet" in leg) {
+        const who = PLACES[leg.meet]!; // wherever they've wandered to
+        const d = distance2(feet, who);
+        if (d < 1.2) {
+          i++;
+          continue;
+        }
+        return { x: (who.x - feet.x) / d, z: (who.z - feet.z) / d, flap: false };
+      }
       if ("fetch" in leg || "to" in leg) {
         const lying = "fetch" in leg ? world.errands.items[leg.fetch] : undefined;
         if (lying && (lying.state === "carried" || lying.state === "done" || !lying.at)) {
@@ -79,7 +88,7 @@ export const DAY_ROUTE: Leg[] = [
   { wait: "walk" },
   { to: [0, -4.6] },
   { to: [0, -9] },
-  { to: [16, -18.4] }, // Billy: the can
+  { meet: "billy" }, // Billy: the can, wherever he's wandered
   { fetch: 4 }, // the mug, wherever it is today
   { to: [-10, -21] }, // home: the mug, and the chicks
 ];

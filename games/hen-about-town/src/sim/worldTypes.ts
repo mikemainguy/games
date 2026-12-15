@@ -9,6 +9,7 @@ import type { Input } from "./input";
 import type { Box, Vec3 } from "./layout";
 import type { Signal } from "./signal";
 import type { Vehicle } from "./traffic";
+import type { Wanderer } from "./wanderers";
 import type { ShapeOf } from "./vehicleBodies";
 
 /** What world.ts makes: the day's state, read by the view, and its events. */
@@ -48,6 +49,8 @@ export interface World {
   readonly errands: Readonly<Errands>;
   /** The day's feathers, and whether she holds one. */
   readonly feathers: Readonly<Feathers>;
+  /** The neighbours who wander, and where they are (their places in PLACES move with them). */
+  readonly wanderers: readonly Readonly<Wanderer>[];
   readonly stamina: Readonly<Stamina>;
   /** The crosswalk signal, as of the last tick. */
   readonly signal: Signal;

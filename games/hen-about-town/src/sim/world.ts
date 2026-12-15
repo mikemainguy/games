@@ -16,6 +16,7 @@ import { signalAt } from "./signal";
 import { LANES, type Traffic, type Vehicle, createTraffic } from "./traffic";
 import { GETUP_TICKS } from "./tumble";
 import { createVehicleBodies, velocityOf } from "./vehicleBodies";
+import { createWanderers } from "./wanderers";
 import { SETTINGS } from "../settings";
 import type { Phase, World, WorldEvents, WorldOptions } from "./worldTypes";
 
@@ -58,6 +59,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
   const [chicks, rolls, feathers] = [createChicks(CHICK_SPOTS), createChickRolls(scene), createFeathers(FEATHER_SPOTS)];
   physics.plugin.setFluidMedium({ density: SETTINGS.air.density, velocity: SETTINGS.air.wind }); // air, and a breeze: drag (pri-zwekg6t)
   const plumes = createFeatherBodies(scene, physics);
+  const wanderers = createWanderers(scene, createRng(seed ^ 0x51ed2701)); // their own stream, like the items
   const trail: Vec3[] = [];
   let [signal, dazed, safe, bumps, held, phase] = [signalAt(0), 0, 0, 0, false, "playing" as Phase];
 
@@ -84,6 +86,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
     chicks,
     errands,
     feathers,
+    wanderers: wanderers.list,
     stamina,
     get signal() {
       return signal;
@@ -118,7 +121,9 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
       const out = chicks.filter((c) => c.state !== "home");
       for (const v of traffic.step(tick, signal.light, riding ? out : [hen.feet(), ...out])) events.emit("honk", { vehicle: v });
       bodies.sync(traffic.vehicles);
+      wanderers.walk(hen.feet());
       physics.step();
+      wanderers.observe();
       const { under, hit } = sortContacts(hen.contacts, bodies.vehicleOf, hen.mesh.position.y, HEN_RADIUS, carriedBy);
       const tumbling = !!hen.tumble;
       hen.observe(groundAt, under && velocityOf(under)); // a tumble ends here, once she's lain still
@@ -159,6 +164,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
       hen.dispose();
       rolls.dispose();
       plumes.dispose();
+      wanderers.dispose();
       bodies.dispose();
       for (const s of statics) s.dispose();
       ground.dispose();

@@ -19,6 +19,8 @@ export interface Character {
   at: Spot;
   /** Which way they face when she's not near, in degrees: 0 north, 90 east, 180 south (the default), 270 west. */
   facing?: number;
+  /** If given, they wander within this many metres of `at` (stopping when she's near): she has to find them. */
+  wander?: number;
 }
 
 /** One thing to carry today. Every item is out from the start (unless it waits `after` another); she carries one at a time. */
