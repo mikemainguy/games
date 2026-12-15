@@ -16,7 +16,7 @@
     "@g/core": "workspace:*"
   },
   "devDependencies": {
-    "@babylonjs/core": "^9.39.0",
+    "@babylonjs/core": "^9.40.0",
     "@g/config": "workspace:*",
     "@g/physics": "workspace:*",
     "@g/testing": "workspace:*",
@@ -26,6 +26,6 @@
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "@babylonjs/core": "^9.39.0"
+    "@babylonjs/core": "^9.40.0"
   }
 }

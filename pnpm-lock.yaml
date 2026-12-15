@@ -18,11 +18,11 @@ importers:
   apps/gallery:
     dependencies:
       '@babylonjs/core':
-        specifier: ^9.39.0
-        version: 9.39.0
+        specifier: ^9.40.0
+        version: 9.40.0
       '@babylonjs/materials':
-        specifier: ^9.39.0
-        version: 9.39.0(@babylonjs/core@9.39.0)
+        specifier: ^9.40.0
+        version: 9.40.0(@babylonjs/core@9.40.0)
       '@g/materials':
         specifier: workspace:*
         version: link:../../packages/materials
@@ -49,11 +49,11 @@ importers:
   apps/models:
     dependencies:
       '@babylonjs/core':
-        specifier: ^9.39.0
-        version: 9.39.0
+        specifier: ^9.40.0
+        version: 9.40.0
       '@babylonjs/loaders':
-        specifier: ^9.39.0
-        version: 9.39.0(@babylonjs/core@9.39.0)(babylonjs-gltf2interface@9.39.0)
+        specifier: ^9.40.0
+        version: 9.40.0(@babylonjs/core@9.40.0)(babylonjs-gltf2interface@9.39.0)
     devDependencies:
       '@g/config':
         specifier: workspace:*
@@ -122,14 +122,14 @@ importers:
   games/hen-about-town:
     dependencies:
       '@babylonjs/core':
-        specifier: ^9.39.0
-        version: 9.39.0
+        specifier: ^9.40.0
+        version: 9.40.0
       '@babylonjs/loaders':
-        specifier: ^9.39.0
-        version: 9.39.0(@babylonjs/core@9.39.0)(babylonjs-gltf2interface@9.39.0)
+        specifier: ^9.40.0
+        version: 9.40.0(@babylonjs/core@9.40.0)(babylonjs-gltf2interface@9.39.0)
       '@babylonjs/materials':
-        specifier: ^9.39.0
-        version: 9.39.0(@babylonjs/core@9.39.0)
+        specifier: ^9.40.0
+        version: 9.40.0(@babylonjs/core@9.40.0)
       '@g/assets':
         specifier: workspace:*
         version: link:../../packages/assets
@@ -192,14 +192,14 @@ importers:
   games/punch:
     dependencies:
       '@babylonjs/core':
-        specifier: ^9.39.0
-        version: 9.39.0
+        specifier: ^9.40.0
+        version: 9.40.0
       '@babylonjs/loaders':
-        specifier: ^9.39.0
-        version: 9.39.0(@babylonjs/core@9.39.0)(babylonjs-gltf2interface@9.39.0)
+        specifier: ^9.40.0
+        version: 9.40.0(@babylonjs/core@9.40.0)(babylonjs-gltf2interface@9.39.0)
       '@babylonjs/materials':
-        specifier: ^9.39.0
-        version: 9.39.0(@babylonjs/core@9.39.0)
+        specifier: ^9.40.0
+        version: 9.40.0(@babylonjs/core@9.40.0)
       '@g/assets':
         specifier: workspace:*
         version: link:../../packages/assets
@@ -247,8 +247,8 @@ importers:
   games/rolly:
     dependencies:
       '@babylonjs/core':
-        specifier: ^9.39.0
-        version: 9.39.0
+        specifier: ^9.40.0
+        version: 9.40.0
       '@g/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -290,11 +290,11 @@ importers:
   games/teeter:
     dependencies:
       '@babylonjs/core':
-        specifier: ^9.39.0
-        version: 9.39.0
+        specifier: ^9.40.0
+        version: 9.40.0
       '@babylonjs/materials':
-        specifier: ^9.39.0
-        version: 9.39.0(@babylonjs/core@9.39.0)
+        specifier: ^9.40.0
+        version: 9.40.0(@babylonjs/core@9.40.0)
       '@g/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -336,11 +336,11 @@ importers:
   packages/assets:
     devDependencies:
       '@babylonjs/core':
-        specifier: ^9.39.0
-        version: 9.39.0
+        specifier: ^9.40.0
+        version: 9.40.0
       '@babylonjs/loaders':
-        specifier: ^9.39.0
-        version: 9.39.0(@babylonjs/core@9.39.0)(babylonjs-gltf2interface@9.39.0)
+        specifier: ^9.40.0
+        version: 9.40.0(@babylonjs/core@9.40.0)(babylonjs-gltf2interface@9.39.0)
       '@g/config':
         specifier: workspace:*
         version: link:../config
@@ -363,8 +363,8 @@ importers:
   packages/audio:
     devDependencies:
       '@babylonjs/core':
-        specifier: ^9.39.0
-        version: 9.39.0
+        specifier: ^9.40.0
+        version: 9.40.0
       '@g/config':
         specifier: workspace:*
         version: link:../config
@@ -440,11 +440,11 @@ importers:
         version: 4.0.3
     devDependencies:
       '@babylonjs/core':
-        specifier: ^9.39.0
-        version: 9.39.0
+        specifier: ^9.40.0
+        version: 9.40.0
       '@babylonjs/materials':
-        specifier: ^9.39.0
-        version: 9.39.0(@babylonjs/core@9.39.0)
+        specifier: ^9.40.0
+        version: 9.40.0(@babylonjs/core@9.40.0)
       '@g/config':
         specifier: workspace:*
         version: link:../config
@@ -465,14 +465,14 @@ importers:
     dependencies:
       '@rapierphysicsplugin/client':
         specifier: 1.0.25
-        version: 1.0.25(@babylonjs/core@9.39.0)
+        version: 1.0.25(@babylonjs/core@9.40.0)
       '@rapierphysicsplugin/shared':
         specifier: 1.0.25
         version: 1.0.25
     devDependencies:
       '@babylonjs/core':
-        specifier: ^9.39.0
-        version: 9.39.0
+        specifier: ^9.40.0
+        version: 9.40.0
       '@g/config':
         specifier: workspace:*
         version: link:../config
@@ -499,8 +499,8 @@ importers:
         version: link:../core
     devDependencies:
       '@babylonjs/core':
-        specifier: ^9.39.0
-        version: 9.39.0
+        specifier: ^9.40.0
+        version: 9.40.0
       '@g/config':
         specifier: workspace:*
         version: link:../config
@@ -551,8 +551,8 @@ importers:
         version: link:../physics
     devDependencies:
       '@babylonjs/core':
-        specifier: ^9.39.0
-        version: 9.39.0
+        specifier: ^9.40.0
+        version: 9.40.0
       '@g/config':
         specifier: workspace:*
         version: link:../config
@@ -575,8 +575,8 @@ importers:
   templates/game:
     dependencies:
       '@babylonjs/core':
-        specifier: ^9.39.0
-        version: 9.39.0
+        specifier: ^9.40.0
+        version: 9.40.0
       '@g/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -719,17 +719,17 @@ packages:
     resolution: {integrity: sha512-mE7CnaDw8d6YZeACu9N6OVAI/XJ0G4QmWGBfQ0jC+1UOvZheAwPeygLhDZ1sCce9lR4q/NuCfa4r6Jqs86Mgcg==}
     engines: {node: '>=6.9.0'}
 
-  '@babylonjs/core@9.39.0':
-    resolution: {integrity: sha512-tXII0dqWPRdBy2LuOrLhPWttFAkCz8rE0oiJuAOGb9gzX7UHqqbY7czJ71Jkmepgp2k66HwUSFvoUnUglmos4A==}
+  '@babylonjs/core@9.40.0':
+    resolution: {integrity: sha512-XWjjp31lrA7Oer6OmMdgoQ8Fs1Zwd9NJFhz8m4J/BX84oJ+gmzPaMQbjl2n5bQR0zwk11CFEyAleBonMw8GF3w==}
 
-  '@babylonjs/loaders@9.39.0':
-    resolution: {integrity: sha512-yHqR1mdy3ZFzfWGP8zHgemaeH/vGhItVHpAoM6i5lWTpNTIvG7d/h1HTv0kyT1a185htlv0oQVazTX75EWYoWg==}
+  '@babylonjs/loaders@9.40.0':
+    resolution: {integrity: sha512-Tp91AhdU7nPq1kX+UASKxr4i3kx/SflDSWe6BxhL6YmfTCPKtHJeHW2XRL9wxx5TqLEVitkmbptkbZKxZ3e1aw==}
     peerDependencies:
       '@babylonjs/core': ^9.0.0
       babylonjs-gltf2interface: ^9.0.0
 
-  '@babylonjs/materials@9.39.0':
-    resolution: {integrity: sha512-4vnkUq0TtbLs7e3LCwRAQ2xt2sEVVLoBLz5+Oo98g5hYHTteL8tipUTgrkBB5PqDXjL4cuFXkqaaT8P/nIoCrQ==}
+  '@babylonjs/materials@9.40.0':
+    resolution: {integrity: sha512-DP1EtrbTmtLK3yH3ipnWJkUh2Hc/8xPrsNxAcaR7NqgEqMR7bGmcRM9ORBLQ0EwVC/UbNi7K7q60oOjHM5+Gjw==}
     peerDependencies:
       '@babylonjs/core': ^9.0.0
 
@@ -2373,16 +2373,16 @@ snapshots:
       '@babel/helper-string-parser': 7.29.17
       '@babel/helper-validator-identifier': 7.29.17
 
-  '@babylonjs/core@9.39.0': {}
+  '@babylonjs/core@9.40.0': {}
 
-  '@babylonjs/loaders@9.39.0(@babylonjs/core@9.39.0)(babylonjs-gltf2interface@9.39.0)':
+  '@babylonjs/loaders@9.40.0(@babylonjs/core@9.40.0)(babylonjs-gltf2interface@9.39.0)':
     dependencies:
-      '@babylonjs/core': 9.39.0
+      '@babylonjs/core': 9.40.0
       babylonjs-gltf2interface: 9.39.0
 
-  '@babylonjs/materials@9.39.0(@babylonjs/core@9.39.0)':
+  '@babylonjs/materials@9.40.0(@babylonjs/core@9.40.0)':
     dependencies:
-      '@babylonjs/core': 9.39.0
+      '@babylonjs/core': 9.40.0
 
   '@bcoe/v8-coverage@1.0.2': {}
 
@@ -2760,9 +2760,9 @@ snapshots:
 
   '@poppinss/exception@1.2.3': {}
 
-  '@rapierphysicsplugin/client@1.0.25(@babylonjs/core@9.39.0)':
+  '@rapierphysicsplugin/client@1.0.25(@babylonjs/core@9.40.0)':
     dependencies:
-      '@babylonjs/core': 9.39.0
+      '@babylonjs/core': 9.40.0
       '@dimforge/rapier3d-compat': 0.20.0
       '@rapierphysicsplugin/shared': 1.0.25
 
