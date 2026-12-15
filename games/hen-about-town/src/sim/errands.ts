@@ -23,6 +23,8 @@ export interface ItemState {
   state: "waiting" | "carried" | "lying" | "done";
   holder?: string;
   at?: Vec3;
+  /** An item with a body (itemBodies.ts): how it's turned, as a quaternion (x, y, z, w), lying or carried. */
+  turn?: readonly [number, number, number, number];
 }
 
 export interface Errands {

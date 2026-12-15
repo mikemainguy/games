@@ -8,6 +8,7 @@ import { drop, errandStep, errandsDone, startErrands } from "./errands";
 import { createFeatherBodies } from "./featherBodies";
 import { createFeathers, featherLift, featherStep, release } from "./feathers";
 import { createHullMesh, hullBody } from "./buildingBodies";
+import { createItemBodies } from "./itemBodies";
 import { FLAP_RISE, flapStep, glide, rested } from "./flight";
 import { HEN_RADIUS, WALK_SPEED, createHen } from "./hen";
 import { clampInput } from "./input";
@@ -67,6 +68,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
   const [chicks, rolls, feathers] = [createChicks(CHICK_SPOTS), createChickRolls(scene), createFeathers(FEATHER_SPOTS)];
   physics.plugin.setFluidMedium({ density: SETTINGS.air.density, velocity: SETTINGS.air.wind }); // air, and a breeze: drag (pri-zwekg6t)
   const plumes = createFeatherBodies(scene, physics);
+  const things = createItemBodies(scene); // the items that are bodies: the megaphone
   const wanderers = createWanderers(scene, createRng(seed ^ 0x51ed2701)); // their own stream, like the items
   const trail: Vec3[] = [];
   let [signal, dazed, safe, bumps, held, phase] = [signalAt(0), 0, 0, 0, false, "playing" as Phase];
@@ -94,6 +96,9 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
     },
     chicks,
     errands,
+    get itemBodies() {
+      return things.bodies;
+    },
     feathers,
     wanderers: wanderers.list,
     stamina,
@@ -131,8 +136,10 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
       for (const v of traffic.step(tick, signal.light, riding ? out : [hen.feet(), ...out])) events.emit("honk", { vehicle: v });
       bodies.sync(traffic.vehicles);
       wanderers.walk(hen.feet());
+      things.before(errands, hen.feet(), facing);
       physics.step();
       wanderers.observe();
+      things.after(errands);
       const { under, hit } = sortContacts(hen.contacts, bodies.vehicleOf, hen.mesh.position.y, HEN_RADIUS, carriedBy);
       const tumbling = !!hen.tumble;
       hen.observe(groundAt, under && velocityOf(under)); // a tumble ends here, once she's lain still
@@ -173,6 +180,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
       hen.dispose();
       rolls.dispose();
       plumes.dispose();
+      things.dispose();
       wanderers.dispose();
       bodies.dispose();
       for (const s of statics) s.dispose();

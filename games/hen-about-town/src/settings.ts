@@ -135,6 +135,15 @@ const DEFAULTS = {
     /** She hands an item over this near its neighbour, and picks one up this near it. */
     deliverRadius: 1.8,
     pickupRadius: 0.9,
+    /**
+     * An item with a shape (src/levels/itemShapes.json, the megaphone) is a Rapier body (pri-zwekg6t): its mass (kg),
+     * how it slides and bounces, how fast its swinging and sliding die away; and where her beak is, from her feet
+     * (m up, m ahead), the point the ball-and-socket joint holds its `Grab` to while she carries it, and how fast it
+     * swings round when she sets off another way (radians a second; the sim's facing jumps); and her grip, the
+     * most twist (N·m) the joint uses to hold it as modelled: at 1.2 it sways about 30° as she sets off and settles in
+     * half a second; much under 0.6 it can't hold the megaphone up and swings it round her beak.
+     */
+    body: { grip: 1.2, mass: 0.4, friction: 0.6, bounce: 0.1, damping: { spin: 1.5, speed: 0.3 }, beak: { up: 0.43, ahead: 0.2, turnRate: 6 } },
   },
 
   traffic: {

@@ -10,15 +10,21 @@ import type { Box } from "./layout";
  */
 export function createHullMesh(scene: Scene, box: Box): Mesh {
   const { kind, yaw } = box.model!;
-  const mesh = new Mesh(box.name, scene);
-  // The glTF loader mirrors x into Babylon's left-handed frame; the hull is in glTF's.
-  const positions = BUILDING_KINDS[kind].hull.flatMap(([x, y, z]) => [-x!, y!, z!]);
+  const mesh = hullMesh(scene, box.name, BUILDING_KINDS[kind].hull);
+  mesh.position.set((box.x0 + box.x1) / 2, 0, (box.z0 + box.z1) / 2);
+  mesh.rotation.y = yaw;
+  mesh.isVisible = false;
+  return mesh;
+}
+
+/** A hidden mesh of a hull's points, given in glTF's frame: the glTF loader mirrors x into Babylon's left-handed one. */
+export function hullMesh(scene: Scene, name: string, hull: readonly (readonly number[])[]): Mesh {
+  const mesh = new Mesh(name, scene);
+  const positions = hull.flatMap(([x, y, z]) => [-x!, y!, z!]);
   const data = new VertexData();
   data.positions = positions;
   data.indices = Array.from({ length: positions.length / 3 - 2 }, (_, i) => [0, i + 1, i + 2]).flat(); // a fan: the hull only reads points
   data.applyToMesh(mesh);
-  mesh.position.set((box.x0 + box.x1) / 2, 0, (box.z0 + box.z1) / 2);
-  mesh.rotation.y = yaw;
   mesh.isVisible = false;
   return mesh;
 }

@@ -6,7 +6,7 @@ import { createGlance } from "./glance";
 import { type ChickModels, createChickModels } from "./chickModels";
 import { type Effects, createEffects } from "./effects";
 import { type HenView, createHenView } from "./henView";
-import { type Items, createItems } from "./items";
+import { type ItemFiles, type Items, createItems } from "./items";
 import { createPlumes } from "./plumes";
 import { FEATHER_SPOTS, TREES } from "../sim/layout";
 import { type Looks, createLooks } from "./looks";
@@ -28,6 +28,8 @@ export interface Models {
   vehicles?: VehicleFiles;
   /** The western pack: one file per kind of building the day's level has. */
   buildings?: BuildingFiles;
+  /** Items' own models (scripts/items.py): the megaphone. */
+  items?: ItemFiles;
   /** EZ-Tree's trees (scripts/trees.mjs): one file per kind the day's level has. */
   trees?: TreeFiles;
 }
@@ -98,7 +100,7 @@ export function createView(scene: Scene, { canvas, models = {}, textureSize, sha
   const streets = createStreets(scene, looks);
   const hen = createHenView(scene, looks, models.hen);
   const neighbours = createNeighbours(scene, looks, models.animals ?? {});
-  const items: Items = createItems(scene, looks);
+  const items: Items = createItems(scene, looks, undefined, models.items);
   const plumes = createPlumes(scene, looks, FEATHER_SPOTS.length);
   const markers: Markers = createMarkers(scene, looks);
   const effects: Effects = createEffects(scene, looks);

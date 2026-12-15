@@ -1,4 +1,4 @@
-import type { Mesh } from "@babylonjs/core";
+import type { Mesh, PhysicsBody } from "@babylonjs/core";
 import type { EventBus } from "@g/core";
 import type { Chick } from "./chicks";
 import type { Errands, Item } from "./errands";
@@ -41,6 +41,8 @@ export interface World {
   readonly hen: Hen;
   /** The static boxes' meshes, in BOXES order, and the ground: the view dresses them. */
   readonly boxes: readonly { box: Box; mesh: Mesh }[];
+  /** Each item's body, by index, if it has one now (itemBodies.ts: the megaphone, unless someone has it). */
+  readonly itemBodies: readonly (PhysicsBody | undefined)[];
   /** The trees' trunks, in TREES order: hidden cylinders, each a static body. */
   readonly trunks: readonly Mesh[];
   readonly ground: Mesh;

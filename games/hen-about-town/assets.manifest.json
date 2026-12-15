@@ -193,6 +193,14 @@
       "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the vehicles modified)"
     },
     {
+      "name": "megaphone.glb",
+      "key": "sha256/ea3f6a011d10e9eb80493ef698fa01a8053c74b2012f11f12dd3dbbdcf0559ae.glb",
+      "bytes": 16092,
+      "type": "model/gltf-binary",
+      "source": "The project owner's megaphone (media/chicken/Megaphone/megaphone.blend: modelled in Blender from a starting shape matching the game's primitive one), exported with its Grab point by scripts/items.py",
+      "license": "Made by the project owner; the project's own work"
+    },
+    {
       "name": "raven.glb",
       "key": "sha256/566f47d82c4029bf391cf587c1afcf9c20a4e699c17cffe886152cbb5234e408.glb",
       "bytes": 4822832,

@@ -1,13 +1,22 @@
-import { type Mesh, MeshBuilder, type Scene, TransformNode } from "@babylonjs/core";
+import { type AssetContainer, type Mesh, MeshBuilder, Quaternion, type Scene, TransformNode, Vector3 } from "@babylonjs/core";
+import { ITEM_SHAPES, grabPoint } from "../levels/itemShapes";
 import { type Errands, ITEMS, type Item } from "../sim/errands";
 import type { Looks } from "./looks";
 
 /**
  * The day's things to carry, from shapes: a letter with a red seal, a sack of seed, a tin can with its label, a
- * yellow megaphone (lying on its side, handle down), a coffee mug with its handle.
+ * yellow megaphone (lying on its side, handle down), a coffee mug with its handle; or from its file, if it has one
+ * (the megaphone: assets/megaphone.glb, scripts/items.py).
  */
-function makeItem(scene: Scene, looks: Looks, item: Item, name: string = item): TransformNode {
+function makeItem(scene: Scene, looks: Looks, item: Item, name: string = item, file?: AssetContainer): TransformNode {
   const node = new TransformNode(name, scene);
+  if (file) {
+    const copy = file.instantiateModelsToScene((n) => `${name} ${n}`, false, { doNotInstantiate: true });
+    for (const root of copy.rootNodes) root.parent = node;
+    for (const m of node.getChildMeshes()) m.isPickable = false;
+    node.setEnabled(false);
+    return node;
+  }
   const part = (m: Mesh, hex: string, y = 0, { z = 0, pitch = 0 } = {}) => {
     m.parent = node;
     m.position.set(0, y, z);
@@ -61,8 +70,11 @@ export interface Items {
   dispose(): void;
 }
 
-export function createItems(scene: Scene, looks: Looks, kinds: readonly Item[] = ITEMS.map((i) => i.kind)): Items {
-  const nodes = kinds.map((kind, i) => makeItem(scene, looks, kind, `item ${i} ${kind}`));
+/** Items' GLBs (scripts/items.py), by kind: the megaphone. */
+export type ItemFiles = Partial<Record<Item, AssetContainer>>;
+
+export function createItems(scene: Scene, looks: Looks, kinds: readonly Item[] = ITEMS.map((i) => i.kind), files: ItemFiles = {}): Items {
+  const nodes = kinds.map((kind, i) => makeItem(scene, looks, kind, `item ${i} ${kind}`, files[kind]));
   let spin = 0;
   return {
     update(errands, beak, ms) {
@@ -72,6 +84,18 @@ export function createItems(scene: Scene, looks: Looks, kinds: readonly Item[] =
         const shown = s?.state === "carried" || s?.at !== undefined;
         node.setEnabled(shown);
         if (!shown) return;
+        const shape = ITEM_SHAPES[kinds[i]!];
+        if (shape && s.turn) {
+          // A body (sim/itemBodies.ts): turned as it is; carried, its grab at her beak as drawn, else where it lies.
+          node.parent = null;
+          node.scaling.setAll(1);
+          const turn = (node.rotationQuaternion ??= new Quaternion());
+          turn.set(...s.turn);
+          if (s.state === "carried") node.position.copyFrom(beak.getAbsolutePosition().subtract(new Vector3(...grabPoint(shape)).applyRotationQuaternion(turn)));
+          else node.position.set(s.at!.x, s.at!.y, s.at!.z);
+          return;
+        }
+        node.rotationQuaternion = null;
         if (s.state === "carried") {
           const grip = GRIPS[kinds[i]!];
           node.parent = beak;
