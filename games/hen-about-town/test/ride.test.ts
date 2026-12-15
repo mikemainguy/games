@@ -1,7 +1,7 @@
 import { MeshBuilder, PhysicsAggregate, PhysicsShapeType, VertexData } from "@babylonjs/core";
 import { createHeadlessScene } from "@g/testing";
 import { describe, expect, it } from "vitest";
-import { HEN_RADIUS, type Movement, createHen } from "../src/sim/hen";
+import { HEN_RADIUS, createHen } from "../src/sim/hen";
 import { BOUNDS } from "../src/sim/layout";
 import { underfoot } from "@g/physics";
 import { HOP_ACROSS, HOP_UP, hopOff, nearEdge, sortContacts } from "../src/sim/ride";
@@ -23,14 +23,14 @@ function boxShell(): VertexData & VehicleShape {
  * Mabel dropped onto a vehicle, then driven along with it, as the world does each tick:
  * traffic moves, the bodies follow it through the physics step, and what's under her carries her.
  */
-async function ride(shape: VehicleShape | undefined, speed: number, movement: Movement = "scripted", ticks = 300) {
+async function ride(shape: VehicleShape | undefined, speed: number, ticks = 300) {
   const { scene, physics, dispose } = await createHeadlessScene();
   const ground = MeshBuilder.CreateBox("ground", { width: 400, height: 1, depth: 400 }, scene);
   ground.position.y = -0.5;
   new PhysicsAggregate(ground, PhysicsShapeType.BOX, { mass: 0 }, scene);
   const v = car();
   const bodies = createVehicleBodies(scene, () => shape);
-  const hen = createHen(scene, { x: xOf(v) + 0.5, y: 2.2, z: LANES[0]!.z }, movement);
+  const hen = createHen(scene, { x: xOf(v) + 0.5, y: 2.2, z: LANES[0]!.z });
   let [hits, on, spin] = [0, 0, 0];
   for (let i = 0; i < ticks; i++) {
     v.v = i > 60 ? Math.min(speed, v.v + ACCEL * DT) : 0; // she lands on it standing still, then it pulls away as traffic does
@@ -40,7 +40,7 @@ async function ride(shape: VehicleShape | undefined, speed: number, movement: Mo
     physics.step();
     spin = Math.max(spin, hen.mesh.physicsBody!.getAngularVelocity().length());
     const { under, hit } = sortContacts(hen.contacts, bodies.vehicleOf, hen.mesh.position.y, HEN_RADIUS);
-    hen.observe(() => 0, under && velocityOf(under));
+    hen.observe();
     if (hit) hits++;
     if (under && hen.grounded) on++;
   }
@@ -90,13 +90,11 @@ describe("riding: what's under her feet, and getting off", () => {
   });
 
   it.each([
-    { as: "its box", shape: undefined, top: 1.5, movement: "scripted" },
-    { as: "its collision shell", shape: boxShell(), top: 1.2, movement: "scripted" },
-    { as: "its box", shape: undefined, top: 1.5, movement: "physics" },
-    { as: "its collision shell", shape: boxShell(), top: 1.2, movement: "physics" },
-  ] as const)("lands her on a vehicle ($as) without a bump, and carries her when it drives off ($movement movement)", async ({ shape, top, movement }) => {
-    const run = await ride(shape, 8, movement);
-    if (movement === "physics") expect(run.spin).toBeLessThan(1e-6); // a puck: it slides, never rolls
+    { as: "its box", shape: undefined, top: 1.5 },
+    { as: "its collision shell", shape: boxShell(), top: 1.2 },
+  ] as const)("lands her on a vehicle ($as) without a bump, and carries her when it drives off", async ({ shape, top }) => {
+    const run = await ride(shape, 8);
+    expect(run.spin).toBeLessThan(1e-6); // a puck: it slides, never rolls
     expect(run.hits).toBe(0);
     expect(run.grounded).toBe(true);
     expect(run.feet).toBeCloseTo(top, 1);

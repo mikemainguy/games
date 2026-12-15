@@ -74,7 +74,7 @@ Punch's plush (`games/punch/src/sim/ragdoll.ts`, held by a kinematic hand) and H
 - **`observe(contacts, centre)`**, after the step, finds its footing from its contacts (`footingOf`, `underfoot`).
 - **`free()`** lets it roll as a ball, with rolling resistance (a tumble). **`lock()`** stands it upright and stops it turning again.
 
-`steer` and `pushFor` are the pure rules behind it. Hen About Town's Mabel uses it behind `?physics`.
+`steer` and `pushFor` are the pure rules behind it. Hen About Town's Mabel moves with it.
 
 ## Tests
 

@@ -7,10 +7,8 @@
 import { LEVEL, withOverrides } from "./levels";
 
 const DEFAULTS = {
-  /** Start-up switches. The URL wins for one run: `?physics` or `?scripted`, and `?debug`. */
+  /** Start-up switches. The URL wins for one run: `?debug`. */
   switches: {
-    /** "scripted": her velocity is set each tick, riding is a rule. "physics": a puck moved by impulses, and bumps tumble her (dark till tuned). */
-    movement: "scripted" as "scripted" | "physics",
     /** Exposes `scene`, `audio` and `world()` on `window`, for poking at the game from the console. */
     debug: false,
   },
@@ -25,8 +23,6 @@ const DEFAULTS = {
     /** How fast her walking velocity can change per tick, on the ground and in the air. */
     groundAccel: 0.4,
     airAccel: 0.12,
-    /** Scripted movement: how fast her spin dies away. */
-    scriptedSpinDamping: 4,
   },
 
   flight: {
@@ -51,7 +47,7 @@ const DEFAULTS = {
     minSpeed: 0.5,
   },
 
-  /** Physics movement: a bump rolls her as a ball, her parts flopping, till she lies still (dec-8dwxyne). */
+  /** A bump rolls her as a ball, her parts flopping, till she lies still (dec-8dwxyne). */
   tumble: {
     /** Her ball's rolling resistance: spin damped this much per second, and speed a quarter as much. */
     rollingDamping: 2,

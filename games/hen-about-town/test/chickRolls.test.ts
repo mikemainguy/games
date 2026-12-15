@@ -37,13 +37,13 @@ describe("a chick hit by a vehicle", () => {
     new PhysicsAggregate(ground, PhysicsShapeType.BOX, { mass: 0 }, scene).shape.filterMembershipMask = COLLISION_GROUPS.terrain;
     const at = { x: 0, y: 0, z: LANE.z };
 
-    const hen = createHen(scene, at, "physics");
+    const hen = createHen(scene, at);
     hen.startTumble(0);
     hen.knock(knockback(car(), at));
     let ticks = 0;
     while (hen.tumble && ticks++ < 1000) {
       physics.step();
-      hen.observe(() => 0);
+      hen.observe();
     }
     const henWent = Math.hypot(hen.feet().x - at.x, hen.feet().z - at.z);
     hen.dispose();

@@ -25,7 +25,7 @@ describe("levels", () => {
     expect(levelNumber("?level=2", 3)).toBe(2);
     expect(levelNumber("?level=9", 3)).toBe(1);
     expect(levelNumber("?level=x", 3)).toBe(1);
-    expect(nextLevelSearch("?physics&level=2", 3)).toBe("?physics=&level=3");
+    expect(nextLevelSearch("?debug&level=2", 3)).toBe("?debug=&level=3");
     expect(nextLevelSearch("?seed=4", 2)).toBe("?seed=4&level=2");
     expect(nextLevelSearch("?level=3", 3)).toBeUndefined();
     expect(nextLevelSearch("")).toBe(LEVELS.length > 1 ? "?level=2" : undefined);

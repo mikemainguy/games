@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { WALK_SPEED, createHen } from "../src/sim/hen";
 import { LIMBS, MAX_TICKS, MIN_TICKS, SETTLE_TICKS, isStill, settleStep } from "../src/sim/tumble";
 
-describe("a bump's tumble (physics movement)", () => {
+describe("a bump's tumble", () => {
   it("gets her up once she's lain still a while, never too soon, and always in the end", () => {
     expect(isStill(0.1, 0.1)).toBe(true);
     expect(isStill(1, 0.1)).toBe(false);
@@ -22,13 +22,14 @@ describe("a bump's tumble (physics movement)", () => {
     ground.position.y = -0.5;
     const terrain = new PhysicsAggregate(ground, PhysicsShapeType.BOX, { mass: 0 }, scene);
     terrain.shape.filterMembershipMask = COLLISION_GROUPS.terrain;
-    const hen = createHen(scene, { x: 0, y: 0, z: 0 }, "physics");
+    const hen = createHen(scene, { x: 0, y: 0, z: 0 });
     const step = () => {
       physics.step();
-      hen.observe(() => 0);
+      hen.observe();
     };
     for (let i = 0; i < 10; i++) step();
-    expect(hen.startTumble(Math.PI / 2)).toBe(true);
+    hen.startTumble(Math.PI / 2);
+    expect(hen.tumble).toBeDefined();
     hen.knock({ x: 5, y: 4, z: 0 });
     expect(Object.keys(hen.tumble!.limbs).sort()).toEqual(LIMBS.map((l) => l.name).sort());
     let [spun, apart, ticks] = [0, 0, 0];
@@ -53,17 +54,8 @@ describe("a bump's tumble (physics movement)", () => {
     expect(Math.abs(turn.w)).toBeCloseTo(1, 3);
     expect(hen.mesh.physicsBody!.getAngularVelocity().length()).toBeLessThan(1e-6);
     expect(hen.velocity.x).toBeCloseTo(WALK_SPEED, 0);
-    expect(hen.startTumble(0)).toBe(true); // and a second bump tumbles her again; disposing ends it
-    hen.dispose();
-    dispose();
-  });
-
-  it("only dazes her with scripted movement", async () => {
-    const { scene, dispose } = await createHeadlessScene();
-    const hen = createHen(scene, { x: 0, y: 0, z: 0 });
-    expect(hen.startTumble(0)).toBe(false);
-    expect(hen.tumble).toBeUndefined();
-    hen.endTumble();
+    hen.startTumble(0); // a second bump tumbles her again; disposing ends it
+    expect(hen.tumble).toBeDefined();
     hen.dispose();
     dispose();
   });

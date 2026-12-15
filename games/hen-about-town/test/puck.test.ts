@@ -9,12 +9,12 @@ describe("her physics movement (@g/physics's puck)", () => {
     const ground = MeshBuilder.CreateBox("ground", { width: 100, height: 1, depth: 100 }, scene);
     ground.position.y = -0.5;
     new PhysicsAggregate(ground, PhysicsShapeType.BOX, { mass: 0 }, scene);
-    const hen = createHen(scene, { x: 0, y: 0, z: 0 }, "physics");
+    const hen = createHen(scene, { x: 0, y: 0, z: 0 });
     const tick = (n: number, walk = true) => {
       for (let i = 0; i < n; i++) {
         if (walk) hen.walk(WALK_SPEED, 0);
         physics.step();
-        hen.observe(() => 0);
+        hen.observe();
       }
     };
     tick(10, false);

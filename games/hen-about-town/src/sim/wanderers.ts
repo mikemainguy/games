@@ -7,7 +7,7 @@ import { BOXES, PLACES, ROADS, type Vec3, distance2 } from "./layout";
 
 /**
  * Neighbours who wander (dec-pb7k43g; a level gives a character `wander`, a radius in metres): each is a physics
- * puck (@g/physics, as Mabel is with `?physics`) that strolls to a spot near home picked by the day's seed, pauses,
+ * puck (@g/physics, as Mabel is) that strolls to a spot near home picked by the day's seed, pauses,
  * and picks another, pushing against the ground, so fences and walls stop it (pri-zwekg6t). It stands still while
  * she's near, so she can hand things over. Where it is, is its place in PLACES: errands, beacons and the HUD follow.
  */

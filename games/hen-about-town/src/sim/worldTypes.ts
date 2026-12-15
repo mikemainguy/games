@@ -4,7 +4,7 @@ import type { Chick } from "./chicks";
 import type { Errands, Item } from "./errands";
 import type { Feathers } from "./feathers";
 import type { Stamina } from "./flight";
-import type { Hen, Movement } from "./hen";
+import type { Hen } from "./hen";
 import type { Input } from "./input";
 import type { Box, Vec3 } from "./layout";
 import type { Signal } from "./signal";
@@ -33,8 +33,6 @@ export interface WorldOptions {
   seed: number;
   /** Each vehicle's collision shell, from its file; without one, it collides as its box. */
   vehicleShape?: ShapeOf;
-  /** How Mabel moves: "physics" is the puck (`?physics`), dark till it's tuned. */
-  movement?: Movement;
 }
 
 export interface World {

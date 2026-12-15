@@ -1,6 +1,6 @@
 /**
  * Mabel's voice. Walking about, she clucks now and then: a phrase of her calm clucking every CLUCK_GAP seconds.
- * While she's rolling (a bump's tumble, physics movement), she squawks angrily in a loop; once she's up, that
+ * While she's rolling (a bump's tumble), she squawks angrily in a loop; once she's up, that
  * fades over ANGRY_FADE and her calm clucking comes back.
  */
 import { SETTINGS } from "../settings";

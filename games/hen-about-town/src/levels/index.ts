@@ -13,7 +13,7 @@ export function levelNumber(search: string, count = LEVELS.length): number {
   return Number.isInteger(n) && n >= 1 && n <= count ? n : 1;
 }
 
-/** The URL's query for the next day, keeping the rest of it (`?physics`, `?seed`…); none after the last day. */
+/** The URL's query for the next day, keeping the rest of it (`?seed`, `?debug`…); none after the last day. */
 export function nextLevelSearch(search: string, count = LEVELS.length): string | undefined {
   const next = levelNumber(search, count) + 1;
   if (next > count) return undefined;

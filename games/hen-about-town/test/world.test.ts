@@ -1,6 +1,5 @@
 import { assertDeterministic, createHeadlessScene, poseOf, runTicks } from "@g/testing";
 import { describe, expect, it } from "vitest";
-import type { Movement } from "../src/sim/hen";
 import type { Input } from "../src/sim/input";
 import { type World, createWorld } from "../src/sim/world";
 import { front } from "../src/sim/traffic";
@@ -8,9 +7,9 @@ import { DAY_ROUTE, routePlayer } from "./player";
 
 type Player = (world: World, tick: number) => Input;
 
-async function play(seed: number, player: Player, ticks: number, movement: Movement = "scripted") {
+async function play(seed: number, player: Player, ticks: number) {
   const { scene, physics, dispose } = await createHeadlessScene();
-  const world = createWorld(scene, physics, { seed, movement });
+  const world = createWorld(scene, physics, { seed });
   const events: string[] = [];
   for (const name of ["bump", "delivered", "pickedUp", "chickJoined", "chickHome", "chickBumped", "done"] as const)
     world.events.on(name, (e) => events.push(`${name}${"index" in e ? e.index : "chick" in e ? e.chick : ""}`));
@@ -40,13 +39,6 @@ describe("Hen About Town: a day", () => {
     expect(run.chicks).toEqual(["home", "home", "home"]);
     expect(run.phase).toBe("done");
     expect(run.events.at(-1)).toBe("done");
-  });
-
-  it("is finished by the careful route with physics movement too (the puck, `?physics`)", async () => {
-    const run = await play(1, routePlayer(DAY_ROUTE), 60 * 240, "physics");
-    expect(run.events.filter((e) => e.startsWith("delivered"))).toEqual(["delivered0", "delivered1", "delivered2", "delivered3", "delivered4"]);
-    expect(run.chicks).toEqual(["home", "home", "home"]);
-    expect(run.phase).toBe("done");
   });
 
   it("bumps her when she dawdles in traffic: the letter drops and she can pick it up again", async () => {

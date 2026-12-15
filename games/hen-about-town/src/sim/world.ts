@@ -17,7 +17,7 @@ import { hopOff, nearEdge, sortContacts } from "./ride";
 import { signalAt } from "./signal";
 import { LANES, type Traffic, type Vehicle, createTraffic } from "./traffic";
 import { GETUP_TICKS } from "./tumble";
-import { createVehicleBodies, velocityOf } from "./vehicleBodies";
+import { createVehicleBodies } from "./vehicleBodies";
 import { createTrunks } from "./treeBodies";
 import { createWanderers } from "./wanderers";
 import { SETTINGS } from "../settings";
@@ -30,7 +30,7 @@ export const WARM_TICKS = 40 * 60;
 /** Her trail is kept this long (points): enough for every chick to follow. */
 const TRAIL_POINTS = 40;
 
-export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, vehicleShape, movement }: WorldOptions): World {
+export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, vehicleShape }: WorldOptions): World {
   const statics: PhysicsAggregate[] = [];
   const solid = (mesh: Mesh) => {
     const aggregate = new PhysicsAggregate(mesh, PhysicsShapeType.BOX, { mass: 0, friction: SETTINGS.ground.friction, restitution: 0 }, scene);
@@ -53,7 +53,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
   });
   const trunks = createTrunks(scene, TREES, SETTINGS.ground.friction);
 
-  const hen = createHen(scene, START, movement);
+  const hen = createHen(scene, START);
   const traffic: Traffic = createTraffic(createRng(seed));
   for (let t = -WARM_TICKS; t < 0; t++) traffic.step(t, signalAt(t).light, []);
   const bodies = createVehicleBodies(scene, vehicleShape);
@@ -76,7 +76,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
   function bump(tick: number, by: Vehicle, feet: Vec3) {
     hen.knock(knockback(by, feet));
     [riding, carriedBy] = [undefined, undefined];
-    hen.startTumble(facing); // physics movement: she rolls till she's still
+    hen.startTumble(facing); // she rolls till she's still
     drop(errands, { ...feet, y: groundAt(feet.x, feet.z, 0, feet.y + 0.2) });
     release(feathers, feet);
     scatter(chicks);
@@ -142,7 +142,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
       things.after(errands);
       const { under, hit } = sortContacts(hen.contacts, bodies.vehicleOf, hen.mesh.position.y, HEN_RADIUS, carriedBy);
       const tumbling = !!hen.tumble;
-      hen.observe(groundAt, under && velocityOf(under)); // a tumble ends here, once she's lain still
+      hen.observe(); // a tumble ends here, once she's lain still
       riding = hen.grounded ? under : undefined;
       if (hen.grounded) [carriedBy, hopping] = [under, false];
 

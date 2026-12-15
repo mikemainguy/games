@@ -46,7 +46,6 @@ window.addEventListener("resize", () => engine.resize());
 const switches = readSwitches(location.search); // src/settings.ts, or the URL for one run
 if (switches.debug) Object.assign(window, { scene, audio, world: () => world }); // for poking at the scene from the console
 
-const { movement } = switches; // "physics": the puck (hen.ts), dark till tuned
 let seed = seedParam(location.search, Math.random); // `?seed=123` replays one day's traffic (docs/framework/shell.md)
 let world!: World;
 const session = { started: false, paused: false };
@@ -62,7 +61,7 @@ const showWhere = (index: number | undefined) => {
 const newDay = () => {
   world?.dispose();
   shownToday = new Set();
-  world = createWorld(scene, physics, { seed: seed++, vehicleShape, movement });
+  world = createWorld(scene, physics, { seed: seed++, vehicleShape });
   view.dress(world);
   steering.reset(START_FACING);
   session.paused = false;
@@ -154,7 +153,7 @@ createGameLoop({
     audio?.setRunning(running());
     const feet = world.hen.feet();
     engineSounds?.update(world.vehicles, { x: feet.x, y: feet.y + 0.4, z: feet.z }, view.camera.absoluteRotation, ms / 1000);
-    clucks?.update(!!world.hen.tumble, ms / 1000); // angry while she rolls (physics movement)
+    clucks?.update(!!world.hen.tumble, ms / 1000); // angry while she rolls
     toasts.update(ms);
     hintMs = Math.max(0, hintMs - ms);
     const overlay = !session.started ? "title" : world.phase === "done" ? "done" : session.paused ? "paused" : "none";

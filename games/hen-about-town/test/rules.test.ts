@@ -5,7 +5,7 @@ import { KNOCK_UP, bumpedBy, knockback, touches } from "../src/sim/bump";
 import { FLAPS, GLIDE_FALL, REFILL_TICKS, flapStep, glide, rested } from "../src/sim/flight";
 import { IDLE, clampInput } from "../src/sim/input";
 import { BOXES, MILL_ROAD, groundAt, nearestSidewalk } from "../src/sim/layout";
-import { isGrounded, steer, yawOf } from "../src/sim/rules";
+import { yawOf } from "../src/sim/rules";
 import { CLEAR_TICKS, CYCLE_TICKS, GREEN_TICKS, YELLOW_TICKS, signalAt } from "../src/sim/signal";
 import { type Vehicle, xOf } from "../src/sim/traffic";
 
@@ -83,21 +83,17 @@ describe("bumps", () => {
 });
 
 describe("small rules", () => {
-  it("steers, stands and faces", () => {
-    expect(steer({ x: 0, z: 0 }, { x: 3, z: 4 }, 1)).toEqual({ x: 0.6, z: 0.8 });
-    expect(steer({ x: 0, z: 0 }, { x: 0.1, z: 0 }, 1)).toEqual({ x: 0.1, z: 0 });
-    expect(isGrounded(0.02, 0, 0)).toBe(true);
-    expect(isGrounded(0.5, 0, 0)).toBe(false);
+  it("faces", () => {
     expect(yawOf({ x: 1, z: 0 })).toBeCloseTo(Math.PI / 2);
   });
 });
 
 describe("the start-up switches", () => {
   it("come from the settings file, the URL winning for one run", () => {
-    const base = { movement: "scripted" as const, debug: false };
+    const base = { debug: false };
     expect(readSwitches("", base)).toEqual(base);
-    expect(readSwitches("?physics&debug", base)).toEqual({ movement: "physics", debug: true });
-    expect(readSwitches("?scripted", { movement: "physics", debug: true })).toEqual({ movement: "scripted", debug: true });
-    expect(readSwitches("?seed=3").movement).toBe(SETTINGS.switches.movement);
+    expect(readSwitches("?seed=3&debug", base)).toEqual({ debug: true });
+    expect(readSwitches("", { debug: true })).toEqual({ debug: true });
+    expect(readSwitches("?seed=3")).toEqual(SETTINGS.switches);
   });
 });

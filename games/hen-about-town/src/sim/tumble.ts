@@ -3,7 +3,7 @@ import { type PartSpec, createRagdoll } from "@g/physics";
 import { SETTINGS } from "../settings";
 
 /**
- * A bump's tumble (physics movement, dec-8dwxyne): her body becomes a ball that rolls, and her wings, neck, head,
+ * A bump's tumble (dec-8dwxyne): her body becomes a ball that rolls, and her wings, neck, head,
  * legs and tail hang off it as light parts on ball joints, flopping as she goes. The view turns her bones with
  * these parts (ragdollPose.ts). The ragdoll itself is @g/physics's, as Punch's plush is.
  */

@@ -36,7 +36,7 @@ export function createHenView(scene: Scene, looks: Looks, file?: AssetContainer)
   const headBone = model.bone(HEAD_BONE) ?? model.bone("head");
   /** Without a beak to follow, it's where her beak would be. */
   beak.position.set(0, HEN_HEIGHT * 0.78, HEN_HEIGHT * 0.45);
-  const ragdoll = createRagdollPose(scene, model); // tumbling (physics movement): her bones follow her flopping parts
+  const ragdoll = createRagdollPose(scene, model); // tumbling: her bones follow her flopping parts
   let yaw = 0;
   let lastYaw = 0;
   let sinceFlap = Infinity;
