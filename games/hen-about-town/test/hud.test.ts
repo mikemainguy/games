@@ -1,3 +1,4 @@
+import { createRng } from "@g/core";
 import { keyEvent as key } from "@g/testing";
 import { describe, expect, it } from "vitest";
 import { createChicks } from "../src/sim/chicks";
@@ -7,9 +8,8 @@ import { MILL_ROAD, PLACES } from "../src/sim/layout";
 import { signalAt } from "../src/sim/signal";
 import { homeSpot } from "../src/view/chickModels";
 import { picketSpots } from "../src/view/fences";
-import { CHICK_LINES, DELIVERY_LINES, chicksText, createToasts, crossingText, doneLines, errandText, flapsText } from "../src/view/hud";
+import { CHICK_LINES, chicksText, createToasts, crossingText, doneLines, errandText, flapsText } from "../src/view/hud";
 import { createKeyboardInput } from "../src/view/keyboard";
-import { errandTarget } from "../src/view/markers";
 import { FLAP_RATE, clipRate, henMotion } from "../src/view/motion";
 import { easeAngle, follow, lerp, wrapAngle } from "../src/view/pose";
 import { alphaBehind, createSteering } from "../src/view/steering";
@@ -43,16 +43,13 @@ describe("keys", () => {
 
 describe("the HUD's words", () => {
   const chicks = createChicks([{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }]);
-  it("say what to do now: deliver, go back for what she dropped, bring the chicks home", () => {
-    const e = startErrands();
-    expect(errandText(e, chicks)).toMatch(/^Take the letter to Barnaby/);
-    e.dropped = { x: 0, y: 0, z: 0 };
-    expect(errandText(e, chicks)).toMatch(/^You dropped the letter/);
-    e.index = 3;
-    expect(errandText(e, chicks)).toBe("Bring the 2 chicks home to the coop.");
-    expect(errandText(e, [chicks[0]!])).toBe("Bring the last chick home to the coop.");
-    expect(errandText(e, [{ ...chicks[0]!, state: "home" }])).toBe("");
-    expect(DELIVERY_LINES).toHaveLength(3);
+  it("say what to do once the items are done: bring the chicks home", () => {
+    const e = startErrands(createRng(1));
+    e.items.forEach((_, i) => (e.items[i] = { state: "done" }));
+    [e.held, e.carrying] = [undefined, false];
+    expect(errandText(e, chicks, PLACES.coop)).toBe("Bring the 2 chicks home to the coop.");
+    expect(errandText(e, [chicks[0]!], PLACES.coop)).toBe("Bring the last chick home to the coop.");
+    expect(errandText(e, [{ ...chicks[0]!, state: "home" }], PLACES.coop)).toBe("");
     expect(CHICK_LINES.joined).toMatch(/Peep/);
   });
 
@@ -95,14 +92,6 @@ describe("motion and markers", () => {
     expect(clipRate("walk", 0)).toBe(0.7);
     expect(clipRate("idle", 3)).toBe(1);
     expect(clipRate("flap", 0)).toBe(FLAP_RATE);
-  });
-
-  it("aims at what she dropped, else who it's for, else nowhere", () => {
-    const e = startErrands();
-    expect(errandTarget(e)).toEqual(PLACES.barnaby);
-    e.dropped = { x: 1, y: 0, z: 2 };
-    expect(errandTarget(e)).toEqual({ x: 1, y: 0, z: 2 });
-    expect(errandTarget({ ...e, dropped: undefined, index: 3 })).toBeUndefined();
   });
 
   it("stands fence pickets along a fence, and home chicks in a row", () => {

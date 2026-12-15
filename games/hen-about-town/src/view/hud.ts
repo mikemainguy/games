@@ -1,25 +1,39 @@
-import { LEVEL } from "../levels";
+import { type ItemSpec, LEVEL } from "../levels";
 import type { Chick } from "../sim/chicks";
-import type { Errands } from "../sim/errands";
+import { type Errands, ITEMS, available, errandsDone, whereIs } from "../sim/errands";
 import { FLAPS, type Stamina } from "../sim/flight";
-import { CROSSWALK, MILL_ROAD, type Vec3 } from "../sim/layout";
+import { CROSSWALK, MILL_ROAD, type Vec3, distance2 } from "../sim/layout";
 import type { Signal } from "../sim/signal";
 
-/** How each of the day's errands reads (src/levels/): what she carries, who it's for, and the road between. */
-export const ERRAND_WORDS = LEVEL.errands.map((e) => e.words);
-
-/** What they say when Mabel hands things over: cosy, a little silly (SPEC.md). */
-export const DELIVERY_LINES = LEVEL.errands.map((e) => e.reply);
 export const BUMP_LINES = ["Bwaak!", "Feathers everywhere!", "Oof. Nobody saw that.", "Rude!"] as const;
 export const CHICK_LINES = { joined: "Peep! A chick joins your line.", home: "Home safe: in you go.", bumped: "Peep! A chick goes tumbling." } as const;
 
-/** The errand line: what to do now. */
-export function errandText(e: Readonly<Errands>, chicks: readonly Chick[]): string {
-  const words = ERRAND_WORDS[e.index];
-  if (words && e.dropped) return `You dropped ${words.item}! Go back for it.`;
-  if (words) return `Take ${words.item} to ${words.to}, ${words.way}.`;
+/** Who has it, in words: a character's name, or her coop. */
+const whose = (id: string) => (id === "coop" ? "your coop" : (LEVEL.characters.find((c) => c.id === id)?.name ?? id));
+
+/** What an item waiting for her says to do: its level's `find`, else "Fetch it from Barnaby." or "Find it." */
+export const findText = (spec: ItemSpec) =>
+  spec.find ?? (typeof spec.from === "string" && spec.from !== "mabel" ? `Fetch ${spec.name} from ${whose(spec.from)}.` : `Find ${spec.name}.`);
+
+/**
+ * The errand line: what to do now. Carrying, where it goes; else what she dropped; else the nearest item waiting for
+ * her (and how many more); and once every item's done, the chicks still to bring home.
+ */
+export function errandText(e: Readonly<Errands>, chicks: readonly Chick[], feet: Vec3, items: readonly ItemSpec[] = ITEMS): string {
+  if (e.held !== undefined) return items[e.held]!.deliver;
+  const lying = e.items.findIndex((s) => s.state === "lying");
+  if (lying >= 0) return `You dropped ${items[lying]!.name}! Go back for it.`;
+  const open = e.items.flatMap((s, i) => (available(e, i, items) ? [{ i, d: distance2(feet, whereIs(s)) }] : [])).sort((a, b) => a.d - b.d);
+  if (open.length > 0) return findText(items[open[0]!.i]!) + (open.length > 1 ? ` (${open.length - 1} more to find)` : "");
+  if (!errandsDone(e)) return "";
   const left = chicks.filter((c) => c.state !== "home").length;
   return left > 0 ? `Bring the ${left === 1 ? "last chick" : `${left} chicks`} home to the coop.` : "";
+}
+
+/** Two lines said one after the other, the second's speaker dropped if they're the same: "Barnaby: “…” “…”". */
+export function joinLines(first: string, second: string): string {
+  const speaker = /^[^:“]+:\s*/.exec(first)?.[0];
+  return `${first} ${speaker && second.startsWith(speaker) ? second.slice(speaker.length) : second}`;
 }
 
 /** The chicks' line: how many with her, home, and still out there. */

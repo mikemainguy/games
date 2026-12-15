@@ -59,7 +59,7 @@ describe("Hen About Town: a day", () => {
         stepping ||= world.vehicles.some((v) => v.lane === 0 && !v.attentive && v.v > 8 && -20 - front(v) > 9 && -20 - front(v) < 14);
         return stepping ? { x: 0, z: 1, flap: false } : out(world);
       }
-      const dropped = world.errands.dropped;
+      const dropped = world.errands.items.find((s) => s.state === "lying")?.at;
       if (!dropped || world.dazed > 0) return { x: 0, z: 0, flap: false };
       fetched = true;
       const at = world.hen.feet();
@@ -71,7 +71,7 @@ describe("Hen About Town: a day", () => {
     expect(fetched).toBe(true);
     const bump = run.events.indexOf("bump");
     expect(bump).toBeGreaterThanOrEqual(0);
-    expect(run.events.slice(bump)).toContain("pickedUp");
+    expect(run.events.slice(bump)).toContain("pickedUp0");
     expect(run.errands.carrying).toBe(true);
   });
 

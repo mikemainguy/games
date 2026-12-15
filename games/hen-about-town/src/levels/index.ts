@@ -1,7 +1,7 @@
 import { level1 } from "./level-1";
 import type { DeepPartial, Level } from "./types";
 
-export type { Character, CharacterKind, DeepPartial, Errand, ItemKind, Level, Spot } from "./types";
+export type { Character, CharacterKind, DeepPartial, ItemKind, ItemSpec, Level, Spot } from "./types";
 
 /** Every day, in order. Add one by copying level-1.ts and listing it here. */
 export const LEVELS: readonly Level[] = [level1];
@@ -21,15 +21,26 @@ export function nextLevelSearch(search: string, count = LEVELS.length): string |
   return `?${url}`;
 }
 
-/** A level's mistakes, as messages: names errands can't find, a missing story. Empty if it's fine. */
+/** A level's mistakes, as messages: names that point at nobody, a missing story. Empty if it's fine. */
 export function levelProblems(level: Level): string[] {
   const ids = level.characters.map((c) => c.id);
+  const places = [...ids, "coop"];
+  const items = level.items.map((i) => i.id);
+  const twice = (list: string[]) => list.filter((id, i) => list.indexOf(id) !== i);
   const problems = [
-    ...ids.filter((id, i) => ids.indexOf(id) !== i).map((id) => `two characters are called "${id}"`),
+    ...twice(ids).map((id) => `two characters are called "${id}"`),
     ...(ids.includes("coop") ? [`"coop" is Mabel's home: call the character something else`] : []),
-    ...level.errands.filter((e) => e.to !== "coop" && !ids.includes(e.to)).map((e) => `an errand goes to "${e.to}", but no character has that id`),
+    ...twice(items).map((id) => `two items are called "${id}"`),
   ];
-  if (level.errands.length === 0) problems.push("there are no errands");
+  level.items.forEach((item, i) => {
+    if (typeof item.from === "string" && item.from !== "mabel" && !places.includes(item.from)) problems.push(`${item.id} starts with "${item.from}", but no character has that id`);
+    if (Array.isArray(item.from) && item.from.length === 0) problems.push(`${item.id} starts at one of no spots`);
+    if (typeof item.to === "string" && !places.includes(item.to)) problems.push(`${item.id} goes to "${item.to}", but no character has that id`);
+    if (item.after !== undefined && !items.slice(0, i).includes(item.after)) problems.push(`${item.id} waits after "${item.after}", which isn't an item listed before it`);
+    if (item.after !== undefined && item.from === "mabel") problems.push(`${item.id} starts in Mabel's beak, so it can't wait after another`);
+  });
+  if (level.items.filter((i) => i.from === "mabel").length > 1) problems.push("only one item can start in Mabel's beak");
+  if (level.items.length === 0) problems.push("there are no items");
   return problems;
 }
 

@@ -23,7 +23,7 @@ export interface WorldEvents {
   bump: { tick: number; at: Vec3; by: Vehicle };
   honk: { vehicle: Vehicle };
   delivered: { index: number };
-  pickedUp: { item: Item };
+  pickedUp: { index: number; item: Item };
   chickJoined: { chick: number };
   chickHome: { chick: number };
   chickBumped: { chick: number };
@@ -94,7 +94,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
 
   const events = createEventBus<WorldEvents>();
   const stamina = rested();
-  const errands = startErrands();
+  const errands = startErrands(createRng(seed ^ 0x9e3779b9)); // its own stream: where items start doesn't shift the traffic
   const [chicks, rolls] = [createChicks(CHICK_SPOTS), createChickRolls(scene)];
   const trail: Vec3[] = [];
   let [signal, dazed, safe, bumps, held, phase] = [signalAt(0), 0, 0, 0, false, "playing" as Phase];
@@ -182,7 +182,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
       for (const e of chickStep(chicks, feet, trail, 1 / 60, hen.grounded && dazed === 0)) events.emit(e.type === "joined" ? "chickJoined" : "chickHome", { chick: e.chick });
       const done = dazed === 0 ? errandStep(errands, feet) : undefined; // dazed, she can't pick anything up
       if (done?.type === "delivered") events.emit("delivered", { index: done.index });
-      else if (done) events.emit("pickedUp", { item: done.item });
+      else if (done) events.emit("pickedUp", { index: done.index, item: done.item });
       if (phase === "playing" && errandsDone(errands) && chicksHome(chicks)) {
         phase = "done";
         events.emit("done", { tick, bumps });

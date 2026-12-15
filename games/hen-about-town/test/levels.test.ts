@@ -32,17 +32,29 @@ describe("levels", () => {
   });
 
   it("says what's wrong with a level", () => {
+    const letter = level1.items[0]!;
     const bad: Level = {
       ...level1,
       characters: [...level1.characters, { ...level1.characters[0]! }, { id: "coop", name: "Coop", kind: "goose", at: { x: 0, z: 0 } }],
-      errands: [{ ...level1.errands[0]!, to: "nobody" }],
+      items: [
+        { ...letter, to: "nobody" },
+        { ...letter, from: "somebody", after: "later" },
+        { ...letter, id: "beaked", after: "letter" },
+        { ...letter, id: "nowhere", from: [] },
+      ],
     };
     expect(levelProblems(bad)).toEqual([
       'two characters are called "barnaby"',
       `"coop" is Mabel's home: call the character something else`,
-      'an errand goes to "nobody", but no character has that id',
+      'two items are called "letter"',
+      'letter goes to "nobody", but no character has that id',
+      'letter starts with "somebody", but no character has that id',
+      `letter waits after "later", which isn't an item listed before it`,
+      "beaked starts in Mabel's beak, so it can't wait after another",
+      "nowhere starts at one of no spots",
+      "only one item can start in Mabel's beak",
     ]);
-    expect(levelProblems({ ...level1, errands: [] })).toEqual(["there are no errands"]);
+    expect(levelProblems({ ...level1, items: [] })).toEqual(["there are no items"]);
   });
 
   it("changes only the settings a level gives, object by object", () => {

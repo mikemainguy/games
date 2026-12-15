@@ -26,24 +26,41 @@ export const level1: Level = {
     { x: 27, z: 41 }, // by the pond
   ],
 
-  errands: [
+  // What to carry. Each says where it starts (from) and where it goes (to): a character's id, "coop", "mabel"
+  // (from only: in her beak), a spot { x, z }, or (from only) a list of spots, one picked each day. `after` keeps an
+  // item back till another is delivered, so this day's story runs in order: Barnaby gives the seed for the letter,
+  // Gertrude the pie for the seed.
+  items: [
     {
-      item: "letter",
+      id: "letter",
+      kind: "letter",
+      name: "the letter",
+      from: "mabel",
       to: "barnaby",
-      words: { item: "the letter", to: "Barnaby the rooster", way: "across Mill Road" },
-      reply: "Barnaby: “A letter! From my cousin in Henley, I bet. Be a dear and take this seed to Gertrude, over Elm Lane.”",
+      deliver: "Take the letter to Barnaby the rooster, across Mill Road.",
+      deliveryLine: "Barnaby: “A letter! From my cousin in Henley, I bet.”",
     },
     {
-      item: "seed",
+      id: "seed",
+      kind: "seed",
+      name: "the bag of seed",
+      from: "barnaby",
+      after: "letter",
       to: "gertrude",
-      words: { item: "the bag of seed", to: "Gertrude the goose", way: "across Elm Lane, by the pond" },
-      reply: "Gertrude: “Seed! Honk! I mean: thank you. Take this plum pie home, Mabel. Mind the traffic.”",
+      deliver: "Take the bag of seed to Gertrude the goose, across Elm Lane, by the pond.",
+      pickupLine: "Barnaby: “Be a dear and take this seed to Gertrude, over Elm Lane.”",
+      deliveryLine: "Gertrude: “Seed! Honk! I mean: thank you.”",
     },
     {
-      item: "pie",
+      id: "pie",
+      kind: "pie",
+      name: "the plum pie",
+      from: "gertrude",
+      after: "seed",
       to: "coop",
-      words: { item: "the plum pie", to: "your coop", way: "back over both roads" },
-      reply: "Home with a plum pie. What a morning.",
+      deliver: "Take the plum pie home to your coop, back over both roads.",
+      pickupLine: "Gertrude: “Take this plum pie home, Mabel. Mind the traffic.”",
+      deliveryLine: "Home with a plum pie. What a morning.",
     },
   ],
 

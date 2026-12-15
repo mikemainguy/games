@@ -10,7 +10,7 @@ import { createClucks } from "../audio/clucks";
 import { createDualSense } from "../input/dualsense";
 import { createEngineSounds } from "../audio/engineSounds";
 import { type World, createWorld } from "../sim/world";
-import { BUMP_LINES, CHICK_LINES, CONTROLS_HINT, PAD_HINT, DELIVERY_LINES, chicksText, createToasts, crossingText, doneLines, errandText, flapsText } from "./hud";
+import { BUMP_LINES, CHICK_LINES, joinLines, CONTROLS_HINT, PAD_HINT, chicksText, createToasts, crossingText, doneLines, errandText, flapsText } from "./hud";
 import { createKeyboardInput } from "./keyboard";
 import { BUMP_RUMBLE, mergeKeys, padAction, padKeys, padLook, padUsed } from "./padControls";
 import { assets, loadModels } from "./loadModels";
@@ -20,6 +20,7 @@ import { createView } from "./view";
 import { readSwitches } from "../switches";
 import { LEVEL, nextLevelSearch } from "../levels";
 import { START_FACING } from "../sim/layout";
+import { ITEMS } from "../sim/errands";
 
 const STEP_MS = 1000 / 60;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -64,8 +65,17 @@ const newDay = () => {
     toasts.show(BUMP_LINES[bumpLine++ % BUMP_LINES.length]!, 2200);
   });
   world.events.on("honk", () => toasts.text === "" && toasts.show("Honk!", 900));
-  world.events.on("delivered", ({ index }) => toasts.show(DELIVERY_LINES[index] ?? "", 7000));
-  world.events.on("pickedUp", () => toasts.show("Got it. Carry on.", 2000));
+  // What's said on a delivery, and on getting the next thing: straight after one, both show together.
+  let said = { line: "", at: -Infinity };
+  world.events.on("delivered", ({ index }) => {
+    said = { line: ITEMS[index]!.deliveryLine, at: performance.now() };
+    toasts.show(said.line, 7000);
+  });
+  world.events.on("pickedUp", ({ index }) => {
+    const line = ITEMS[index]!.pickupLine;
+    if (!line) toasts.show("Got it. Carry on.", 2000);
+    else toasts.show(performance.now() - said.at < 600 ? joinLines(said.line, line) : line, 7000);
+  });
   world.events.on("chickJoined", () => toasts.show(CHICK_LINES.joined, 2500));
   world.events.on("chickHome", () => toasts.show(CHICK_LINES.home, 2500));
   world.events.on("chickBumped", () => toasts.show(CHICK_LINES.bumped, 2500));
@@ -134,7 +144,7 @@ createGameLoop({
     const overlay = !session.started ? "title" : world.phase === "done" ? "done" : session.paused ? "paused" : "none";
     if (overlays.show(overlay) && overlay === "done") fillCard(document, $("done-title"), $("done-lines"), { title: LEVEL.end.title, lines: doneLines(world.bumps) });
     const playing = session.started && world.phase === "playing";
-    errand.textContent = playing ? errandText(world.errands, world.chicks) : "";
+    errand.textContent = playing ? errandText(world.errands, world.chicks, world.hen.feet()) : "";
     crossing.textContent = playing ? crossingText(world.hen.feet(), world.signal) : "";
     flaps.textContent = playing ? flapsText(world.stamina) : "";
     chicks.textContent = playing ? chicksText(world.chicks) : "";

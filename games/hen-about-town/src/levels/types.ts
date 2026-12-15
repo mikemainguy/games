@@ -21,14 +21,30 @@ export interface Character {
   facing?: number;
 }
 
-export interface Errand {
-  item: ItemKind;
-  /** Who it's for: a character's id, or "coop" to take it home. */
-  to: string;
-  /** The errand line reads "Take {item} to {to}, {way}." */
-  words: { item: string; to: string; way: string };
-  /** What's said when she hands it over (it shows for a while). */
-  reply: string;
+/** One thing to carry today. Every item is out from the start (unless it waits `after` another); she carries one at a time. */
+export interface ItemSpec {
+  /** What other items' `after` call it by. */
+  id: string;
+  kind: ItemKind;
+  /** How it reads in the HUD: "the letter". */
+  name: string;
+  /**
+   * Where it starts: "mabel" (in her beak, at most one item), a character's id or "coop" (handed over when she walks
+   * up), a spot (lying on the ground), or a list of spots (one is picked each day, by the day's seed).
+   */
+  from: string | Spot | Spot[];
+  /** Where it goes: a character's id or "coop" (handed over), or a spot (she puts it down there, and it stays). */
+  to: string | Spot;
+  /** Out of reach (still with whoever has it, or hidden) till the item with this id is delivered: for a story told in order. */
+  after?: string;
+  /** The HUD while it's waiting for her: "Fetch the seed from Barnaby." (By default from its name and who has it.) */
+  find?: string;
+  /** The HUD while she carries it: "Take the letter to Barnaby the rooster, across Mill Road." */
+  deliver: string;
+  /** What's said when she gets it (a character handing it over, or finding it). */
+  pickupLine?: string;
+  /** What's said when she delivers it. */
+  deliveryLine: string;
 }
 
 /** Only the settings a level changes: the rest stay as src/settings.ts has them. */
@@ -46,8 +62,8 @@ export interface Level {
   characters: Character[];
   /** Where each lost chick waits. */
   chicks: Spot[];
-  /** The day's deliveries, in order. She starts carrying the first item; each delivery hands her the next. */
-  errands: Errand[];
+  /** The things to carry today, where each starts and where it goes. */
+  items: ItemSpec[];
   /** The card when every errand's run and every chick's home. */
   end: { title: string; line: string };
   /** This level's own tuning, on top of src/settings.ts: busier traffic, fewer flaps… */

@@ -14,7 +14,7 @@ Mabel the hen runs the day's errands around the little town of Puddleford, which
 
 1. Read the errand: what Mabel carries (in her beak), and who it's for.
 2. Find a way across: wait for the crosswalk's walk sign, time a gap, or flap over a fence or a car.
-3. Hand it over. The neighbour says a line and gives the next errand.
+3. Hand it over. The neighbour says a line, and may hand over something else to take on.
 4. Gather the lost chicks on the way, and lead them home to the coop in a line.
 
 ## Controls
@@ -84,6 +84,8 @@ A tractor is slow, and nobody overtakes: it holds up whatever's behind it.
 - **Drivers react:** most drivers (75%, decided per vehicle by the seed) notice a hen or chick in their lane ahead. They brake, and honk.
 
 ## Errands
+
+A level lists its items (`items` in `src/levels/`). Each starts in Mabel's beak, with a neighbour (or at the coop), at a spot, or at one of several spots picked by the day's seed. Each goes to a neighbour, the coop, or a spot, where she puts it down and it stays. Every item is out from the start, unless it waits `after` another's delivery. She carries one at a time, in any order: walking up to a neighbour who has one gets it handed over, and walking onto one on the ground picks it up. The HUD says where what she carries goes; empty-handed, it shows the nearest item waiting for her, and beacons stand over every one. Day 1 tells its story in order:
 
 | # | Mabel carries | From | To | Crossing |
 |---|---|---|---|---|

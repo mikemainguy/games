@@ -1,18 +1,18 @@
 import { type InstancedMesh, MeshBuilder, type Scene, type StandardMaterial, TransformNode } from "@babylonjs/core";
 import type { Chick } from "../sim/chicks";
-import { ERRANDS, type Errands } from "../sim/errands";
-import { PLACES, type Vec3 } from "../sim/layout";
+import type { ItemSpec } from "../levels";
+import { type Errands, ITEMS, available, goalOf, whereIs } from "../sim/errands";
+import type { Vec3 } from "../sim/layout";
 import type { Looks } from "./looks";
 
-/** Where she should head now: what she dropped, else who her delivery is for. Nothing once they're all made. */
-export function errandTarget(e: Readonly<Errands>): Vec3 | undefined {
-  if (e.dropped) return e.dropped;
-  const errand = ERRANDS[e.index];
-  return errand ? PLACES[errand.to] : undefined;
+/** Where she should head: where what she carries goes; else everything waiting for her (dropped, or out to fetch). */
+export function errandTargets(e: Readonly<Errands>, items: readonly ItemSpec[] = ITEMS): Vec3[] {
+  if (e.held !== undefined) return [goalOf(items[e.held]!)];
+  return e.items.flatMap((s, i) => (available(e, i, items) ? [whereIs(s)] : []));
 }
 
 export interface Markers {
-  /** Per frame: a tall soft beacon over where she's headed, and small ones over chicks still waiting. */
+  /** Per frame: a tall soft beacon and a ring wherever she's headed, and small beacons over chicks still waiting. */
   update(errands: Readonly<Errands>, chicks: readonly Chick[], ms: number): void;
   dispose(): void;
 }
@@ -35,6 +35,8 @@ export function createMarkers(scene: Scene, looks: Looks): Markers {
   const ring = MeshBuilder.CreateTorus("errand ring", { diameter: 2.4, thickness: 0.08, tessellation: 32 }, scene);
   ring.material = looks.glow("errand ring", "#ffe39a");
   ring.parent = root;
+  target.isVisible = ring.isVisible = false; // drawn as copies, one per place she's headed
+  const targets: { beam: InstancedMesh; ring: InstancedMesh }[] = [];
   const chickBeam = beam("chick beacon", "#fff3a0", 3, 0.35);
   chickBeam.isVisible = false;
   const chickBeams: InstancedMesh[] = [];
@@ -42,13 +44,17 @@ export function createMarkers(scene: Scene, looks: Looks): Markers {
   return {
     update(errands, chicks, ms) {
       t += ms / 1000;
-      const at = errandTarget(errands);
-      target.setEnabled(at !== undefined);
-      ring.setEnabled(at !== undefined);
-      if (at) {
-        target.position.set(at.x, at.y + 14, at.z); // from above their heads, up into the sky
-        ring.position.set(at.x, at.y + 0.05, at.z);
-        ring.scaling.setAll(1 + Math.sin(t * 3) * 0.06);
+      const places = errandTargets(errands);
+      for (let i = 0; i < Math.max(places.length, targets.length); i++) {
+        const m = (targets[i] ??= { beam: target.createInstance(`errand beacon ${i}`), ring: ring.createInstance(`errand ring ${i}`) });
+        m.beam.parent = m.ring.parent = root;
+        const at = places[i];
+        m.beam.setEnabled(at !== undefined);
+        m.ring.setEnabled(at !== undefined);
+        if (!at) continue;
+        m.beam.position.set(at.x, at.y + 14, at.z); // from above their heads, up into the sky
+        m.ring.position.set(at.x, at.y + 0.05, at.z);
+        m.ring.scaling.setAll(1 + Math.sin(t * 3) * 0.06);
       }
       chicks.forEach((c, i) => {
         const b = (chickBeams[i] ??= Object.assign(chickBeam.createInstance(`chick beacon ${i}`), { parent: root }));

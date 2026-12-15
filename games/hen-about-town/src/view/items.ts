@@ -1,10 +1,10 @@
 import { type Mesh, MeshBuilder, type Scene, TransformNode } from "@babylonjs/core";
-import { ERRANDS, type Item } from "../sim/errands";
+import { type Errands, ITEMS, type Item } from "../sim/errands";
 import type { Looks } from "./looks";
 
-/** The day's three things to carry, from shapes: a letter with a red seal, a sack of seed, a plum pie. */
-function makeItem(scene: Scene, looks: Looks, item: Item): TransformNode {
-  const node = new TransformNode(item, scene);
+/** The day's things to carry, from shapes: a letter with a red seal, a sack of seed, a plum pie. */
+function makeItem(scene: Scene, looks: Looks, item: Item, name: string = item): TransformNode {
+  const node = new TransformNode(name, scene);
   const part = (m: Mesh, hex: string, y = 0) => {
     m.parent = node;
     m.position.y = y;
@@ -36,39 +36,43 @@ export const GRIPS: Record<Item, { y: number; z: number; pitch: number; scale: n
 };
 
 export interface Items {
-  /** Per frame: what she carries hangs from her beak; a dropped one lies where it fell, turning slowly so it's seen. */
-  update(state: { index: number; carrying: boolean; dropped?: { x: number; y: number; z: number } }, beak: TransformNode, ms: number): void;
+  /**
+   * Per frame: what she carries hangs from her beak; one waiting on the ground, or dropped, lies there turning slowly
+   * so it's seen; one delivered to a spot rests there. One with a neighbour (waiting, or handed over) isn't drawn.
+   */
+  update(errands: Readonly<Errands>, beak: TransformNode, ms: number): void;
   dispose(): void;
 }
 
-export function createItems(scene: Scene, looks: Looks): Items {
-  const items = new Map(ERRANDS.map(({ item }) => [item, makeItem(scene, looks, item)]));
+export function createItems(scene: Scene, looks: Looks, kinds: readonly Item[] = ITEMS.map((i) => i.kind)): Items {
+  const nodes = kinds.map((kind, i) => makeItem(scene, looks, kind, `item ${i} ${kind}`));
   let spin = 0;
   return {
-    update({ index, carrying, dropped }, beak, ms) {
+    update(errands, beak, ms) {
       spin += ms / 1000;
-      const current = ERRANDS[index]?.item;
-      for (const [item, node] of items) {
-        const shown = item === current && (carrying || dropped !== undefined);
+      nodes.forEach((node, i) => {
+        const s = errands.items[i];
+        const shown = s?.state === "carried" || s?.at !== undefined;
         node.setEnabled(shown);
-        if (!shown) continue;
-        if (carrying) {
-          const grip = GRIPS[item];
+        if (!shown) return;
+        if (s.state === "carried") {
+          const grip = GRIPS[kinds[i]!];
           node.parent = beak;
           node.position.set(0, grip.y, grip.z);
           node.rotation.set(grip.pitch, 0, 0);
           node.scaling.setAll(grip.scale);
-        } else if (dropped) {
-          node.parent = null;
-          node.rotation.x = 0;
-          node.scaling.setAll(1);
-          node.position.set(dropped.x, dropped.y + 0.05 + Math.sin(spin * 3) * 0.03, dropped.z);
-          node.rotation.y = spin;
+          return;
         }
-      }
+        const at = s.at!;
+        const waiting = s.state !== "done";
+        node.parent = null;
+        node.rotation.set(0, waiting ? spin + i : 0, 0);
+        node.scaling.setAll(1);
+        node.position.set(at.x, at.y + (waiting ? 0.05 + Math.sin(spin * 3 + i) * 0.03 : 0), at.z);
+      });
     },
     dispose() {
-      for (const node of items.values()) node.dispose();
+      for (const node of nodes) node.dispose();
     },
   };
 }
