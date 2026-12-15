@@ -2,7 +2,9 @@ import { type InstancedMesh, MeshBuilder, type Scene, type StandardMaterial, Tra
 import type { Chick } from "../sim/chicks";
 import type { ItemSpec } from "../levels";
 import { type Errands, ITEMS, available, goalOf, whereIs } from "../sim/errands";
-import type { Vec3 } from "../sim/layout";
+import { LEVEL } from "../levels";
+import { PLACES, type Vec3, distance2 } from "../sim/layout";
+import { WANDER } from "../sim/wanderers";
 import type { Looks } from "./looks";
 
 /** Where she should head: where what she carries goes; else everything waiting for her (dropped, or out to fetch). */
@@ -13,9 +15,13 @@ export function errandTargets(e: Readonly<Errands>, items: readonly ItemSpec[] =
 
 export interface Markers {
   /** Per frame: a tall soft beacon and a ring wherever she's headed, and small beacons over chicks still waiting. */
-  update(errands: Readonly<Errands>, chicks: readonly Chick[], ms: number): void;
+  update(errands: Readonly<Errands>, chicks: readonly Chick[], ms: number, looking?: Vec3): void;
   dispose(): void;
 }
+
+/** A neighbour who wanders (a level's `wander`), by their place: their beacon shows only near where the camera looks. */
+const WANDERING = new Set(LEVEL.characters.filter((c) => c.wander !== undefined).map((c) => PLACES[c.id]));
+export const shown = (at: Vec3, looking: Vec3 | undefined) => !looking || !WANDERING.has(at) || distance2(at, looking) < WANDER.beaconWithin;
 
 /** Beacons: easy to find across an open town, even through the haze (they ignore the fog). */
 export function createMarkers(scene: Scene, looks: Looks): Markers {
@@ -42,9 +48,9 @@ export function createMarkers(scene: Scene, looks: Looks): Markers {
   const chickBeams: InstancedMesh[] = [];
   let t = 0;
   return {
-    update(errands, chicks, ms) {
+    update(errands, chicks, ms, looking) {
       t += ms / 1000;
-      const places = errandTargets(errands);
+      const places = errandTargets(errands).filter((at) => shown(at, looking));
       for (let i = 0; i < Math.max(places.length, targets.length); i++) {
         const m = (targets[i] ??= { beam: target.createInstance(`errand beacon ${i}`), ring: ring.createInstance(`errand ring ${i}`) });
         m.beam.parent = m.ring.parent = root;

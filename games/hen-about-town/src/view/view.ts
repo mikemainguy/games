@@ -2,6 +2,7 @@ import { type ArcRotateCamera, type AssetContainer, Color3, DirectionalLight, He
 import type { World } from "../sim/world";
 import { type CameraRig, createCameraRig, createFollowCamera } from "./cameraRig";
 import { createSightline } from "./cameraSight";
+import { createGlance } from "./glance";
 import { type ChickModels, createChickModels } from "./chickModels";
 import { type Effects, createEffects } from "./effects";
 import { type HenView, createHenView } from "./henView";
@@ -45,6 +46,10 @@ export interface View {
   dress(world: World): void;
   /** Per frame: everything follows the sim; `heading` is the keys' (steering.ts). */
   animate(world: World, ms: number, heading?: number): void;
+  /** A hint: the camera glides over to `at` (followed as it moves), holds, and glides back (glance.ts). */
+  glanceAt(at: Readonly<{ x: number; y: number; z: number }>): void;
+  /** Gliding there, holding, or gliding back: the day waits meanwhile. */
+  readonly glancing: boolean;
   /** A bump: feathers. */
   puff(at: { x: number; y: number; z: number }): void;
   dispose(): void;
@@ -81,6 +86,7 @@ export function createView(scene: Scene, { canvas, models = {}, textureSize, sha
   const camera = createFollowCamera(scene, focus);
   if (canvas) camera.attachControl(canvas, true);
   const rig = createCameraRig(camera, createSightline(scene, focus));
+  const glance = createGlance();
   const nature = createNature(scene, looks);
   const streets = createStreets(scene, looks);
   const hen = createHenView(scene, looks, models.hen);
@@ -108,8 +114,10 @@ export function createView(scene: Scene, { canvas, models = {}, textureSize, sha
     animate(world, ms, heading) {
       hen.update(world, ms, heading);
       const at = hen.model.root.position;
-      focus.position.set(at.x, at.y + 0.45, at.z);
-      rig.frame(ms, heading ?? hen.model.root.rotation.y);
+      const look = glance.step(ms);
+      const to = look.at ?? at;
+      focus.position.set(at.x + (to.x - at.x) * look.weight, at.y + 0.45 + (to.y - at.y) * look.weight, at.z + (to.z - at.z) * look.weight);
+      rig.frame(ms, heading ?? hen.model.root.rotation.y, look.weight);
       sun.position.copyFrom(at.subtract(SUN.scale(60)));
       streets.update(world.signal);
       vehicles!.update(world.vehicles);
@@ -117,10 +125,14 @@ export function createView(scene: Scene, { canvas, models = {}, textureSize, sha
       neighbours.update(at, ms, world.wanderers);
       items.update(world.errands, hen.beak, ms);
       plumes.update(world.feathers, hen.beak, ms);
-      markers.update(world.errands, world.chicks, ms);
+      markers.update(world.errands, world.chicks, ms, focus.position);
       effects.update(ms);
     },
     puff: (at) => effects.puff(at),
+    glanceAt: (at) => glance.start(at),
+    get glancing() {
+      return glance.active;
+    },
     dispose() {
       for (const x of [town, vehicles, chicks, streets, nature, hen, neighbours, items, plumes, markers, effects]) x?.dispose();
       shadow?.dispose();

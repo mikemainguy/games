@@ -107,6 +107,8 @@ const DEFAULTS = {
     giveUpTicks: 60 * 12,
     /** They stand still while she's this near (m). */
     stopFor: 3,
+    /** Their beacon shows only within this distance (m) of where the camera looks: she has to look for them. */
+    beaconWithin: 15,
   },
 
   /** The air everything moves through (the plugin's fluid medium): its density (kg/m³, Density.AIR) and the breeze (m/s). */
@@ -176,6 +178,11 @@ const DEFAULTS = {
      * `nearest`. It moves in over `inMs` and eases back out over `outMs` once the way is clear.
      */
     sight: { margin: 0.3, closest: 1.6, nearest: 0.7, tiltSteps: 4, inMs: 60, outMs: 450 },
+    /**
+     * A hint, the first time someone she must find is where something goes: the camera glides over (outMs), holds
+     * (holdMs) and glides back (backMs), looking from at least `radius` m away, tilted to `beta`. The day waits.
+     */
+    glance: { outMs: 1100, holdMs: 1800, backMs: 900, radius: 9, beta: 0.9 },
   },
 
   controls: {

@@ -3,6 +3,7 @@ import { alphaBehind } from "./steering";
 import { follow, wrapAngle } from "./pose";
 import { SETTINGS } from "../settings";
 import { SIGHT, type Sightline, clearView } from "./cameraSight";
+import { GLANCE } from "./glance";
 
 /** Where the camera starts: a little above and behind her. */
 export const CAMERA_BETA = SETTINGS.camera.beta;
@@ -29,7 +30,7 @@ export interface CameraRig {
    * Per frame: takes any drag or zoom since the last frame as the player's, then eases behind `heading`, plus their
    * turn; and if something's between it and her, comes in front of it (or tilts up over it) till the way is clear.
    */
-  frame(ms: number, heading: number): void;
+  frame(ms: number, heading: number, glance?: number): void;
   /** Turns it by a controller's right stick (radians): `yaw` round her, `pitch` towards the horizon. It sticks, as a drag does. */
   look(yaw: number, pitch: number): void;
   /** Back behind her, at the height it started. */
@@ -52,14 +53,16 @@ export function createCameraRig(camera: ArcRotateCamera, sight: Sightline = (_a,
     get yaw() {
       return yaw;
     },
-    frame(ms, heading) {
+    frame(ms, heading, glance = 0) {
       yaw = wrapAngle(yaw + wrapAngle(camera.alpha - shown.alpha)); // what moved it since last frame was a drag
       pitch = limit(pitch + camera.beta - shown.beta);
       want = zoom(want + camera.radius - shown.radius);
       const alpha = camera.alpha + wrapAngle(alphaBehind(heading) + yaw - camera.alpha) * follow(ms, EASE_MS);
-      const view = clearView({ alpha, beta: pitch, radius: want }, sight, camera.lowerBetaLimit ?? 0);
+      // A glance (glance.ts) looks from further back and higher, as far as it's over.
+      const [far, high] = [want + (Math.max(want, GLANCE.radius) - want) * glance, pitch + (Math.min(pitch, GLANCE.beta) - pitch) * glance];
+      const view = clearView({ alpha, beta: high, radius: far }, sight, camera.lowerBetaLimit ?? 0);
       const inward = (to: number, from: number) => follow(ms, to < from - 1e-3 ? SIGHT.inMs : SIGHT.outMs);
-      const kBeta = view.beta < pitch ? inward(view.beta, camera.beta) : follow(ms, EASE_MS); // tilting up over something, or back
+      const kBeta = view.beta < high ? inward(view.beta, camera.beta) : follow(ms, EASE_MS); // tilting up over something, or back
       shown = {
         alpha,
         beta: camera.beta + (view.beta - camera.beta) * kBeta,

@@ -95,7 +95,7 @@ A level lists its items (`items` in `src/levels/`). Each starts in Mabel's beak,
 | 4 | a tin can | Corvin the raven | Billy the goat, on the farm | Mill Road |
 | 5 | her coffee mug | one of three spots on the farm (by the day's seed) | the coop | none |
 
-Around town on day 1 too: Corvin the raven past Barnaby's house, Billy the goat roaming the farm (he wanders, so she has to find him; he stands still when she comes near), and Rusty the fox lurking by the pond.
+Around town on day 1 too: Corvin the raven past Barnaby's house, Billy the goat roaming the farm (he wanders, so she has to find him; he stands still when she comes near; his beacon only shows once she's within 15 m), and Rusty the fox lurking by the pond.
 
 Three lost chicks wait around town: one in a front yard, one by Elm Lane, one near the pond. Day 1 is `src/levels/level-1.ts`; further days are levels of their own (the same town, their own story, neighbours, chicks, errands and tuning), reached by "Next day" on the end card.
 
@@ -148,3 +148,7 @@ The map is fixed. The seed decides the traffic: gaps, trucks and tractors, paint
 ## Open questions
 
 - None open. (Settled: the hen, rooster, goose and car pack are the user's CGTrader Royalty Free models, in R2.)
+
+## Hints
+
+The first time each day a neighbour is where something goes (as the day starts, or as she picks something up), the camera glides over to them, wherever they are, holds a moment so you can see them and their beacon, and glides back. The day waits meanwhile.

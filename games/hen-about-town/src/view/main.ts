@@ -19,8 +19,9 @@ import { createVehicleShapes } from "./vehicleModels";
 import { createView } from "./view";
 import { readSwitches } from "../switches";
 import { LEVEL, nextLevelSearch } from "../levels";
-import { START_FACING } from "../sim/layout";
 import { ITEMS } from "../sim/errands";
+import { PLACES, START_FACING } from "../sim/layout";
+import { newNeed } from "./glance";
 
 const STEP_MS = 1000 / 60;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -51,8 +52,16 @@ let world!: World;
 const session = { started: false, paused: false };
 let hintMs = 9000;
 
+/** Neighbours the camera has glided over to today (glance.ts): each is shown once, when first needed. */
+let shownToday = new Set<string>();
+const showWhere = (index: number | undefined) => {
+  const who = index === undefined ? undefined : newNeed(ITEMS[index]!.to, shownToday);
+  if (who) view.glanceAt(PLACES[who]!); // their place: a wanderer's moves, and the camera follows
+};
+
 const newDay = () => {
   world?.dispose();
+  shownToday = new Set();
   world = createWorld(scene, physics, { seed: seed++, vehicleShape, movement });
   view.dress(world);
   steering.reset(START_FACING);
@@ -74,6 +83,7 @@ const newDay = () => {
   world.events.on("featherTaken", () => toasts.show(FEATHER_LINES.taken, 5000));
   world.events.on("featherSpent", () => toasts.show(FEATHER_LINES.spent, 3000));
   world.events.on("pickedUp", ({ index }) => {
+    showWhere(index);
     const line = ITEMS[index]!.pickupLine;
     if (!line) toasts.show("Got it. Carry on.", 2000);
     else toasts.show(performance.now() - said.at < 600 ? joinLines(said.line, line) : line, 7000);
@@ -86,6 +96,7 @@ newDay();
 
 const begin = () => {
   session.started = true;
+  showWhere(world.errands.held); // where what she starts with goes
   void audio?.unlock(); // in the click or key that starts play: browsers allow sound only after one
   canvas.focus();
 };
@@ -122,7 +133,7 @@ createGameLoop({
   scene,
   stepper: createFixedStepper({ stepMs: STEP_MS }),
   step: (tick) => {
-    if (running()) world.step(tick, steering.step(mergeKeys(keyboard.read(), padKeys(pad.state, !menuCross)), STEP_MS));
+    if (running() && !view.glancing) world.step(tick, steering.step(mergeKeys(keyboard.read(), padKeys(pad.state, !menuCross)), STEP_MS));
   },
   onFrame: () => {
     const state = pad.poll();
