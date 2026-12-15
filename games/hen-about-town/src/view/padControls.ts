@@ -1,5 +1,6 @@
 import type { DualSenseState } from "../input/dualsense";
 import type { Input } from "../sim/input";
+import { SETTINGS } from "../settings";
 
 /**
  * Hen About Town on a controller (input/dualsense.ts reads it). The left stick or D-pad turns and walks her
@@ -8,9 +9,9 @@ import type { Input } from "../sim/input";
  */
 
 /** How fast the right stick turns the camera, radians a second at full tilt: across and up-and-down. */
-export const LOOK_RATE = { yaw: 2.6, pitch: 1.6 };
+export const LOOK_RATE = SETTINGS.controls.lookRate;
 /** A rumble for a bump: strong, weak (0–1) and how long (ms). */
-export const BUMP_RUMBLE = { strong: 0.9, weak: 0.5, ms: 260 };
+export const BUMP_RUMBLE = SETTINGS.controls.bumpRumble;
 
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 

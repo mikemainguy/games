@@ -7,6 +7,7 @@
  * the light bar and the fine haptics (those need WebHID). Touch positions on the touchpad come only from browsers
  * that report `touchEvents` (Firefox's gamepad extensions); everywhere, the touchpad's click is a button.
  */
+import { SETTINGS } from "../settings";
 
 /** Its buttons, in the standard mapping's order (button i is BUTTONS[i]). */
 export const BUTTONS = [
@@ -21,7 +22,7 @@ export const BUTTONS = [
 export type ButtonName = (typeof BUTTONS)[number];
 
 /** How far a stick must move before it counts: they rest a little off centre. Beyond, it's rescaled from 0. */
-export const DEAD_ZONE = 0.12;
+export const DEAD_ZONE = SETTINGS.controls.deadZone;
 
 /** The slice of the Gamepad API this reads, so tests can hand it a fake pad. */
 export interface PadLike {

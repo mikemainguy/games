@@ -1,5 +1,6 @@
 import { type Mesh, type PhysicsBody, Quaternion, type Scene, Vector3 } from "@babylonjs/core";
 import { type PartSpec, createRagdoll } from "@g/physics";
+import { SETTINGS } from "../settings";
 
 /**
  * A bump's tumble (physics movement, dec-8dwxyne): her body becomes a ball that rolls, and her wings, neck, head,
@@ -29,14 +30,14 @@ export const LIMBS: readonly LimbSpec[] = [
 ];
 
 /** Still: slower than this (m/s) and turning slower than this (rad/s), for SETTLE_TICKS in a row, she gets up. */
-export const STILL_SPEED = 0.25;
-export const STILL_SPIN = 0.8;
-export const SETTLE_TICKS = 20;
+export const STILL_SPEED = SETTINGS.tumble.stillSpeed;
+export const STILL_SPIN = SETTINGS.tumble.stillSpin;
+export const SETTLE_TICKS = SETTINGS.tumble.settleTicks;
 /** However she lands, she's up within this many ticks (and never before MIN_TICKS). */
-export const MAX_TICKS = 300;
-export const MIN_TICKS = 30;
+export const MAX_TICKS = SETTINGS.tumble.maxTicks;
+export const MIN_TICKS = SETTINGS.tumble.minTicks;
 /** Getting up: still dazed this long after, while the view stands her back up. */
-export const GETUP_TICKS = 30;
+export const GETUP_TICKS = SETTINGS.tumble.getUpTicks;
 
 export const isStill = (speed: number, spin: number) => speed < STILL_SPEED && spin < STILL_SPIN;
 
@@ -62,9 +63,9 @@ export function createTumble(scene: Scene, ball: PhysicsBody, centre: Vector3, t
     turn,
     anchors: { body: { body: ball, at: BODY } },
     visible: false, // her model is drawn over them
-    friction: 0.8,
-    linearDamping: 0.4,
-    angularDamping: 3,
+    friction: SETTINGS.tumble.limbFriction,
+    linearDamping: SETTINGS.tumble.limbDamping.speed,
+    angularDamping: SETTINGS.tumble.limbDamping.spin,
     velocity: ball.getLinearVelocity(),
   });
   const start = { body: (ball.transformNode.rotationQuaternion ?? Quaternion.Identity()).clone() } as Record<LimbName | "body", Quaternion>;

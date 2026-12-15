@@ -1,6 +1,6 @@
 import { MeshBuilder, NullEngine, PhysicsAggregate, type PhysicsBody, PhysicsShapeType, Quaternion, Scene } from "@babylonjs/core";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { type Rapier, type Touch, createPuck, enablePhysics, footingOf, initPhysics, pushFor, steer, underfoot } from "../src";
+import { ROLLING_DAMPING, type Rapier, type Touch, createPuck, enablePhysics, footingOf, initPhysics, pushFor, steer, underfoot } from "../src";
 
 let rapier: Rapier;
 const engines: NullEngine[] = [];
@@ -26,7 +26,7 @@ describe("the puck's rules", () => {
 });
 
 describe("createPuck", () => {
-  function setup() {
+  function setup(rollingDamping?: number) {
     const engine = new NullEngine();
     engines.push(engine);
     const scene = new Scene(engine);
@@ -38,7 +38,7 @@ describe("createPuck", () => {
     ball.position.y = 0.25;
     ball.rotationQuaternion = Quaternion.Identity();
     const body = new PhysicsAggregate(ball, PhysicsShapeType.SPHERE, { mass: 2, friction: 0.6 }, scene).body;
-    const puck = createPuck(body, { mass: 2, radius: 0.25, grip: 0.3, airGrip: 0.05 });
+    const puck = createPuck(body, { mass: 2, radius: 0.25, grip: 0.3, airGrip: 0.05, rollingDamping });
     // Standing on the floor: its contact under the centre.
     const contacts = (): Touch<PhysicsBody>[] => (ball.position.y < 0.3 ? [{ body: floor, point: { x: ball.position.x, y: 0, z: ball.position.z } }] : []);
     const tick = (n: number, before = () => {}) => {
@@ -80,6 +80,7 @@ describe("createPuck", () => {
     puck.knock({ x: 4, y: 0, z: 0 });
     puck.free();
     expect(body.getAngularVelocity().z).toBeCloseTo(-4 / 0.25); // rolling along +x
+    expect(body.getAngularDamping()).toBe(ROLLING_DAMPING);
     tick(20);
     expect(body.getAngularVelocity().length()).toBeGreaterThan(1);
     expect(Math.abs(ball.rotationQuaternion!.w)).toBeLessThan(0.999); // it turned
@@ -88,5 +89,12 @@ describe("createPuck", () => {
     expect(Math.abs(ball.rotationQuaternion!.w)).toBeCloseTo(1, 5); // upright again
     tick(10, () => puck.walk(1, 0));
     expect(body.getAngularVelocity().length()).toBeLessThan(1e-6);
+  });
+
+  it("rolls with the resistance it's given", () => {
+    const { body, puck } = setup(5);
+    puck.free();
+    expect(body.getAngularDamping()).toBe(5);
+    expect(body.getLinearDamping()).toBe(5 / 4);
   });
 });

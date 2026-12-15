@@ -5,6 +5,7 @@ import { createGameSound, createMusic } from "@g/audio";
 import { ANGRY_FADE, type CluckAudio } from "./clucks";
 import type { EngineAudio, Voice } from "./engineSounds";
 import type { Loop, OneShot } from "./engineState";
+import { SETTINGS } from "../settings";
 
 /** The four engine clips, by their names in assets.manifest.json. */
 export const ENGINE_CLIPS: Record<Loop | OneShot, string> = {
@@ -14,7 +15,7 @@ export const ENGINE_CLIPS: Record<Loop | OneShot, string> = {
   decelerate: "engine-decelerate.mp3",
 };
 /** How many vehicles are heard at once. */
-export const VOICES = 6;
+export const VOICES = SETTINGS.audio.voices;
 /** The theme, looped behind everything: the user's own (media/audio/Theme_1.mp3). */
 export const THEME = "theme.mp3";
 /** Her voice (audio/clucks.ts): calm clucking, a phrase at a time, and an angry loop for her tumbles. */
@@ -22,7 +23,7 @@ export const CLUCKS = { calm: "cluck-normal.mp3", angry: "cluck-angry.mp3" };
 /** Where each phrase of her calm clucking lies in its file (s): [start, length], cut at its quiet moments. */
 export const CALM_PHRASES: [number, number][] = [[0.05, 1.8], [2.3, 0.75], [3.1, 1.05], [5.15, 1.85], [7.05, 1.5]];
 /** The calm file is a quiet recording, the angry one loud: these even them out, under the theme's 0.3. */
-const CLUCK_VOLUME = { calm: 1, angry: 0.5 };
+const CLUCK_VOLUME = { calm: SETTINGS.audio.cluckVolume, angry: SETTINGS.audio.angryVolume };
 
 export interface GameAudio extends EngineAudio {
   /** Babylon's audio engine, for poking at from the console with `?debug`. */

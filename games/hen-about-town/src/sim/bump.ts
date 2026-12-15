@@ -1,15 +1,16 @@
 import type { Vec3 } from "./layout";
 import { KINDS, LANES, type Lane, type Vehicle, xOf } from "./traffic";
+import { SETTINGS } from "../settings";
 
 /** A bump knocks her along the way the vehicle drives, out to the side, and up (m/s): a puff of feathers, never a hurt. */
-export const KNOCK_ALONG = 5;
-export const KNOCK_ASIDE = 3;
-export const KNOCK_UP = 4;
+export const KNOCK_ALONG = SETTINGS.bump.knock.along;
+export const KNOCK_ASIDE = SETTINGS.bump.knock.aside;
+export const KNOCK_UP = SETTINGS.bump.knock.up;
 /** Dazed after a bump (no control), then a moment when nothing can bump her again. */
-export const DAZE_TICKS = 50;
-export const SAFE_TICKS = 100;
+export const DAZE_TICKS = SETTINGS.bump.dazeTicks;
+export const SAFE_TICKS = SETTINGS.bump.safeTicks;
 /** Slower than this, a vehicle only nudges: no bump. */
-export const BUMP_SPEED = 0.5;
+export const BUMP_SPEED = SETTINGS.bump.minSpeed;
 
 /** Does something `radius` round, its feet at `feet`, touch the vehicle's box? Clearing its roof doesn't. */
 export function touches(v: Vehicle, feet: Vec3, radius: number, lanes: Lane[] = LANES): boolean {

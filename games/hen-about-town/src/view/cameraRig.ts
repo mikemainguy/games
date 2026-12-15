@@ -1,10 +1,11 @@
 import { ArcRotateCamera, type Scene, type TransformNode, Vector3 } from "@babylonjs/core";
 import { alphaBehind } from "./steering";
 import { follow, wrapAngle } from "./pose";
+import { SETTINGS } from "../settings";
 
 /** Where the camera starts: a little above and behind her. */
-export const CAMERA_BETA = 1.12;
-export const CAMERA_RADIUS = 5.5;
+export const CAMERA_BETA = SETTINGS.camera.beta;
+export const CAMERA_RADIUS = SETTINGS.camera.radius;
 const EASE_MS = 220;
 
 /** A camera that orbits the node following Mabel; the player drags and zooms it, and the arrows walk her instead. */

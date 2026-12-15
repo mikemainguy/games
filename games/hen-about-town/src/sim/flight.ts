@@ -1,13 +1,14 @@
 /** Mabel's flaps (SPEC.md, Flight): a little stamina, a short rise each, and a glide down. Pure rules. */
+import { SETTINGS } from "../settings";
 
 /** Flaps she has when rested. Upgrades raise it in later slices. */
-export const FLAPS = 3;
+export const FLAPS = SETTINGS.flight.flaps;
 /** Each flap sets her rising speed (m/s): about 0.55 m of height under gravity. */
-export const FLAP_RISE = 3.3;
+export const FLAP_RISE = SETTINGS.flight.flapRise;
 /** Holding flap while falling caps the fall (m/s). */
-export const GLIDE_FALL = 2;
+export const GLIDE_FALL = SETTINGS.flight.glideFall;
 /** On the ground, one flap comes back every this many ticks (0.5 s). */
-export const REFILL_TICKS = 30;
+export const REFILL_TICKS = SETTINGS.flight.refillTicks;
 
 export interface Stamina {
   flaps: number;

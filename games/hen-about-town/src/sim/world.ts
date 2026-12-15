@@ -14,6 +14,7 @@ import { type Signal, signalAt } from "./signal";
 import { LANES, type Traffic, type Vehicle, createTraffic } from "./traffic";
 import { GETUP_TICKS } from "./tumble";
 import { type ShapeOf, createVehicleBodies, velocityOf } from "./vehicleBodies";
+import { SETTINGS } from "../settings";
 
 export type Phase = "playing" | "done";
 
@@ -68,7 +69,7 @@ const TRAIL_POINTS = 40;
 export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, vehicleShape, movement }: WorldOptions): World {
   const statics: PhysicsAggregate[] = [];
   const solid = (mesh: Mesh) => {
-    const aggregate = new PhysicsAggregate(mesh, PhysicsShapeType.BOX, { mass: 0, friction: 0.5, restitution: 0 }, scene);
+    const aggregate = new PhysicsAggregate(mesh, PhysicsShapeType.BOX, { mass: 0, friction: SETTINGS.ground.friction, restitution: 0 }, scene);
     aggregate.shape.filterMembershipMask = COLLISION_GROUPS.terrain; // what a tumbling hen's parts land on
     statics.push(aggregate);
   };

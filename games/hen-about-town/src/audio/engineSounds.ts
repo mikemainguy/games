@@ -2,6 +2,7 @@ import type { Quaternion } from "@babylonjs/core";
 import { KINDS, type Kind, LANES, type Lane, type Vehicle, xOf } from "../sim/traffic";
 import { type EngineState, type OneShot, type OneShotLengths, drivingRate, loopMix, startEngine, stepEngine } from "./engineState";
 import { assignVoices } from "./voices";
+import { SETTINGS } from "../settings";
 
 /** One spatial voice: an emitter with an idle and a driving loop always running, and one-shots on top. The audio backend implements it. */
 export interface Voice {
@@ -27,15 +28,11 @@ export interface EngineAudio {
 }
 
 /** Each kind's engine: its pitch (playback rate) and loudness. Bigger engines are lower and louder; the tractor lowest. */
-export const KIND_SOUND: Record<Kind, { rate: number; volume: number }> = {
-  car: { rate: 1, volume: 0.55 },
-  truck: { rate: 0.78, volume: 0.9 },
-  tractor: { rate: 0.62, volume: 0.8 },
-};
+export const KIND_SOUND: Record<Kind, { rate: number; volume: number }> = SETTINGS.audio.engines;
 /** How far a vehicle is heard (m): beyond it, it gets no voice. */
-export const EARSHOT = 45;
+export const EARSHOT = SETTINGS.audio.earshot;
 /** How high the engine sits (m). */
-export const ENGINE_HEIGHT = 0.7;
+export const ENGINE_HEIGHT = SETTINGS.audio.engineHeight;
 
 /** A vehicle's own small pitch offset (±6%), from its id: a queue of cars shouldn't sound like one engine. */
 export const ownPitch = (id: number) => 1 + (((id * 0.618034) % 1) - 0.5) * 0.12;

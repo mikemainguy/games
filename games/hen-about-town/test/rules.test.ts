@@ -1,3 +1,5 @@
+import { SETTINGS } from "../src/settings";
+import { readSwitches } from "../src/switches";
 import { describe, expect, it } from "vitest";
 import { KNOCK_UP, bumpedBy, knockback, touches } from "../src/sim/bump";
 import { ERRANDS, PICKUP_RADIUS, drop, errandStep, errandsDone, startErrands } from "../src/sim/errands";
@@ -110,5 +112,15 @@ describe("small rules", () => {
     expect(isGrounded(0.02, 0, 0)).toBe(true);
     expect(isGrounded(0.5, 0, 0)).toBe(false);
     expect(yawOf({ x: 1, z: 0 })).toBeCloseTo(Math.PI / 2);
+  });
+});
+
+describe("the start-up switches", () => {
+  it("come from the settings file, the URL winning for one run", () => {
+    const base = { movement: "scripted" as const, debug: false };
+    expect(readSwitches("", base)).toEqual(base);
+    expect(readSwitches("?physics&debug", base)).toEqual({ movement: "physics", debug: true });
+    expect(readSwitches("?scripted", { movement: "physics", debug: true })).toEqual({ movement: "scripted", debug: true });
+    expect(readSwitches("?seed=3").movement).toBe(SETTINGS.switches.movement);
   });
 });

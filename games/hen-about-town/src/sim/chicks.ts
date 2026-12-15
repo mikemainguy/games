@@ -1,14 +1,15 @@
 import { PLACES, ROADS, type Vec3, distance2, groundAt, nearestSidewalk } from "./layout";
+import { SETTINGS } from "../settings";
 
 /** A chick joins her line when she comes this near, on its level. */
-export const JOIN_RADIUS = 1.4;
+export const JOIN_RADIUS = SETTINGS.chicks.joinRadius;
 /** Following, each chick keeps this far behind the one before, along her trail. */
-export const SPACING = 0.55;
+export const SPACING = SETTINGS.chicks.spacing;
 /** At the coop door, the line goes in: home. */
-export const HOME_RADIUS = 2.5;
-export const CHICK_SPEED = 3.5;
+export const HOME_RADIUS = SETTINGS.chicks.homeRadius;
+export const CHICK_SPEED = SETTINGS.chicks.speed;
 /** Following, they hurry to keep up. */
-export const CATCH_UP = 6;
+export const CATCH_UP = SETTINGS.chicks.catchUp;
 /** Her trail is sampled every this far. */
 export const TRAIL_STEP = 0.2;
 

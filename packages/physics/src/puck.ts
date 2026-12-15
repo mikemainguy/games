@@ -53,6 +53,8 @@ export interface PuckOptions {
   /** How much its walking velocity can change per tick (m/s), standing and in the air. */
   grip: number;
   airGrip: number;
+  /** Freed to roll, its rolling resistance: ROLLING_DAMPING unless given. */
+  rollingDamping?: number;
 }
 
 export interface Puck {
@@ -78,7 +80,7 @@ export interface Puck {
 const ZERO: Vec3 = { x: 0, y: 0, z: 0 };
 
 /** Makes `body` (dynamic) a puck: its rotation locked, its movement left to impulses. */
-export function createPuck(body: PhysicsBody, { mass, radius, grip, airGrip }: PuckOptions): Puck {
+export function createPuck(body: PhysicsBody, { mass, radius, grip, airGrip, rollingDamping = ROLLING_DAMPING }: PuckOptions): Puck {
   const locked = () => {
     body.setMassProperties({ mass, inertia: Vector3.Zero() }); // zero inertia: it can't turn, so it slides, never rolls
     body.setAngularVelocity(Vector3.Zero());
@@ -124,8 +126,8 @@ export function createPuck(body: PhysicsBody, { mass, radius, grip, airGrip }: P
     },
     free() {
       body.setMassProperties({ mass }); // its shape's own inertia
-      body.setAngularDamping(ROLLING_DAMPING); // a ball rolls on for ever on flat ground: this is its rolling resistance
-      body.setLinearDamping(ROLLING_DAMPING / 4);
+      body.setAngularDamping(rollingDamping); // a ball rolls on for ever on flat ground: this is its rolling resistance
+      body.setLinearDamping(rollingDamping / 4);
       // Rolling the way it's going: spin about the axis across its path, at the speed a ball of its radius rolls.
       body.setAngularVelocity(new Vector3(velocity.z / radius, 0, -velocity.x / radius));
     },

@@ -17,6 +17,7 @@ import { assets, loadModels } from "./loadModels";
 import { createSteering } from "./steering";
 import { createVehicleShapes } from "./vehicleModels";
 import { createView } from "./view";
+import { readSwitches } from "../switches";
 
 const STEP_MS = 1000 / 60;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -38,9 +39,10 @@ let menuCross = false; // × started or resumed play: it's no flap till it's let
 const steering = createSteering(0); // facing north, towards Mill Road
 const toasts = createToasts();
 window.addEventListener("resize", () => engine.resize());
-if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { scene, audio, world: () => world }); // for poking at the scene from the console
+const switches = readSwitches(location.search); // src/settings.ts, or the URL for one run
+if (switches.debug) Object.assign(window, { scene, audio, world: () => world }); // for poking at the scene from the console
 
-const movement = new URLSearchParams(location.search).has("physics") ? "physics" : "scripted"; // `?physics`: the puck (hen.ts), dark till tuned
+const { movement } = switches; // "physics": the puck (hen.ts), dark till tuned
 let seed = seedParam(location.search, Math.random); // `?seed=123` replays one day's traffic (docs/framework/shell.md)
 let world!: World;
 const session = { started: false, paused: false };

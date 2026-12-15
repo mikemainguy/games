@@ -1,7 +1,8 @@
 import type { Input } from "../sim/input";
+import { SETTINGS } from "../settings";
 
 /** How fast Left and Right turn Mabel, radians a second: a full turn in about two seconds. */
-export const TURN_RATE = 3;
+export const TURN_RATE = SETTINGS.controls.turnRate;
 
 export interface Steering {
   /** The way she faces, as a yaw (0 faces +z). */

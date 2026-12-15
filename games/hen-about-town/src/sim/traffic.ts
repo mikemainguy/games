@@ -1,13 +1,10 @@
 import type { Rng } from "@g/core";
 import { CROSSWALK, ELM_LANE, MILL_ROAD, ROAD_END, STOP_GAP, type Vec3 } from "./layout";
 import type { Light } from "./signal";
+import { SETTINGS } from "../settings";
 
 /** A car can be flapped over; a truck or a tractor can't, and a tractor holds everyone up. Sized like the user's models (scripts/vehicles.py). */
-export const KINDS = {
-  car: { length: 4.6, width: 1.9, height: 1.5, speed: 1 },
-  truck: { length: 9, width: 2.5, height: 3.4, speed: 0.78 },
-  tractor: { length: 4.4, width: 2.5, height: 3, speed: 0.4 },
-} as const;
+export const KINDS = SETTINGS.traffic.kinds;
 export type Kind = keyof typeof KINDS;
 
 export interface Lane {
@@ -30,21 +27,21 @@ export interface Lane {
 const half = (r: { z0: number; z1: number }) => (r.z1 - r.z0) / 4;
 /** The slice's four lanes: Mill Road busy and signalled, Elm Lane quiet. Traffic keeps right: eastbound in the south lane. */
 export const LANES: Lane[] = [
-  { name: "Mill Road east", z: MILL_ROAD.z0 + half(MILL_ROAD), dir: 1, limit: 11, gap: [2.5, 7], trucks: 0.15, tractors: 0.08, stopAt: CROSSWALK.x0 - STOP_GAP },
-  { name: "Mill Road west", z: MILL_ROAD.z1 - half(MILL_ROAD), dir: -1, limit: 11, gap: [2.5, 7], trucks: 0.15, tractors: 0.08, stopAt: -(CROSSWALK.x1 + STOP_GAP) },
-  { name: "Elm Lane east", z: ELM_LANE.z0 + half(ELM_LANE), dir: 1, limit: 7, gap: [7, 16], trucks: 0, tractors: 0.15 },
-  { name: "Elm Lane west", z: ELM_LANE.z1 - half(ELM_LANE), dir: -1, limit: 7, gap: [7, 16], trucks: 0, tractors: 0.15 },
+  { name: "Mill Road east", z: MILL_ROAD.z0 + half(MILL_ROAD), dir: 1, ...SETTINGS.traffic.millRoad, stopAt: CROSSWALK.x0 - STOP_GAP },
+  { name: "Mill Road west", z: MILL_ROAD.z1 - half(MILL_ROAD), dir: -1, ...SETTINGS.traffic.millRoad, stopAt: -(CROSSWALK.x1 + STOP_GAP) },
+  { name: "Elm Lane east", z: ELM_LANE.z0 + half(ELM_LANE), dir: 1, ...SETTINGS.traffic.elmLane },
+  { name: "Elm Lane west", z: ELM_LANE.z1 - half(ELM_LANE), dir: -1, ...SETTINGS.traffic.elmLane },
 ];
 
 /** Brakes for a light or the car ahead (m/s²), hard for a hen in the road, and pulls away gently. */
-export const BRAKE = 4;
-export const HARD_BRAKE = 8;
-export const ACCEL = 2.5;
+export const BRAKE = SETTINGS.traffic.brake;
+export const HARD_BRAKE = SETTINGS.traffic.hardBrake;
+export const ACCEL = SETTINGS.traffic.accel;
 /** How far ahead a driver sees a hen in the lane (m), and the space kept to the car ahead. */
-export const SIGHT = 20;
-export const KEEP = 2;
+export const SIGHT = SETTINGS.traffic.sight;
+export const KEEP = SETTINGS.traffic.keep;
 /** Most drivers notice a hen in the road; this many do (SPEC.md). */
-export const ATTENTIVE = 0.75;
+export const ATTENTIVE = SETTINGS.traffic.attentive;
 
 export interface Vehicle {
   id: number;

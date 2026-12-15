@@ -3,14 +3,15 @@ import { COLLISION_GROUPS, createPuck } from "@g/physics";
 import type { Vec3 } from "./layout";
 import { isGrounded, steer } from "./rules";
 import { type Tumble, createTumble, settleStep } from "./tumble";
+import { SETTINGS } from "../settings";
 
-export const HEN_RADIUS = 0.25;
-export const HEN_MASS = 2;
+export const HEN_RADIUS = SETTINGS.hen.radius;
+export const HEN_MASS = SETTINGS.hen.mass;
 /** Her top walking speed, m/s. */
-export const WALK_SPEED = 3.2;
+export const WALK_SPEED = SETTINGS.hen.walkSpeed;
 /** How fast her walking velocity can change per tick, on the ground and in the air (m/s per tick). */
-export const GROUND_ACCEL = 0.4;
-export const AIR_ACCEL = 0.12;
+export const GROUND_ACCEL = SETTINGS.hen.groundAccel;
+export const AIR_ACCEL = SETTINGS.hen.airAccel;
 
 /** Something she touched in the last physics step, and where. */
 export interface Contact {
@@ -24,7 +25,7 @@ const STILL = { x: 0, z: 0 };
  * How she moves. "scripted" (the default): her velocity is set each tick and riding is a rule (she takes on what
  * she stands on). "physics" (`?physics`, dark till it's tuned): a puck moved by impulses (puck.ts).
  */
-export type Movement = "scripted" | "physics";
+export type Movement = typeof SETTINGS.switches.movement;
 
 type GroundAt = (x: number, z: number, pad: number, below: number) => number;
 type Moves = Pick<Hen, "grounded" | "velocity" | "walk" | "rise" | "knock" | "observe" | "tumble" | "startTumble" | "endTumble">;
@@ -64,7 +65,7 @@ export interface Hen {
 export function createHen(scene: Scene, at: Vec3, movement: Movement = "scripted"): Hen {
   const mesh = MeshBuilder.CreateSphere("hen", { diameter: HEN_RADIUS * 2, segments: 8 }, scene);
   mesh.position.set(at.x, at.y + HEN_RADIUS + 0.01, at.z);
-  const aggregate = new PhysicsAggregate(mesh, PhysicsShapeType.SPHERE, { mass: HEN_MASS, friction: 0.2, restitution: 0 }, scene);
+  const aggregate = new PhysicsAggregate(mesh, PhysicsShapeType.SPHERE, { mass: HEN_MASS, friction: SETTINGS.hen.friction, restitution: 0 }, scene);
   const body = aggregate.body;
   body.setCollisionCallbackEnabled(true);
   aggregate.shape.filterMembershipMask = COLLISION_GROUPS.mover;
@@ -106,7 +107,7 @@ export function createHen(scene: Scene, at: Vec3, movement: Movement = "scripted
 
 /** Physics: a puck that walks by pushing against what's under it; standing on a vehicle carries her by that push. */
 function physicsMoves(scene: Scene, body: PhysicsBody, mesh: Mesh, contacts: readonly Contact[]): Moves {
-  const puck = createPuck(body, { mass: HEN_MASS, radius: HEN_RADIUS, grip: GROUND_ACCEL, airGrip: AIR_ACCEL });
+  const puck = createPuck(body, { mass: HEN_MASS, radius: HEN_RADIUS, grip: GROUND_ACCEL, airGrip: AIR_ACCEL, rollingDamping: SETTINGS.tumble.rollingDamping });
   let tumble: Tumble | undefined;
   let [tumbled, still] = [0, 0]; // ticks of the tumble, and of her lying still
   const endTumble = () => {
@@ -147,7 +148,7 @@ function physicsMoves(scene: Scene, body: PhysicsBody, mesh: Mesh, contacts: rea
 
 /** Scripted: her velocity is set each tick; what she stands on comes from the layout, or a vehicle's `platform`. */
 function scriptedMoves(body: PhysicsBody, mesh: Mesh): Moves {
-  body.setAngularDamping(4);
+  body.setAngularDamping(SETTINGS.hen.scriptedSpinDamping);
   const noTumble = { tumble: undefined, startTumble: () => false, endTumble: () => undefined };
   let grounded = true;
   let carry = STILL; // the velocity of what she last stood on

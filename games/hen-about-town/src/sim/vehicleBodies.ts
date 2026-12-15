@@ -13,6 +13,7 @@ import {
 } from "@babylonjs/core";
 import { COLLISION_GROUPS } from "@g/physics";
 import { KINDS, type Kind, LANES, type Lane, type Vehicle, xOf } from "./traffic";
+import { SETTINGS } from "../settings";
 
 /**
  * A vehicle's collision shell, in its own frame (facing +z, standing on y = 0, fitted to its kind's length): the
@@ -66,7 +67,7 @@ export function createVehicleBodies(scene: Scene, shapeOf: ShapeOf = () => undef
       const k = KINDS[v.kind];
       shape = new PhysicsShapeBox(new Vector3(0, k.height / 2, 0), Quaternion.Identity(), new Vector3(k.width, k.height, k.length), scene);
     }
-    shape.material = { friction: 0.6, restitution: 0 };
+    shape.material = { friction: SETTINGS.traffic.friction, restitution: 0 };
     shape.filterMembershipMask = COLLISION_GROUPS.mover; // a tumbling hen's parts pass through it
     shapes.set(key, shape);
     return shape;

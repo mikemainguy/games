@@ -2,6 +2,7 @@
  * One engine's sound, from its speed: an idle loop when stopped, a driving loop when moving, and a one-shot
  * (accelerate or decelerate) to carry it from one to the other. Pure: the audio layer plays what this says.
  */
+import { SETTINGS } from "../settings";
 
 export type Loop = "idle" | "driving";
 export type OneShot = "accelerate" | "decelerate";
@@ -14,8 +15,8 @@ export interface OneShotLengths {
 export const DEFAULT_LENGTHS: OneShotLengths = { accelerate: 2.12, decelerate: 0.77 };
 
 /** Moving above this (m/s) from a stop, it pulls away; below `STOP_BELOW` it has stopped. The gap keeps a queue's crawl from flickering. */
-export const MOVE_ABOVE = 1.2;
-export const STOP_BELOW = 0.4;
+export const MOVE_ABOVE = SETTINGS.audio.moveAbove;
+export const STOP_BELOW = SETTINGS.audio.stopBelow;
 
 export interface EngineState {
   moving: boolean;

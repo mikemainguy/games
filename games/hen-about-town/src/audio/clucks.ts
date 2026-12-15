@@ -3,6 +3,7 @@
  * While she's rolling (a bump's tumble, physics movement), she squawks angrily in a loop; once she's up, that
  * fades over ANGRY_FADE and her calm clucking comes back.
  */
+import { SETTINGS } from "../settings";
 
 /** What her clucks play through; the audio backend implements it. */
 export interface CluckAudio {
@@ -15,9 +16,9 @@ export interface CluckAudio {
 }
 
 /** Seconds from one calm cluck to the next: somewhere in this range, each time. */
-export const CLUCK_GAP: [number, number] = [2, 5];
+export const CLUCK_GAP: [number, number] = SETTINGS.audio.cluckGap;
 /** Seconds her angry loop takes to fade once she's up. */
-export const ANGRY_FADE = 1;
+export const ANGRY_FADE = SETTINGS.audio.angryFade;
 
 export interface Clucks {
   /** Per frame: whether she's rolling, and `seconds` since the last (0 while paused). */

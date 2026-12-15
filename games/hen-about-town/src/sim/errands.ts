@@ -1,4 +1,5 @@
 import { PLACES, type Place, type Vec3, distance2 } from "./layout";
+import { SETTINGS } from "../settings";
 
 /** The day's deliveries (SPEC.md, Errands): she starts with the letter; each neighbour gives the next. */
 export const ERRANDS = [
@@ -9,8 +10,8 @@ export const ERRANDS = [
 export type Item = (typeof ERRANDS)[number]["item"];
 
 /** Near enough to hand it over, and to pick a dropped one up. */
-export const DELIVER_RADIUS = 1.8;
-export const PICKUP_RADIUS = 0.9;
+export const DELIVER_RADIUS = SETTINGS.errands.deliverRadius;
+export const PICKUP_RADIUS = SETTINGS.errands.pickupRadius;
 
 export interface Errands {
   /** The errand under way: ERRANDS.length once they're all done. */

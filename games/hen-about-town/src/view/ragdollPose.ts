@@ -1,6 +1,7 @@
 import { Matrix, Quaternion, type Scene, type TransformNode, Vector3 } from "@babylonjs/core";
 import type { LimbName, Tumble } from "../sim/tumble";
 import type { AnimalModel } from "./animalModel";
+import { SETTINGS } from "../settings";
 
 /**
  * Her skeleton as a ragdoll while she tumbles (sim/tumble.ts): after the clips have posed her each frame, her
@@ -19,7 +20,7 @@ export const LIMB_BONES: Record<LimbName, string[]> = {
   legR: ["CHICKEN_-L-Thigh", "CHICKEN_-R-Thigh"],
   tail: ["CHICKEN_-Tail"],
 };
-export const RECOVER_MS = 450;
+export const RECOVER_MS = SETTINGS.tumble.recoverMs;
 
 /** How a part has turned since the tumble began: `now` after undoing `start`. */
 export const turnSince = (now: Quaternion, start: Quaternion) => now.multiply(Quaternion.Inverse(start));
