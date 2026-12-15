@@ -135,11 +135,11 @@ const DEFAULTS = {
      * An item with a shape (src/levels/itemShapes.json, the megaphone) is a Rapier body (pri-zwekg6t): its mass (kg),
      * how it slides and bounces, how fast its swinging and sliding die away; and where her beak is, from her feet
      * (m up, m ahead), the point the ball-and-socket joint holds its `Grab` to while she carries it, and how fast it
-     * swings round when she sets off another way (radians a second; the sim's facing jumps); and her grip, the
-     * most twist (N·m) the joint uses to hold it dangling: at 1.2 it swings out about 67° as she sets off and settles in
-     * a third of a second (how fast is the plugin's, fixed).
+     * swings round when she sets off another way (radians a second; the sim's facing jumps); and her grip, soft
+     * limits on the joint's turning: free `range` radians either way of dangling, then a spring of `stiffness` N·m/rad
+     * with `damping` N·m·s/rad (SI, as in Havok).
      */
-    body: { grip: 1.2, mass: 0.4, friction: 0.6, bounce: 0.1, damping: { spin: 1.5, speed: 0.3 }, beak: { up: 0.43, ahead: 0.2, turnRate: 6 } },
+    body: { grip: { range: 0.05, stiffness: 0.5, damping: 0.1 }, mass: 0.4, friction: 0.6, bounce: 0.1, damping: { spin: 1.5, speed: 0.3 }, beak: { up: 0.43, ahead: 0.2, turnRate: 6 } },
   },
 
   traffic: {

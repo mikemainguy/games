@@ -1,4 +1,4 @@
-import { BallAndSocketConstraint, type IPhysicsEnginePluginV2, type Mesh, PhysicsAggregate, PhysicsBody, PhysicsConstraintAxis, PhysicsConstraintMotorType, PhysicsMotionType, PhysicsShapeSphere, PhysicsShapeType, Quaternion, type Scene, TransformNode, Vector3 } from "@babylonjs/core";
+import { type Mesh, Physics6DoFConstraint, PhysicsAggregate, PhysicsBody, PhysicsConstraintAxis, PhysicsMotionType, PhysicsShapeSphere, PhysicsShapeType, Quaternion, type Scene, TransformNode, Vector3 } from "@babylonjs/core";
 import { COLLISION_GROUPS } from "@g/physics";
 import type { ItemSpec } from "../levels";
 import { ITEM_SHAPES, type ItemShape, centrePoint, grabPoint } from "../levels/itemShapes";
@@ -26,7 +26,7 @@ export interface ItemBodies {
 interface Made {
   mesh: Mesh;
   aggregate: PhysicsAggregate;
-  joint?: BallAndSocketConstraint;
+  joint?: Physics6DoFConstraint;
 }
 
 const TICKS_PER_SECOND = 60;
@@ -91,16 +91,23 @@ export function createItemBodies(scene: Scene, items: readonly ItemSpec[] = ITEM
     aggregate.shape.filterCollideMask = carried ? COLLISION_GROUPS.terrain : COLLISION_GROUPS.terrain | COLLISION_GROUPS.mover;
     made[i] = { mesh, aggregate };
     if (!carried) return;
-    const joint = new BallAndSocketConstraint(Vector3.Zero(), new Vector3(...grabPoint(shape)), Vector3.Up(), Vector3.Up(), scene);
-    // Her grip: a servo on each turning axis back to dangling (see `before`), with only so much twist (BODY.grip), so
-    // it sways as she starts and stops but doesn't swing round her beak. (The plugin ignores spring stiffness on angular
-    // limits, so this is a position motor, not a soft limit.)
-    const plugin = scene.getPhysicsEngine()!.getPhysicsPlugin() as IPhysicsEnginePluginV2;
-    for (const axis of [PhysicsConstraintAxis.ANGULAR_X, PhysicsConstraintAxis.ANGULAR_Y, PhysicsConstraintAxis.ANGULAR_Z]) {
-      plugin.setAxisMotorType(joint, axis, PhysicsConstraintMotorType.POSITION);
-      plugin.setAxisMotorTarget(joint, axis, 0);
-      plugin.setAxisMotorMaxForce(joint, axis, BODY.grip);
-    }
+    // A ball-and-socket point at its grab (the linear axes locked there), with her grip on the turning axes: soft limits
+    // round dangling (see `before`), free a little either way and a spring beyond, so it sways as she starts and stops
+    // but doesn't swing round her beak. The frames on both bodies are the same, so its rest is the anchor's turn.
+    const { range, stiffness, damping } = BODY.grip;
+    const soft = (axis: PhysicsConstraintAxis) => ({ axis, minLimit: -range, maxLimit: range, stiffness, damping });
+    const joint = new Physics6DoFConstraint(
+      { pivotA: Vector3.Zero(), pivotB: new Vector3(...grabPoint(shape)), axisA: Vector3.Right(), axisB: Vector3.Right(), perpAxisA: Vector3.Up(), perpAxisB: Vector3.Up() },
+      [
+        { axis: PhysicsConstraintAxis.LINEAR_X, minLimit: 0, maxLimit: 0 },
+        { axis: PhysicsConstraintAxis.LINEAR_Y, minLimit: 0, maxLimit: 0 },
+        { axis: PhysicsConstraintAxis.LINEAR_Z, minLimit: 0, maxLimit: 0 },
+        soft(PhysicsConstraintAxis.ANGULAR_X),
+        soft(PhysicsConstraintAxis.ANGULAR_Y),
+        soft(PhysicsConstraintAxis.ANGULAR_Z),
+      ],
+      scene,
+    );
     anchor.addConstraint(aggregate.body, joint);
     made[i]!.joint = joint;
   };
