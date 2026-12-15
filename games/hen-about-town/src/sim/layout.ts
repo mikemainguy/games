@@ -2,6 +2,7 @@
  * Puddleford, slice 1 (SPEC.md, dec-9p1a1zy): the neighbourhood as plain data. x is east, z north, metres.
  * The sim builds its static bodies from these boxes and the view dresses the same boxes, so looks and physics match.
  */
+import { LEVEL, type Spot } from "../levels";
 
 export interface Vec2 {
   x: number;
@@ -45,23 +46,6 @@ export const ROADS = [MILL_ROAD, ELM_LANE];
 /** Mill Road's crosswalk, between these x. Cars stop with their fronts at the stop lines, 2 m short of it. */
 export const CROSSWALK = { x0: -2, x1: 2 } as const;
 export const STOP_GAP = 2;
-
-/** Who's where: Mabel's coop door (home), and the neighbours she delivers to. */
-export const PLACES = {
-  coop: { x: -10, y: 0, z: -21.6 },
-  barnaby: { x: -20, y: 0, z: 11.5 },
-  gertrude: { x: 16.5, y: 0, z: 44 },
-} as const satisfies Record<string, Vec3>;
-export type Place = keyof typeof PLACES;
-
-/** Where Mabel starts the day: outside her coop, facing north towards the road. */
-export const START: Vec3 = { x: -10, y: 0, z: -15 };
-/** The three lost chicks: a front yard, the far side of Elm Lane, by the pond. */
-export const CHICK_SPOTS: Vec3[] = [
-  { x: 6, y: 0, z: 12 },
-  { x: -12, y: CURB, z: 37 },
-  { x: 27, y: 0, z: 41 },
-];
 
 const box = (name: string, kind: BoxKind, x0: number, x1: number, z0: number, z1: number, y1: number, y0 = 0): Box => ({ name, kind, x0, x1, y0, y1, z0, z1 });
 const W = BOUNDS.x1 + 6;
@@ -126,3 +110,19 @@ export function nearestSidewalk(p: Vec2, boxes: readonly Box[] = BOXES): Vec3 {
 }
 
 export const distance2 = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** A level's spot, standing on whatever's there. */
+const standing = (s: Spot): Vec3 => ({ x: s.x, y: groundAt(s.x, s.z), z: s.z });
+
+/** Who's where today (src/levels/): Mabel's coop door (home), and each neighbour, by id. */
+export const PLACES: Readonly<{ coop: Vec3 } & Record<string, Vec3>> = {
+  coop: standing(LEVEL.coop),
+  ...Object.fromEntries(LEVEL.characters.map((c) => [c.id, standing(c.at)])),
+};
+/** A place errands can go: "coop", or a neighbour's id. */
+export type Place = string;
+/** Where Mabel starts the day, and which way she faces (radians, 0 north). */
+export const START: Vec3 = standing(LEVEL.start);
+export const START_FACING = ((LEVEL.start.facing ?? 0) * Math.PI) / 180;
+/** Where the lost chicks wait. */
+export const CHICK_SPOTS: Vec3[] = LEVEL.chicks.map(standing);

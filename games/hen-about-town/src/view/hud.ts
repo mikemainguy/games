@@ -1,22 +1,15 @@
+import { LEVEL } from "../levels";
 import type { Chick } from "../sim/chicks";
 import type { Errands } from "../sim/errands";
 import { FLAPS, type Stamina } from "../sim/flight";
 import { CROSSWALK, MILL_ROAD, type Vec3 } from "../sim/layout";
 import type { Signal } from "../sim/signal";
 
-/** How each errand reads: what she carries, who it's for, and the road between. */
-export const ERRAND_WORDS = [
-  { item: "the letter", to: "Barnaby the rooster", way: "across Mill Road" },
-  { item: "the bag of seed", to: "Gertrude the goose", way: "across Elm Lane, by the pond" },
-  { item: "the plum pie", to: "your coop", way: "back over both roads" },
-] as const;
+/** How each of the day's errands reads (src/levels/): what she carries, who it's for, and the road between. */
+export const ERRAND_WORDS = LEVEL.errands.map((e) => e.words);
 
 /** What they say when Mabel hands things over: cosy, a little silly (SPEC.md). */
-export const DELIVERY_LINES = [
-  "Barnaby: “A letter! From my cousin in Henley, I bet. Be a dear and take this seed to Gertrude, over Elm Lane.”",
-  "Gertrude: “Seed! Honk! I mean: thank you. Take this plum pie home, Mabel. Mind the traffic.”",
-  "Home with a plum pie. What a morning.",
-] as const;
+export const DELIVERY_LINES = LEVEL.errands.map((e) => e.reply);
 export const BUMP_LINES = ["Bwaak!", "Feathers everywhere!", "Oof. Nobody saw that.", "Rude!"] as const;
 export const CHICK_LINES = { joined: "Peep! A chick joins your line.", home: "Home safe: in you go.", bumped: "Peep! A chick goes tumbling." } as const;
 
@@ -48,7 +41,7 @@ export function crossingText(feet: Vec3, signal: Signal): string {
 
 /** The card at the end of the day. */
 export const doneLines = (bumps: number) => [
-  "Every errand run, every chick home.",
+  LEVEL.end.line,
   bumps === 0 ? "Not a single bump. A model citizen." : `Bumped ${bumps} ${bumps === 1 ? "time" : "times"}, and none the worse for it.`,
 ];
 

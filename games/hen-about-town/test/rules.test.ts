@@ -87,7 +87,7 @@ describe("errands", () => {
   it("hands each item over at its neighbour, the last at home", () => {
     const e = startErrands();
     expect(errandStep(e, { x: 0, y: 0, z: 0 })).toBeUndefined();
-    for (const [i, { to }] of ERRANDS.entries()) expect(errandStep(e, PLACES[to])).toEqual({ type: "delivered", index: i });
+    for (const [i, { to }] of ERRANDS.entries()) expect(errandStep(e, PLACES[to]!)).toEqual({ type: "delivered", index: i });
     expect(errandsDone(e)).toBe(true);
     expect(e.carrying).toBe(false);
     expect(errandStep(e, PLACES.coop)).toBeUndefined();
@@ -99,7 +99,7 @@ describe("errands", () => {
     drop(e, at);
     drop(e, { x: 9, y: 0, z: 9 }); // nothing more to drop
     expect(e).toMatchObject({ carrying: false, dropped: at });
-    expect(errandStep(e, PLACES.barnaby)).toBeUndefined(); // empty-handed, nothing to hand over
+    expect(errandStep(e, PLACES.barnaby!)).toBeUndefined(); // empty-handed, nothing to hand over
     expect(errandStep(e, { ...at, x: at.x + PICKUP_RADIUS * 0.9 })).toEqual({ type: "pickedUp", item: "letter" });
     expect(e.carrying).toBe(true);
   });

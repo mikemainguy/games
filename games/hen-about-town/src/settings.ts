@@ -1,9 +1,12 @@
 /**
  * Hen About Town's tuning: every value worth experimenting with, in one place. These are the game's real defaults:
  * what's committed here ships. In dev, saving this file reloads the page with the new values (Vite). Times are in
- * ticks (60 a second) unless they say otherwise; distances in metres, speeds in m/s, masses in kg.
+ * ticks (60 a second) unless they say otherwise; distances in metres, speeds in m/s, masses in kg. A level can change
+ * any of them for its own day (`settings` in src/levels/).
  */
-export const SETTINGS = {
+import { LEVEL, withOverrides } from "./levels";
+
+const DEFAULTS = {
   /** Start-up switches. The URL wins for one run: `?physics` or `?scripted`, and `?debug`. */
   switches: {
     /** "scripted": her velocity is set each tick, riding is a rule. "physics": a puck moved by impulses, and bumps tumble her (dark till tuned). */
@@ -167,3 +170,7 @@ export const SETTINGS = {
     angryFade: 1,
   },
 };
+
+export type Settings = typeof DEFAULTS;
+/** The defaults, with the day being played's own changes on top. */
+export const SETTINGS: Settings = withOverrides(DEFAULTS, LEVEL.settings);

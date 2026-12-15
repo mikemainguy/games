@@ -1,13 +1,10 @@
-import { PLACES, type Place, type Vec3, distance2 } from "./layout";
+import { type ItemKind, LEVEL } from "../levels";
+import { PLACES, type Vec3, distance2 } from "./layout";
 import { SETTINGS } from "../settings";
 
-/** The day's deliveries (SPEC.md, Errands): she starts with the letter; each neighbour gives the next. */
-export const ERRANDS = [
-  { item: "letter", to: "barnaby" },
-  { item: "seed", to: "gertrude" },
-  { item: "pie", to: "coop" },
-] as const satisfies readonly { item: string; to: Place }[];
-export type Item = (typeof ERRANDS)[number]["item"];
+/** The day's deliveries (SPEC.md, Errands; src/levels/): she starts with the first item; each neighbour gives the next. */
+export const ERRANDS: readonly { item: ItemKind; to: string }[] = LEVEL.errands.map(({ item, to }) => ({ item, to }));
+export type Item = ItemKind;
 
 /** Near enough to hand it over, and to pick a dropped one up. */
 export const DELIVER_RADIUS = SETTINGS.errands.deliverRadius;
@@ -39,7 +36,7 @@ export function errandStep(e: Errands, feet: Vec3): ErrandEvent | undefined {
     }
     return undefined;
   }
-  if (distance2(feet, PLACES[errand.to]) > DELIVER_RADIUS) return undefined;
+  if (distance2(feet, PLACES[errand.to]!) > DELIVER_RADIUS) return undefined; // levelProblems makes sure it's a place
   const index = e.index++;
   e.carrying = !errandsDone(e);
   return { type: "delivered", index };

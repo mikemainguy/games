@@ -16,8 +16,9 @@ import { type Vehicles, createVehicles } from "./vehicles";
 
 export interface Models {
   hen?: AssetContainer;
-  barnaby?: AssetContainer;
-  gertrude?: AssetContainer;
+  /** One file per kind of neighbour: every rooster or goose in the day's cast is a copy. */
+  rooster?: AssetContainer;
+  goose?: AssetContainer;
   vehicles?: VehicleFiles;
 }
 
@@ -80,7 +81,7 @@ export function createView(scene: Scene, { canvas, models = {}, textureSize, sha
   const nature = createNature(scene, looks);
   const streets = createStreets(scene, looks);
   const hen = createHenView(scene, looks, models.hen);
-  const neighbours = createNeighbours(scene, looks, { barnaby: models.barnaby, gertrude: models.gertrude });
+  const neighbours = createNeighbours(scene, looks, { rooster: models.rooster, goose: models.goose });
   const items: Items = createItems(scene, looks);
   const markers: Markers = createMarkers(scene, looks);
   const effects: Effects = createEffects(scene, looks);

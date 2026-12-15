@@ -18,6 +18,8 @@ import { createSteering } from "./steering";
 import { createVehicleShapes } from "./vehicleModels";
 import { createView } from "./view";
 import { readSwitches } from "../switches";
+import { LEVEL, nextLevelSearch } from "../levels";
+import { START_FACING } from "../sim/layout";
 
 const STEP_MS = 1000 / 60;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -36,7 +38,7 @@ const keyboard = createKeyboardInput(window);
 const pad = createDualSense(); // a PS5 controller (or any standard pad), alongside the keys
 let onPad = false; // played on the pad last: its controls in the hint
 let menuCross = false; // × started or resumed play: it's no flap till it's let go
-const steering = createSteering(0); // facing north, towards Mill Road
+const steering = createSteering(START_FACING); // as the day's level has her
 const toasts = createToasts();
 window.addEventListener("resize", () => engine.resize());
 const switches = readSwitches(location.search); // src/settings.ts, or the URL for one run
@@ -52,7 +54,7 @@ const newDay = () => {
   world?.dispose();
   world = createWorld(scene, physics, { seed: seed++, vehicleShape, movement });
   view.dress(world);
-  steering.reset(0);
+  steering.reset(START_FACING);
   session.paused = false;
   let bumpLine = 0;
   world.events.on("flap", () => view.hen.flapped());
@@ -87,10 +89,18 @@ pauseWhenHidden(document, () => setPaused(true));
 $("begin").addEventListener("click", begin);
 $("pause").addEventListener("click", () => setPaused(true));
 $("resume").addEventListener("click", () => setPaused(false));
-$("again").addEventListener("click", () => {
-  newDay();
+// The day's story on its cards (src/levels/). After the end card: the next day (a fresh page, its own level and
+// settings), or this one again after the last.
+const next = nextLevelSearch(location.search);
+$("intro-title").textContent = LEVEL.intro.title;
+$("intro-text").textContent = LEVEL.intro.text;
+$("again").textContent = next ? "Next day" : "Another day";
+const again = () => {
+  if (next) location.search = next;
+  else newDay();
   canvas.focus();
-});
+};
+$("again").addEventListener("click", again);
 
 const overlays = createOverlays({ title: $("overlay-title"), paused: $("overlay-paused"), done: $("overlay-done") }, [$("buttons")]);
 const [errand, crossing, toast, flaps, chicks, hint] = [$("errand"), $("crossing"), $("toast"), $("flaps"), $("chicks"), $("hint")];
@@ -108,7 +118,7 @@ createGameLoop({
     const action = padAction(state, { started: session.started, done: world.phase === "done", paused: session.paused });
     menuCross = (menuCross || (!!action && action !== "pause")) && state.held.has("cross");
     if (action === "begin") begin();
-    else if (action === "again") newDay();
+    else if (action === "again") again();
     else if (action) setPaused(action === "pause");
     const ms = running() ? Math.min(100, engine.getDeltaTime()) : 0;
     if (state.pressed.has("r3")) view.rig.recentre();
@@ -122,7 +132,7 @@ createGameLoop({
     toasts.update(ms);
     hintMs = Math.max(0, hintMs - ms);
     const overlay = !session.started ? "title" : world.phase === "done" ? "done" : session.paused ? "paused" : "none";
-    if (overlays.show(overlay) && overlay === "done") fillCard(document, $("done-title"), $("done-lines"), { title: "A good day in Puddleford", lines: doneLines(world.bumps) });
+    if (overlays.show(overlay) && overlay === "done") fillCard(document, $("done-title"), $("done-lines"), { title: LEVEL.end.title, lines: doneLines(world.bumps) });
     const playing = session.started && world.phase === "playing";
     errand.textContent = playing ? errandText(world.errands, world.chicks) : "";
     crossing.textContent = playing ? crossingText(world.hen.feet(), world.signal) : "";

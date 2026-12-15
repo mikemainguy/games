@@ -91,7 +91,7 @@ A tractor is slow, and nobody overtakes: it holds up whatever's behind it.
 | 2 | a bag of seed | Barnaby | Gertrude | Elm Lane |
 | 3 | a plum pie | Gertrude | the coop | both roads |
 
-Three lost chicks wait around town: one in a front yard, one by Elm Lane, one near the pond.
+Three lost chicks wait around town: one in a front yard, one by Elm Lane, one near the pond. Day 1 is `src/levels/level-1.ts`; further days are levels of their own (the same town, their own story, neighbours, chicks, errands and tuning), reached by "Next day" on the end card.
 
 ## Scoring
 
