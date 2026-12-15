@@ -13,7 +13,8 @@ Vrek is the source of truth for goals, principles, decisions, the plan and the w
 
 - **Push to `main` by default.** Work in your own worktree, never in the user's checkout (`~/WebstormProjects/games`). When `pnpm check` passes, rebase onto `origin/main` and run `git push origin HEAD:main`. If main has moved, fetch, rebase, re-check and push again. Never force-push.
 - **Ship unfinished work dark, not on a branch.** A game stays `"status": "draft"` until it's ready. New behaviour goes behind an off-by-default switch (a URL parameter like `?seed=`, or an option). New code goes into its own workspace package or module until something uses it. Remove the switch in the change that makes the feature the default.
-- **Branch and open a PR only** for risky changes (framework APIs or dependency upgrades that touch every shipped game), when another session may be changing the same files, or when the user asks.
+- **Never update dependencies yourself (pri-b0a4wnb).** Don't bump a pinned version, add a package unasked, or tag or publish a release, including the user's own libraries such as rapierphysicsplugin. Call the upgrade out (package, version, what's waiting on it) so the user can manage it in a session of their own. Work that needs it waits on a branch.
+- **Branch and open a PR only** for risky changes (framework APIs that touch every shipped game), when another session may be changing the same files, work waits on a dependency upgrade, or the user asks.
 - **End every session with everything pushed.** Uncommitted or unpushed work is a bug.
 - **Say where to run it.** After a push to main: `git pull && pnpm install` in the user's checkout. For a branch: the worktree path.
 - If you find uncommitted work in the user's checkout, don't build on it in place. Tell the user, and offer to commit it.
