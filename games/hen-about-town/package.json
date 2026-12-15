@@ -25,10 +25,15 @@
     "@g/shell": "workspace:*"
   },
   "devDependencies": {
+    "@dgreenheck/ez-tree": "^1.1.0",
     "@g/config": "workspace:*",
     "@g/testing": "workspace:*",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
+    "three": "^0.187.0",
     "typescript": "^6.0.3",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"

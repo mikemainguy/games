@@ -7,7 +7,7 @@ const AREA: Record<AreaKind, string> = {
   coop: "#9c3b2e", pond: "#4f8fbf", bound: "#000", vehicle: "#e0b13a",
 };
 const MARK: Record<MarkKind, string> = {
-  start: "#ffffff", coop: "#ff8a65", character: "#ffd54f", chick: "#fff59d", feather: "#e1bee7", "item-from": "#80deea", "item-to": "#26c6da",
+  start: "#ffffff", coop: "#ff8a65", character: "#ffd54f", chick: "#fff59d", feather: "#e1bee7", tree: "#9ccc65", "item-from": "#80deea", "item-to": "#26c6da",
   "now-hen": "#ff5252", "now-chick": "#fff176", "now-item": "#00e5ff", "now-feather": "#ce93d8", "now-wanderer": "#ffab40",
 };
 const LIVE = (k: MarkKind) => k.startsWith("now-");

@@ -1,4 +1,5 @@
 import type { BuildingKind } from "./buildingKinds";
+import type { TreeKind } from "./treeKinds";
 import type { Settings } from "../settings";
 
 /** A spot in town, in metres: x runs east, z north. The game works out the ground under it (a sidewalk's curb, say). */
@@ -21,6 +22,17 @@ export interface Building {
   at: Spot;
   /** Which way its front faces, in degrees, a multiple of 90: 0 north, 90 east, 180 south (the default), 270 west. */
   facing?: number;
+}
+
+/** A tree (src/levels/treeKinds.ts): she bumps into its trunk; its crown is only to look at. */
+export interface Tree {
+  kind: TreeKind;
+  /** Where its trunk stands. */
+  at: Spot;
+  /** Bigger or smaller than its kind (1, the default, is as trees.json has it). */
+  scale?: number;
+  /** How far round it's turned, in degrees. By default each tree in the list is turned differently. */
+  turn?: number;
 }
 
 export interface Character {
@@ -81,6 +93,8 @@ export interface Level {
   items: ItemSpec[];
   /** The town's buildings: which of the western pack stands where, facing which way (src/levels/buildingKinds.ts). */
   buildings: Building[];
+  /** The town's trees: which kind stands where (src/levels/treeKinds.ts). */
+  trees?: Tree[];
   /** Where feathers lie: one in her beak doubles how high she flies, till she lands (src/sim/feathers.ts). */
   feathers?: Spot[];
   /** The card when every errand's run and every chick's home. */

@@ -225,6 +225,78 @@
       "license": "CGTrader Royalty Free License, held by the project owner; used in this game (the vehicles modified)"
     },
     {
+      "name": "tree-ash-large.glb",
+      "key": "sha256/de6330ec1a53fefb81d404bd0874b9320e8d2d8ef207a60df2e10ac0a76cc157.glb",
+      "bytes": 768264,
+      "type": "model/gltf-binary",
+      "source": "Grown by scripts/trees.mjs with EZ-Tree 1.1.0 by Daniel Greenheck (github.com/dgreenheck/ez-tree), its \"Ash Large\" preset with fewer, bigger leaf cards, scaled to the game; bark textures from EZ-Tree (Poly Haven and TextureCan originals) and its leaf textures, shrunk to WebP",
+      "license": "EZ-Tree and its leaf textures: MIT (Copyright (c) 2024 Daniel Greenheck); bark textures: CC0 1.0 (Poly Haven, TextureCan)"
+    },
+    {
+      "name": "tree-ash.glb",
+      "key": "sha256/99954935f78be614dd95724888937ba456252906b90bdd6c55ea51298b8966a1.glb",
+      "bytes": 755760,
+      "type": "model/gltf-binary",
+      "source": "Grown by scripts/trees.mjs with EZ-Tree 1.1.0 by Daniel Greenheck (github.com/dgreenheck/ez-tree), its \"Ash Medium\" preset with fewer, bigger leaf cards, scaled to the game; bark textures from EZ-Tree (Poly Haven and TextureCan originals) and its leaf textures, shrunk to WebP",
+      "license": "EZ-Tree and its leaf textures: MIT (Copyright (c) 2024 Daniel Greenheck); bark textures: CC0 1.0 (Poly Haven, TextureCan)"
+    },
+    {
+      "name": "tree-aspen-small.glb",
+      "key": "sha256/dd1c34269842c56e4cd9c238d82ea7d5ddbddd40c1fc948d16cb09956709a0e1.glb",
+      "bytes": 350260,
+      "type": "model/gltf-binary",
+      "source": "Grown by scripts/trees.mjs with EZ-Tree 1.1.0 by Daniel Greenheck (github.com/dgreenheck/ez-tree), its \"Aspen Small\" preset with fewer, bigger leaf cards, scaled to the game; bark textures from EZ-Tree (Poly Haven and TextureCan originals) and its leaf textures, shrunk to WebP",
+      "license": "EZ-Tree and its leaf textures: MIT (Copyright (c) 2024 Daniel Greenheck); bark textures: CC0 1.0 (Poly Haven, TextureCan)"
+    },
+    {
+      "name": "tree-aspen.glb",
+      "key": "sha256/d36d6675902c5d5a8b6df5147b51731d038a64d3d28da86f418690144bd4e731.glb",
+      "bytes": 436260,
+      "type": "model/gltf-binary",
+      "source": "Grown by scripts/trees.mjs with EZ-Tree 1.1.0 by Daniel Greenheck (github.com/dgreenheck/ez-tree), its \"Aspen Medium\" preset with fewer, bigger leaf cards, scaled to the game; bark textures from EZ-Tree (Poly Haven and TextureCan originals) and its leaf textures, shrunk to WebP",
+      "license": "EZ-Tree and its leaf textures: MIT (Copyright (c) 2024 Daniel Greenheck); bark textures: CC0 1.0 (Poly Haven, TextureCan)"
+    },
+    {
+      "name": "tree-oak-large.glb",
+      "key": "sha256/ef3683c00d87d32f72479054d2999b7dc9beeb634ea23ae7e7cd06be649b3f16.glb",
+      "bytes": 828460,
+      "type": "model/gltf-binary",
+      "source": "Grown by scripts/trees.mjs with EZ-Tree 1.1.0 by Daniel Greenheck (github.com/dgreenheck/ez-tree), its \"Oak Large\" preset with fewer, bigger leaf cards, scaled to the game; bark textures from EZ-Tree (Poly Haven and TextureCan originals) and its leaf textures, shrunk to WebP",
+      "license": "EZ-Tree and its leaf textures: MIT (Copyright (c) 2024 Daniel Greenheck); bark textures: CC0 1.0 (Poly Haven, TextureCan)"
+    },
+    {
+      "name": "tree-oak-small.glb",
+      "key": "sha256/bf4464e82fd12c927e613da62f752e43cede65a6d8f1b8dbaf1824d90b28658e.glb",
+      "bytes": 405732,
+      "type": "model/gltf-binary",
+      "source": "Grown by scripts/trees.mjs with EZ-Tree 1.1.0 by Daniel Greenheck (github.com/dgreenheck/ez-tree), its \"Oak Small\" preset with fewer, bigger leaf cards, scaled to the game; bark textures from EZ-Tree (Poly Haven and TextureCan originals) and its leaf textures, shrunk to WebP",
+      "license": "EZ-Tree and its leaf textures: MIT (Copyright (c) 2024 Daniel Greenheck); bark textures: CC0 1.0 (Poly Haven, TextureCan)"
+    },
+    {
+      "name": "tree-oak.glb",
+      "key": "sha256/f026a5ae1e7c1f6892a421a81f029b6150631570f5158401fb4d5eae863f2a56.glb",
+      "bytes": 651324,
+      "type": "model/gltf-binary",
+      "source": "Grown by scripts/trees.mjs with EZ-Tree 1.1.0 by Daniel Greenheck (github.com/dgreenheck/ez-tree), its \"Oak Medium\" preset with fewer, bigger leaf cards, scaled to the game; bark textures from EZ-Tree (Poly Haven and TextureCan originals) and its leaf textures, shrunk to WebP",
+      "license": "EZ-Tree and its leaf textures: MIT (Copyright (c) 2024 Daniel Greenheck); bark textures: CC0 1.0 (Poly Haven, TextureCan)"
+    },
+    {
+      "name": "tree-pine-large.glb",
+      "key": "sha256/b14c980a4df5b9988b75f1fb44a320112302ce32a54433e695a821f6b43446cb.glb",
+      "bytes": 712352,
+      "type": "model/gltf-binary",
+      "source": "Grown by scripts/trees.mjs with EZ-Tree 1.1.0 by Daniel Greenheck (github.com/dgreenheck/ez-tree), its \"Pine Large\" preset with fewer, bigger leaf cards, scaled to the game; bark textures from EZ-Tree (Poly Haven and TextureCan originals) and its leaf textures, shrunk to WebP",
+      "license": "EZ-Tree and its leaf textures: MIT (Copyright (c) 2024 Daniel Greenheck); bark textures: CC0 1.0 (Poly Haven, TextureCan)"
+    },
+    {
+      "name": "tree-pine.glb",
+      "key": "sha256/f178e97f3aa23c8bc4ee32b5fa65ecaa36e38c3ecf5a0c779eff1c0aab6641fa.glb",
+      "bytes": 749872,
+      "type": "model/gltf-binary",
+      "source": "Grown by scripts/trees.mjs with EZ-Tree 1.1.0 by Daniel Greenheck (github.com/dgreenheck/ez-tree), its \"Pine Medium\" preset with fewer, bigger leaf cards, scaled to the game; bark textures from EZ-Tree (Poly Haven and TextureCan originals) and its leaf textures, shrunk to WebP",
+      "license": "EZ-Tree and its leaf textures: MIT (Copyright (c) 2024 Daniel Greenheck); bark textures: CC0 1.0 (Poly Haven, TextureCan)"
+    },
+    {
       "name": "truck.glb",
       "key": "sha256/3375dce6ac0ee2d7af2f5025be523759af5ba82d39baa4b0cc28c6c86a400d7f.glb",
       "bytes": 632564,

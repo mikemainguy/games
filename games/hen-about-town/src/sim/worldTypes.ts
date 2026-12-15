@@ -41,6 +41,8 @@ export interface World {
   readonly hen: Hen;
   /** The static boxes' meshes, in BOXES order, and the ground: the view dresses them. */
   readonly boxes: readonly { box: Box; mesh: Mesh }[];
+  /** The trees' trunks, in TREES order: hidden cylinders, each a static body. */
+  readonly trunks: readonly Mesh[];
   readonly ground: Mesh;
   readonly vehicles: readonly Vehicle[];
   /** The vehicle she's standing on, as of the last tick: it carries her. */

@@ -2,7 +2,7 @@ import { level1 } from "./level-1";
 import { BUILDING_KINDS } from "./buildingKinds";
 import type { Building, DeepPartial, Level, Spot } from "./types";
 
-export type { Building, Character, CharacterKind, DeepPartial, ItemKind, ItemSpec, Level, Spot } from "./types";
+export type { Building, Character, CharacterKind, DeepPartial, ItemKind, ItemSpec, Level, Spot, Tree } from "./types";
 
 /** Every day, in order. Add one by copying level-1.ts and listing it here. */
 export const LEVELS: readonly Level[] = [level1];
@@ -55,7 +55,7 @@ export function footprint({ kind, at, facing = 180 }: Building) {
   return { x0: at.x - across / 2, x1: at.x + across / 2, z0: at.z - deep / 2, z1: at.z + deep / 2 };
 }
 
-/** Buildings turned other than square, on top of each other, or standing on someone's spot (with a step to spare). */
+/** Buildings turned other than square, on top of each other, or standing on someone's spot (with a step to spare); trees growing through a building or on someone's spot. */
 function buildingProblems(level: Level): string[] {
   const problems: string[] = [];
   const feet = level.buildings.map(footprint);
@@ -74,6 +74,15 @@ function buildingProblems(level: Level): string[] {
       if (f.x0 < g.x1 && g.x0 < f.x1 && f.z0 < g.z1 && g.z0 < f.z1) problems.push(`${b.name} stands on ${level.buildings[j]!.name}`);
     });
     for (const [who, s] of spots) if (s.x > f.x0 - 1 && s.x < f.x1 + 1 && s.z > f.z0 - 1 && s.z < f.z1 + 1) problems.push(`${who} is inside ${b.name}`);
+  });
+  (level.trees ?? []).forEach((t, i) => {
+    const name = `tree ${i + 1} (${t.kind})`;
+    if (t.scale !== undefined && !(t.scale > 0)) problems.push(`${name} has scale ${t.scale}: it must be more than 0`);
+    level.buildings.forEach((b, j) => {
+      const f = feet[j]!;
+      if (t.at.x > f.x0 - 0.5 && t.at.x < f.x1 + 0.5 && t.at.z > f.z0 - 0.5 && t.at.z < f.z1 + 0.5) problems.push(`${name} grows through ${b.name}`);
+    });
+    for (const [who, s] of spots) if (Math.hypot(s.x - t.at.x, s.z - t.at.z) < 1) problems.push(`${who} is in ${name}'s trunk`);
   });
   return problems;
 }

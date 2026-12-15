@@ -14,6 +14,8 @@ describe("the dev town map's plan", () => {
     expect(kinds("character")).toHaveLength(LEVEL.characters.length);
     expect(kinds("chick")).toHaveLength(LEVEL.chicks.length);
     expect(kinds("feather")).toHaveLength(LEVEL.feathers!.length);
+    expect(kinds("tree")).toHaveLength(LEVEL.trees!.length);
+    expect(kinds("tree").every((m) => m.ring! > 0)).toBe(true);
     expect(kinds("item-from").map((m) => m.label)).toEqual(["mug 1? (8, -16)", "mug 2? (-24, -12)", "mug 3? (6, -30)"]);
     expect(kinds("character").find((m) => m.label.startsWith("Billy"))).toMatchObject({ ring: 12, label: "Billy (16, -20)" });
     expect(kinds("start")[0]).toMatchObject({ x: LEVEL.start.x, z: LEVEL.start.z });

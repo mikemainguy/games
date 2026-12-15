@@ -40,6 +40,35 @@ export const level1: Level = {
     { name: "the barn", kind: "barn", at: { x: 32, z: -31 }, facing: 0 },
   ],
 
+  // The trees (src/levels/treeKinds.ts): oak-small, oak, oak-large, ash, ash-large, aspen-small, aspen, pine,
+  // pine-large. Each is turned its own way unless `turn` (degrees) says; `scale` makes one bigger or smaller.
+  trees: [
+    // The farm: oaks and ashes in the field, pines by the fence line.
+    { kind: "oak", at: { x: -30, z: -15 } },
+    { kind: "pine-large", at: { x: -42, z: -27 } },
+    { kind: "pine", at: { x: -22, z: -36 } },
+    { kind: "oak-large", at: { x: 12, z: -16 } },
+    { kind: "ash-large", at: { x: 20, z: -32 } },
+    { kind: "oak", at: { x: 44, z: -14 } },
+    { kind: "pine", at: { x: -50, z: -12 } },
+    { kind: "pine-large", at: { x: 50, z: -36 } },
+    // The yards between the roads.
+    { kind: "aspen-small", at: { x: -30, z: 14 } },
+    { kind: "oak-small", at: { x: -8, z: 9 } },
+    { kind: "aspen", at: { x: 31, z: 12 } },
+    { kind: "aspen-small", at: { x: 52, z: 12 } },
+    { kind: "ash", at: { x: -48, z: 26 } },
+    { kind: "oak-small", at: { x: 12, z: 26 } },
+    { kind: "aspen-small", at: { x: -8, z: 26 } },
+    // North of Elm Lane.
+    { kind: "ash", at: { x: -34, z: 42 } },
+    { kind: "oak", at: { x: -8, z: 44 } },
+    { kind: "pine", at: { x: 8, z: 56 } },
+    { kind: "oak-large", at: { x: 44, z: 42 } },
+    { kind: "pine-large", at: { x: 54, z: 54 } },
+    { kind: "ash-large", at: { x: -50, z: 52 } },
+  ],
+
   chicks: [
     { x: 6, z: 12 }, // a front yard
     { x: -12, z: 37 }, // the far side of Elm Lane

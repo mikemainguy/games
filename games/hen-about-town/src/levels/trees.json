@@ -1,0 +1,56 @@
+{
+  "oak-small": {
+    "h": 4.5,
+    "trunk": 0.1,
+    "clear": 0.82,
+    "crown": 1.99
+  },
+  "oak": {
+    "h": 7,
+    "trunk": 0.15,
+    "clear": 0.76,
+    "crown": 3.07
+  },
+  "oak-large": {
+    "h": 9,
+    "trunk": 0.26,
+    "clear": 0.55,
+    "crown": 4.42
+  },
+  "ash": {
+    "h": 7.5,
+    "trunk": 0.19,
+    "clear": 0.94,
+    "crown": 3.08
+  },
+  "ash-large": {
+    "h": 9.5,
+    "trunk": 0.29,
+    "clear": 1.73,
+    "crown": 4.48
+  },
+  "aspen-small": {
+    "h": 5,
+    "trunk": 0.05,
+    "clear": 1.8,
+    "crown": 1.47
+  },
+  "aspen": {
+    "h": 8,
+    "trunk": 0.08,
+    "clear": 3.45,
+    "crown": 1.9
+  },
+  "pine": {
+    "h": 7.5,
+    "trunk": 0.15,
+    "clear": 0.35,
+    "crown": 2.36
+  },
+  "pine-large": {
+    "h": 10,
+    "trunk": 0.18,
+    "clear": 0.86,
+    "crown": 3.33
+  }
+}

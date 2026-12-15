@@ -2,7 +2,7 @@
  * Puddleford, slice 1 (SPEC.md, dec-9p1a1zy): the neighbourhood as plain data. x is east, z north, metres.
  * The sim builds its static bodies from these boxes and the view dresses the same boxes, so looks and physics match.
  */
-import { type Building, LEVEL, type Spot, footprint } from "../levels";
+import { type Building, LEVEL, type Spot, type Tree, footprint } from "../levels";
 import { BUILDING_KINDS, type BuildingKind } from "../levels/buildingKinds";
 
 export interface Vec2 {
@@ -128,5 +128,7 @@ export const START: Vec3 = standing(LEVEL.start);
 export const START_FACING = ((LEVEL.start.facing ?? 0) * Math.PI) / 180;
 /** Where the lost chicks wait. */
 export const CHICK_SPOTS: Vec3[] = LEVEL.chicks.map(standing);
+/** The town's trees (the level's `trees`): the sim gives each trunk a body, the view grows the tree over it. */
+export const TREES: readonly Tree[] = LEVEL.trees ?? [];
 /** Where the day's feathers lie. */
 export const FEATHER_SPOTS: readonly Vec3[] = (LEVEL.feathers ?? []).map(standing);

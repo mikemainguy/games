@@ -8,11 +8,12 @@ import { type Effects, createEffects } from "./effects";
 import { type HenView, createHenView } from "./henView";
 import { type Items, createItems } from "./items";
 import { createPlumes } from "./plumes";
-import { FEATHER_SPOTS } from "../sim/layout";
+import { FEATHER_SPOTS, TREES } from "../sim/layout";
 import { type Looks, createLooks } from "./looks";
 import { type Markers, createMarkers } from "./markers";
 import { type Neighbours, createNeighbours } from "./neighbours";
 import { createNature } from "./nature";
+import { type TreeFiles, createTrees } from "./trees";
 import { createStreets } from "./streets";
 import { type Town, dressTown } from "./town";
 import type { BuildingFiles } from "./buildings";
@@ -27,6 +28,8 @@ export interface Models {
   vehicles?: VehicleFiles;
   /** The western pack: one file per kind of building the day's level has. */
   buildings?: BuildingFiles;
+  /** EZ-Tree's trees (scripts/trees.mjs): one file per kind the day's level has. */
+  trees?: TreeFiles;
 }
 
 export interface ViewOptions {
@@ -91,6 +94,7 @@ export function createView(scene: Scene, { canvas, models = {}, textureSize, sha
   const rig = createCameraRig(camera, createSightline(scene, focus));
   const glance = createGlance();
   const nature = createNature(scene, looks);
+  const trees = createTrees(scene, TREES, models.trees ?? {}, looks);
   const streets = createStreets(scene, looks);
   const hen = createHenView(scene, looks, models.hen);
   const neighbours = createNeighbours(scene, looks, models.animals ?? {});
@@ -137,7 +141,7 @@ export function createView(scene: Scene, { canvas, models = {}, textureSize, sha
       return glance.active;
     },
     dispose() {
-      for (const x of [town, vehicles, chicks, streets, nature, hen, neighbours, items, plumes, markers, effects]) x?.dispose();
+      for (const x of [town, vehicles, chicks, streets, nature, trees, hen, neighbours, items, plumes, markers, effects]) x?.dispose();
       shadow?.dispose();
     },
   };

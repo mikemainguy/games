@@ -1,4 +1,5 @@
 import { LEVEL, type Level, type Spot } from "../levels";
+import { treeShape } from "../levels/treeKinds";
 import { ITEMS, whereIs } from "../sim/errands";
 import { BOUNDS, BOXES, type Box, PLACES, ROADS } from "../sim/layout";
 import { KINDS, LANES, xOf } from "../sim/traffic";
@@ -18,13 +19,13 @@ export interface Area {
   z1: number;
 }
 
-export type MarkKind = "start" | "coop" | "character" | "chick" | "feather" | "item-from" | "item-to" | "now-hen" | "now-chick" | "now-item" | "now-feather" | "now-wanderer";
+export type MarkKind = "start" | "coop" | "character" | "chick" | "feather" | "tree" | "item-from" | "item-to" | "now-hen" | "now-chick" | "now-item" | "now-feather" | "now-wanderer";
 export interface Mark {
   kind: MarkKind;
   label: string;
   x: number;
   z: number;
-  /** A circle round it (a wanderer's range), metres. */
+  /** A circle round it (a wanderer's range, a tree's crown), metres. */
   ring?: number;
 }
 
@@ -53,6 +54,7 @@ export function levelPlan(level: Level = LEVEL, boxes: readonly Box[] = BOXES): 
     ...level.characters.map((c): Mark => ({ kind: "character", label: `${c.name} ${named(c.at)}`, ...c.at, ...(c.wander !== undefined && { ring: c.wander }) })),
     ...level.chicks.map((s, i): Mark => ({ kind: "chick", label: `chick ${i + 1} ${named(s)}`, ...s })),
     ...(level.feathers ?? []).map((s, i): Mark => ({ kind: "feather", label: `feather ${i + 1} ${named(s)}`, ...s })),
+    ...(level.trees ?? []).map((t): Mark => ({ kind: "tree", label: `${t.kind} ${named(t.at)}`, ...t.at, ring: treeShape(t.kind, t.scale).crown })),
   ];
   for (const item of level.items) {
     const froms = [item.from].flat();

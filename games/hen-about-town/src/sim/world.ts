@@ -11,12 +11,13 @@ import { createHullMesh, hullBody } from "./buildingBodies";
 import { FLAP_RISE, flapStep, glide, rested } from "./flight";
 import { HEN_RADIUS, WALK_SPEED, createHen } from "./hen";
 import { clampInput } from "./input";
-import { BOUNDS, BOXES, CHICK_SPOTS, FEATHER_SPOTS, START, type Vec3, groundAt, nearestSidewalk } from "./layout";
+import { BOUNDS, BOXES, CHICK_SPOTS, FEATHER_SPOTS, START, TREES, type Vec3, groundAt, nearestSidewalk } from "./layout";
 import { hopOff, nearEdge, sortContacts } from "./ride";
 import { signalAt } from "./signal";
 import { LANES, type Traffic, type Vehicle, createTraffic } from "./traffic";
 import { GETUP_TICKS } from "./tumble";
 import { createVehicleBodies, velocityOf } from "./vehicleBodies";
+import { createTrunks } from "./treeBodies";
 import { createWanderers } from "./wanderers";
 import { SETTINGS } from "../settings";
 import type { Phase, World, WorldEvents, WorldOptions } from "./worldTypes";
@@ -49,6 +50,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
     solid(mesh);
     return { box, mesh };
   });
+  const trunks = createTrunks(scene, TREES, SETTINGS.ground.friction);
 
   const hen = createHen(scene, START, movement);
   const traffic: Traffic = createTraffic(createRng(seed));
@@ -84,6 +86,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
   return {
     hen,
     boxes,
+    trunks: trunks.meshes,
     ground,
     vehicles: traffic.vehicles,
     get riding() {
@@ -173,6 +176,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
       wanderers.dispose();
       bodies.dispose();
       for (const s of statics) s.dispose();
+      trunks.dispose();
       ground.dispose();
       for (const { mesh } of boxes) mesh.dispose();
     },
