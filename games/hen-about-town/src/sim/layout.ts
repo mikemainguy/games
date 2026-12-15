@@ -52,6 +52,14 @@ export const ROADS = [MILL_ROAD, ELM_LANE];
 export const CROSSWALK = { x0: -2, x1: 2 } as const;
 export const STOP_GAP = 2;
 
+/**
+ * Her yard: a low picket fence all the way round the coop (dec-249rwh8), with a gate in its north side, in front of the coop
+ * door. The gate (gate.ts) hangs from its west post and swings only inward. A chick is home while it's in the yard.
+ */
+export const YARD = { x0: -15, x1: -5, z0: -29.5, z1: -19, height: 0.6, gate: { x0: -10.75, x1: -9.25 } } as const;
+/** Is `p` inside her yard's fence? */
+export const inYard = (p: Vec2) => p.x > YARD.x0 && p.x < YARD.x1 && p.z > YARD.z0 && p.z < YARD.z1;
+
 const box = (name: string, kind: BoxKind, x0: number, x1: number, z0: number, z1: number, y1: number, y0 = 0): Box => ({ name, kind, x0, x1, y0, y1, z0, z1 });
 const W = BOUNDS.x1 + 6;
 
@@ -70,6 +78,7 @@ export const BOXES: Box[] = [
   box("farm fence west", "fence", -BOUNDS.x1, -2.5, -7.1, -6.9, 0.8),
   box("farm fence east", "fence", 2.5, BOUNDS.x1, -7.1, -6.9, 0.8),
   box("coop", "coop", -12.5, -7.5, -27, -23, 2.6),
+  ...yardFence(),
   // The suburb block between the roads.
   box("Barnaby's fence west", "fence", -27, -22, 7.9, 8.1, 0.6),
   box("Barnaby's fence east", "fence", -18, -13, 7.9, 8.1, 0.6),
@@ -86,6 +95,18 @@ export const BOXES: Box[] = [
   box("bound south", "bound", BOUNDS.x0, BOUNDS.x1, BOUNDS.z0 - 1, BOUNDS.z0, 4),
   box("bound north", "bound", BOUNDS.x0, BOUNDS.x1, BOUNDS.z1, BOUNDS.z1 + 1, 4),
 ];
+
+/** The yard's fence: its four sides, the north one either side of the gate. */
+function yardFence(): Box[] {
+  const [{ x0, x1, z0, z1, height: h, gate }, t] = [YARD, 0.05];
+  return [
+    box("yard fence west", "fence", x0 - t, x0 + t, z0, z1, h),
+    box("yard fence east", "fence", x1 - t, x1 + t, z0, z1, h),
+    box("yard fence south", "fence", x0 - t, x1 + t, z0 - t, z0 + t, h),
+    box("yard fence north west", "fence", x0 - t, gate.x0, z1 - t, z1 + t, h),
+    box("yard fence north east", "fence", gate.x1, x1 + t, z1 - t, z1 + t, h),
+  ];
+}
 
 /** The top of whatever is under (x, z), within `pad` of it, and no higher than `below` (so a wall beside her isn't her floor): 0 is the ground. */
 export function groundAt(x: number, z: number, pad = 0, below = Infinity, boxes: readonly Box[] = BOXES): number {

@@ -90,5 +90,7 @@ export const DAY_ROUTE: Leg[] = [
   { to: [0, -9] },
   { meet: "billy" }, // Billy: the can, wherever he's wandered
   { fetch: 4 }, // the mug, wherever it is today
-  { to: [-10, -21] }, // home: the mug, and the chicks
+  { to: [-3, -17] }, // round her yard's fence (the mug can be out in the field, south-east)
+  { to: [-10, -17] }, // her yard's gate
+  { to: [-10, -21] }, // through it, home: the mug, and the chicks
 ];

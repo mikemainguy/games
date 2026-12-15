@@ -15,7 +15,7 @@ Mabel the hen runs the day's errands around the little town of Puddleford, which
 1. Read the errand: what Mabel carries (in her beak), and who it's for.
 2. Find a way across: wait for the crosswalk's walk sign, time a gap, or flap over a fence or a car.
 3. Hand it over. The neighbour says a line, and may hand over something else to take on.
-4. Gather the lost chicks on the way, and lead them home to the coop in a line.
+4. Gather the lost chicks on the way, and lead them home to the coop in a line, through the gate into her yard.
 
 ## Controls
 
@@ -46,7 +46,7 @@ One neighbourhood, laid out on x (east) and z (north), in metres:
 
 | Place | Where | What's there |
 |---|---|---|
-| The farm edge | south of Mill Road | Mabel's coop (home), grass, a low farm fence with a gate gap by the crosswalk |
+| The farm edge | south of Mill Road | Mabel's coop (home) in its fenced yard (a picket fence all round, a hinged gate in front of the coop door), grass, a low farm fence with a gate gap by the crosswalk |
 | Mill Road | z −3.5..3.5 | Two lanes (eastbound in the south lane), sidewalks with a curb, a crosswalk at x 0 with a signal |
 | Main street | between the two roads | The general store (Barnaby the rooster's), hotel, bank, saloon and sheriff's office; hedges and low walls |
 | Elm Lane | z 30..36 | The quiet side street: two narrower lanes, slow and rare cars, no signal |
@@ -63,7 +63,8 @@ Invisible walls keep Mabel within the neighbourhood; the roads run on past them 
 | The level's buildings (a western main street: store, hotel, bank, saloon, sheriff, church…) | static convex hulls, their models over them | She walks into their walls and lands on their real roofs; the feather slides off them |
 | The level's trees (oaks, ashes, aspens, pines, in sizes) | a static cylinder per trunk; no body in the crown | She bumps into trunks and flies through the leaves |
 | Vehicles | animated (kinematic) bodies the traffic moves: each file's simplified collision shell (about 300 triangles), or its kind's box without one | Cars, trucks and tractors drive their lane, keep their distance, stop for the red light, and brake (and honk) for a hen or chick in the lane when the driver notices. Solid: she stands on them and is stopped by their sides |
-| Chicks | kinematic points; a ball (sphere, 0.1 kg) while one rolls after a hit, on the town's boxes only (`chickRolls.ts`) | Lost until Mabel comes near on her feet, then follow her trail in a line. The line stops when she flaps (they can't follow her up): followers wait where they are, or run off the road first, till she comes back for them. Scatter when she's bumped; roll when hit themselves; home at the coop |
+| Chicks | dynamic pucks (sphere, 0.07 m, 0.1 kg) that walk by pushes and hop up curbs; freed to roll after a hit, on the town's boxes only (`chickBodies.ts`) | Lost until Mabel comes near on her feet, then follow her trail in a line. Left anywhere (where they were lost, where the line stopped, the sidewalk they ran to, home), they potter about within a few steps of it. The line stops when she flaps (they can't follow her up): followers wait where they are, or run off the road first, till she comes back for them. Scatter when she's bumped; roll when hit themselves. Home while they're in her yard: one that gets out is lost again. Fences and the gate stop them, and she can shove them |
+| Her yard's gate | a dynamic panel on a hinge (a 6DoF joint), stiff with friction (`gate.ts`) | Swings only inward: she pushes it open going in, and from inside can only push it shut, so she flaps over the fence to leave. It stays where it's pushed, and a chick can't shift it |
 | Barnaby, Gertrude | none | Stand in their yards; take a delivery and give the next |
 
 ## Flight

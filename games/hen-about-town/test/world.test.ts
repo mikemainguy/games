@@ -2,6 +2,7 @@ import { assertDeterministic, createHeadlessScene, poseOf, runTicks } from "@g/t
 import { describe, expect, it } from "vitest";
 import type { Input } from "../src/sim/input";
 import { type World, createWorld } from "../src/sim/world";
+import { YARD, inYard } from "../src/sim/layout";
 import { front } from "../src/sim/traffic";
 import { DAY_ROUTE, routePlayer } from "./player";
 
@@ -96,6 +97,30 @@ describe("Hen About Town: a day", () => {
     expect(run.events).toContain("pickedUp0"); // walked back and took it again
     expect(run.errands.carrying).toBe(true);
     expect(run.bumps).toBe(0);
+  });
+
+  it("lets her into her yard through the gate, and out again only over the fence, with a flap or two", async () => {
+    const inside = routePlayer([{ to: [-10, -17] }, { to: [-10, -21.5] }, { to: [-13, -21.5] }]);
+    let [wasIn, gate, flaps, last] = [false, 0, 0, { x: 0, z: 0 }];
+    const player: Player = (world, t) => {
+      if (!wasIn) {
+        wasIn = inYard(world.hen.feet()) && world.hen.feet().x < -12.5; // in, and over by the fence west of the gate (she left it open)
+        gate = Math.abs(world.gate.rotationQuaternion!.y);
+        return inside(world);
+      }
+      // North at the fence, well clear of the open gate: up as she reaches it, then again at the top of her rise.
+      const at = world.hen.feet();
+      last = at;
+      const flap = at.z > -20.2 && flaps < 2 && t % 24 === 0 && (flaps === 0 || world.hen.velocity.y < 0.5);
+      if (flap) flaps++;
+      return { x: (-13 - at.x) * 0.5, z: 1, flap };
+    };
+    await play(1, player, 60 * 12);
+    expect(wasIn).toBe(true);
+    expect(gate).toBeGreaterThan(0.3); // she pushed it open, going in
+    expect(flaps).toBe(2);
+    expect(last.z).toBeGreaterThan(YARD.z1 + 0.5); // over the fence and out
+    expect(inYard(last)).toBe(false);
   });
 
   it("is deterministic", async () => {

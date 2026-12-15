@@ -1,12 +1,8 @@
 import { type InstancedMesh, type Mesh, MeshBuilder, Quaternion, type Scene, TransformNode, Vector3 } from "@babylonjs/core";
-import { CHICK_RADIUS } from "../sim/chickRolls";
+import { CHICK_RADIUS } from "../sim/chickBodies";
 import type { Chick } from "../sim/chicks";
-import { PLACES } from "../sim/layout";
 import type { Looks } from "./looks";
 import { easeAngle, follow } from "./pose";
-
-/** Home, the chicks stand in a row by the coop door. */
-export const homeSpot = (i: number) => ({ x: PLACES.coop.x - 1.2 + i * 0.5, y: 0, z: PLACES.coop.z - 0.6 });
 
 /** Its body's middle, above its feet: where a rolling chick's ball is. */
 const MIDDLE = new Vector3(0, 0.065, 0);
@@ -55,14 +51,14 @@ export function createChickModels(scene: Scene, looks: Looks, count: number): Ch
           return;
         }
         m.node.rotationQuaternion = null;
-        const at = c.state === "home" ? homeSpot(i) : c;
+        const at = c;
         const dx = at.x - m.last.x;
         const dz = at.z - m.last.z;
         const moving = Math.hypot(dx, dz) > 0.002;
         if (moving) m.yaw = easeAngle(m.yaw, Math.atan2(dx, dz), follow(ms, 60));
         m.hop = moving ? m.hop + ms / 1000 : 0;
         m.node.position.set(at.x, at.y + Math.abs(Math.sin(m.hop * 14)) * 0.05, at.z);
-        m.node.rotation.y = c.state === "home" ? Math.PI : m.yaw;
+        m.node.rotation.y = m.yaw;
         m.last = { x: at.x, z: at.z };
       });
     },

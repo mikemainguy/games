@@ -6,7 +6,7 @@ import { CROSSWALK, MILL_ROAD, type Vec3, distance2 } from "../sim/layout";
 import type { Signal } from "../sim/signal";
 
 export const BUMP_LINES = ["Bwaak!", "Feathers everywhere!", "Oof. Nobody saw that.", "Rude!"] as const;
-export const CHICK_LINES = { joined: "Peep! A chick joins your line.", home: "Home safe: in you go.", bumped: "Peep! A chick goes tumbling." } as const;
+export const CHICK_LINES = { joined: "Peep! A chick joins your line.", home: "Home safe: in you go.", strayed: "Peep! A chick has got out of the yard.", bumped: "Peep! A chick goes tumbling." } as const;
 
 /** Who has it, in words: a character's name, or her coop. */
 const whose = (id: string) => (id === "coop" ? "your coop" : (LEVEL.characters.find((c) => c.id === id)?.name ?? id));

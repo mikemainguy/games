@@ -80,16 +80,34 @@ const DEFAULTS = {
     joinRadius: 1.4,
     /** Following, each keeps this far behind the one before, along her trail. */
     spacing: 0.55,
-    /** At the coop door, the line goes in. */
-    homeRadius: 2.5,
     /** Running for the sidewalk; and following, hurrying to keep up. */
     speed: 3.5,
     catchUp: 6,
     /** A vehicle hits a chick this near it. */
     hitRadius: 0.12,
+    /**
+     * Each chick is a physics body all the time (pri-zwekg6t): a ball that walks by pushes, as she does, so fences, the
+     * gate and she stop it. `grip` is how much its walking velocity can change a tick (m/s), and it hops (`hop`, m/s up)
+     * onto a curb or anything up to `step` m higher in front of it.
+     */
+    body: { grip: 0.25, hop: 1.9, step: 0.2 },
+    /**
+     * Left anywhere (where it was lost, where she flapped off, the sidewalk it ran to, home in the yard), a chick
+     * potters about within `radius` m of that spot: walks to a spot picked at random (`speed`), rests `rest` seconds
+     * (least, most), and picks another. Further than that from it, it heads back at `back`. Ticks before it gives up
+     * on a spot it can't reach.
+     */
+    wander: { radius: 1.5, speed: 0.5, back: 1.5, rest: [0.8, 3.5] as [number, number], giveUpTicks: 60 * 4 },
     /** Hit, a chick rolls as a ball: its size and weight, knock (times hers: along and aside, and up) and rolling resistance. */
     roll: { radius: 0.07, mass: 0.1, friction: 0.6, bounce: 0.3, knockAside: 2.6, knockUp: 0.6, damping: { spin: 3, speed: 1 } },
   },
+
+  /**
+   * The gate in her yard's fence (layout.ts YARD, gate.ts): a hinged panel, `size` m (width, height, thickness) and
+   * `mass` kg, that swings only inward, up to `opens` degrees. Its hinge's `friction` (N·m) holds it wherever it's
+   * pushed: she shoves it open easily, but a chick pushes too weakly to shift it. `damping` slows its swing.
+   */
+  gate: { size: { width: 1.44, height: 0.55, thick: 0.05 }, mass: 5, opens: 95, friction: 3, damping: 1 },
 
   /** Neighbours who wander (a level's `wander`): their body, how they stroll, and how near she stops them. */
   wander: {

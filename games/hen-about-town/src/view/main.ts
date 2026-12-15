@@ -89,6 +89,7 @@ const newDay = () => {
   });
   world.events.on("chickJoined", () => toasts.show(CHICK_LINES.joined, 2500));
   world.events.on("chickHome", () => toasts.show(CHICK_LINES.home, 2500));
+  world.events.on("chickStrayed", () => toasts.show(CHICK_LINES.strayed, 3000));
   world.events.on("chickBumped", () => toasts.show(CHICK_LINES.bumped, 2500));
 };
 newDay();

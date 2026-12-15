@@ -1,7 +1,7 @@
 import { createRng } from "@g/core";
 import { describe, expect, it } from "vitest";
-import { type Chick, alongTrail, chickStep, chicksHome, createChicks, recordTrail, scatter } from "../src/sim/chicks";
-import { MILL_ROAD, PLACES } from "../src/sim/layout";
+import { alongTrail } from "../src/sim/chicks";
+import { MILL_ROAD } from "../src/sim/layout";
 import { KINDS, LANES, type Lane, type Vehicle, createTraffic, obstacleAhead, stopsForLight } from "../src/sim/traffic";
 
 const lane: Lane = { ...LANES[0]!, gap: [3, 3.5], trucks: 0, tractors: 0 };
@@ -51,37 +51,9 @@ describe("traffic", () => {
 });
 
 describe("chicks", () => {
-  const feet = { x: 0, y: 0, z: 0 };
-  it("join her when she comes near, then follow her trail in a line", () => {
-    const chicks = createChicks([{ x: 1, y: 0, z: 0 }, { x: 1.2, y: 0, z: 0.2 }, { x: 30, y: 0, z: 0 }]);
-    const trail: typeof feet[] = [];
-    expect(chickStep(chicks, feet, trail, 1 / 60)).toEqual([{ type: "joined", chick: 0 }, { type: "joined", chick: 1 }]);
-    for (let z = 0; z <= 5; z += 0.05) {
-      recordTrail(trail, { x: 0, y: 0, z }, 40);
-      chickStep(chicks, { x: 0, y: 0, z }, trail, 1 / 60);
-    }
-    for (let i = 0; i < 60; i++) chickStep(chicks, { x: 0, y: 0, z: 5 }, trail, 1 / 60);
-    expect(chicks[0]!.z).toBeCloseTo(5 - 0.55, 1);
-    expect(chicks[1]!.z).toBeCloseTo(5 - 1.1, 1);
-    expect(chicks[2]!.state).toBe("lost");
-  });
-
-  it("walks back along the trail, or to its end", () => {
+  it("walk back along the trail, or to its end", () => {
     const trail = [{ x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }];
     expect(alongTrail(trail, { x: 0, y: 0, z: 2 }, 1.5)).toEqual({ x: 0, y: 0.5, z: 0.5 });
     expect(alongTrail(trail, { x: 0, y: 0, z: 2 }, 9)).toEqual({ x: 0, y: 1, z: 0 });
-  });
-
-  it("scatter to the sidewalk on a bump, wait there, and go home at the coop", () => {
-    const chicks: Chick[] = createChicks([{ x: 0, y: 0, z: -1 }]);
-    chickStep(chicks, { x: 0, y: 0, z: -1.5 }, [], 1 / 60);
-    scatter(chicks);
-    expect(chicks[0]).toMatchObject({ state: "scattered", to: { z: MILL_ROAD.z0 - 0.3 } });
-    for (let i = 0; i < 120; i++) chickStep(chicks, { x: 30, y: 0, z: 20 }, [], 1 / 60);
-    expect(chicks[0]).toMatchObject({ state: "scattered", z: MILL_ROAD.z0 - 0.3 });
-    chickStep(chicks, chicks[0]!, [], 1 / 60);
-    expect(chicks[0]!.state).toBe("following");
-    expect(chickStep(chicks, PLACES.coop, [], 1 / 60)).toEqual([{ type: "home", chick: 0 }]);
-    expect(chicksHome(chicks)).toBe(true);
   });
 });

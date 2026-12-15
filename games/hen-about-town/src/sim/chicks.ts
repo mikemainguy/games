@@ -1,33 +1,83 @@
-import { PLACES, ROADS, type Vec3, distance2, groundAt, nearestSidewalk } from "./layout";
+import type { Rng } from "@g/core";
+import { BOXES, PLACES, ROADS, type Vec3, distance2, groundAt, inYard, nearestSidewalk } from "./layout";
 import { SETTINGS } from "../settings";
 
 /** A chick joins her line when she comes this near, on its level. */
 export const JOIN_RADIUS = SETTINGS.chicks.joinRadius;
 /** Following, each chick keeps this far behind the one before, along her trail. */
 export const SPACING = SETTINGS.chicks.spacing;
-/** At the coop door, the line goes in: home. */
-export const HOME_RADIUS = SETTINGS.chicks.homeRadius;
 export const CHICK_SPEED = SETTINGS.chicks.speed;
 /** Following, they hurry to keep up. */
 export const CATCH_UP = SETTINGS.chicks.catchUp;
 /** Her trail is sampled every this far. */
 export const TRAIL_STEP = 0.2;
+/** Left somewhere, a chick potters about near it (settings.ts `chicks.wander`). */
+export const WANDER = SETTINGS.chicks.wander;
 
-/** Rolling: knocked over by a vehicle, a ball till it lies still (chickRolls.ts). */
+/**
+ * Rolling: knocked over by a vehicle, a ball till it lies still (chickBodies.ts). Home: in her yard (layout.ts YARD);
+ * one that gets out is lost again, there.
+ */
 export type ChickState = "lost" | "following" | "scattered" | "rolling" | "home";
 
+/**
+ * A chick. Its body (chickBodies.ts) says where it is; these rules only say where it's going (`to`) and how fast
+ * (`speed`): its body walks it there, and fences, the gate and she can stop it (pri-zwekg6t).
+ */
 export interface Chick {
   x: number;
   y: number;
   z: number;
   state: ChickState;
-  /** Scattered: the sidewalk it's running to. */
+  /** Where it was left (where it was lost, where the line stopped, the sidewalk it ran to, its spot at home): it stays near. */
+  left: Vec3;
+  /** Where it's walking to, and how fast (m/s); none, it stands. */
   to?: Vec3;
+  speed: number;
+  /** Pottering about: ticks it rests before it picks another spot, and ticks it's been walking to this one. */
+  rest: number;
+  walked: number;
   /** Rolling: how it's turned, a quaternion (x, y, z, w). */
   turn?: readonly [number, number, number, number];
 }
 
-export const createChicks = (spots: readonly Vec3[]): Chick[] => spots.map((s) => ({ ...s, state: "lost" }));
+export const createChicks = (spots: readonly Vec3[]): Chick[] => spots.map((s) => ({ ...s, state: "lost", left: { ...s }, speed: 0, rest: 0, walked: 0 }));
+
+/** Home, each chick has its own spot in the yard, in a row by the coop door. */
+export const homeSpot = (i: number): Vec3 => ({ x: PLACES.coop.x - 1.2 + i * 0.5, y: 0, z: PLACES.coop.z - 0.6 });
+
+const nearRoad = (p: { z: number }, margin: number) => ROADS.some((r) => p.z > r.z0 - margin && p.z < r.z1 + margin);
+/** Clear of everything but sidewalks (and not in the road): somewhere a chick can stand. */
+const clear = (x: number, z: number) =>
+  !nearRoad({ z }, 0.8) && !BOXES.some((b) => b.kind !== "sidewalk" && x > b.x0 - 0.3 && x < b.x1 + 0.3 && z > b.z0 - 0.3 && z < b.z1 + 0.3);
+
+/** A spot to potter to: within `radius` of `left`, clear, and on the same side of her yard's fence; or `left` itself. */
+export function wanderSpot(rng: Rng, left: Vec3, radius: number): Vec3 {
+  const home = inYard(left);
+  for (let tries = 0; tries < 8; tries++) {
+    const [angle, r] = [rng.range(0, Math.PI * 2), radius * Math.sqrt(rng.next())];
+    const [x, z] = [left.x + Math.sin(angle) * r, left.z + Math.cos(angle) * r];
+    if (clear(x, z) && inYard({ x, z }) === home) return { x, y: groundAt(x, z), z };
+  }
+  return { ...left };
+}
+
+/** Left somewhere: back to it if it's strayed far, else to a spot near it now and then, resting between. */
+function potter(c: Chick, rng: Rng | undefined, hurry: number): void {
+  if (distance2(c, c.left) > WANDER.radius + 0.5) {
+    [c.to, c.speed, c.rest] = [c.left, hurry, 0];
+    return;
+  }
+  if (c.to && distance2(c, c.to) > 0.12 && ++c.walked < WANDER.giveUpTicks) return; // on its way
+  if (c.to) [c.to, c.walked, c.rest] = [undefined, 0, rng ? Math.round(rng.range(WANDER.rest[0], WANDER.rest[1]) * 60) : 0];
+  if (!rng || c.rest-- > 0) return;
+  [c.to, c.speed] = [wanderSpot(rng, c.left, WANDER.radius), WANDER.speed];
+}
+
+/** Left here: it stays near. */
+function leave(c: Chick, at: Vec3): void {
+  [c.left, c.to, c.walked, c.rest] = [{ ...at }, undefined, 0, 0];
+}
 
 /** Where she's been, newest first: following chicks walk it, hops and all. */
 export function recordTrail(trail: Vec3[], feet: Vec3, keep: number): void {
@@ -53,46 +103,40 @@ export function alongTrail(trail: readonly Vec3[], feet: Vec3, distance: number)
   return { ...from };
 }
 
-function moveTo(c: Chick, to: Vec3, speed: number, dt: number): boolean {
-  const d = distance2(c, to);
-  const k = d <= speed * dt ? 1 : (speed * dt) / d;
-  c.x += (to.x - c.x) * k;
-  c.z += (to.z - c.z) * k;
-  return k === 1;
-}
-
-export type ChickEvent = { type: "joined" | "home"; chick: number };
+export type ChickEvent = { type: "joined" | "home" | "strayed"; chick: number };
 
 /**
- * One tick for the chicks: lost ones join her (only while she's on her feet: `grounded`), followers walk her trail,
- * scattered ones run for the sidewalk, and at the coop the line goes home. A rolling one is the physics' till it stops.
+ * One tick of the chicks' rules: where each is going. Lost ones join her (only while she's on her feet: `grounded`);
+ * followers walk her trail, and are home once they're in her yard; one that gets out of it is lost again. Left
+ * anywhere, a chick potters about near where it was left (`rng`; without it, they stand). A rolling one is the
+ * physics' till it stops.
  */
-export function chickStep(chicks: Chick[], feet: Vec3, trail: readonly Vec3[], dt: number, grounded = true): ChickEvent[] {
+export function chickStep(chicks: Chick[], feet: Vec3, trail: readonly Vec3[], _dt: number, grounded = true, rng?: Rng): ChickEvent[] {
   const events: ChickEvent[] = [];
-  const atHome = distance2(feet, PLACES.coop) < HOME_RADIUS;
   let slot = 0;
   chicks.forEach((c, i) => {
-    if (c.state === "home" || c.state === "rolling") return;
+    if (c.state === "rolling") return;
+    if (c.state === "home") {
+      if (inYard(c)) return potter(c, rng, WANDER.back);
+      c.state = "lost"; // out of the yard: lost again, here
+      leave(c, c);
+      events.push({ type: "strayed", chick: i });
+    }
     if (c.state === "following") {
-      if (atHome) {
+      if (inYard(c)) {
         c.state = "home";
+        leave(c, homeSpot(i));
         events.push({ type: "home", chick: i });
         return;
       }
-      const to = alongTrail(trail, feet, ++slot * SPACING);
-      moveTo(c, to, CATCH_UP, dt);
-      c.y = to.y;
+      [c.to, c.speed] = [alongTrail(trail, feet, ++slot * SPACING), CATCH_UP];
       return;
     }
-    if (c.state === "scattered" && c.to) {
-      if (moveTo(c, c.to, CHICK_SPEED, dt)) c.to = undefined;
-      c.y = groundAt(c.x, c.z, 0, c.y + 0.3);
-    }
+    potter(c, rng, c.state === "scattered" ? CHICK_SPEED : WANDER.back);
     if (grounded && distance2(c, feet) < JOIN_RADIUS && Math.abs(c.y - feet.y) < 0.8) {
       c.state = "following";
-      c.to = undefined;
+      [c.to, c.speed] = [alongTrail(trail, feet, ++slot * SPACING), CATCH_UP];
       events.push({ type: "joined", chick: i });
-      slot++;
     }
   });
   return events;
@@ -104,7 +148,8 @@ export function scatter(chicks: Chick[], only?: number): void {
     if (only !== undefined ? i !== only : c.state !== "following") return;
     const s = nearestSidewalk(c);
     c.state = "scattered";
-    c.to = { ...s, x: s.x + (i - 1) * 0.6 };
+    leave(c, { ...s, x: s.x + (i - 1) * 0.6 });
+    [c.to, c.speed] = [c.left, CHICK_SPEED];
   });
 }
 
@@ -115,7 +160,10 @@ export function strand(chicks: Chick[]): void {
   chicks.forEach((c, i) => {
     if (c.state !== "following") return;
     if (onRoad(c)) scatter(chicks, i);
-    else c.state = "lost";
+    else {
+      c.state = "lost";
+      leave(c, c); // it waits here for her to come back
+    }
   });
 }
 

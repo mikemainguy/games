@@ -1,5 +1,6 @@
 import { type InstancedMesh, type Mesh, MeshBuilder, type Scene, TransformNode } from "@babylonjs/core";
 import { type Box, ROOF } from "../sim/layout";
+import { GATE } from "../sim/gate";
 import type { World } from "../sim/world";
 import type { BuildingFiles } from "./buildings";
 import { createFence, createPicket } from "./fences";
@@ -17,7 +18,7 @@ export interface Town {
 }
 
 /**
- * Dresses the sim's boxes (sidewalks, fences, walls, hedges, the coop, the pond; a level's buildings, from their models) and adds what only
+ * Dresses the sim's boxes (sidewalks, fences, walls, hedges, the coop, the pond, and her yard's gate; a level's buildings, from their models) and adds what only
  * shows: roofs, windows and doors. The invisible walls stay invisible.
  */
 export function dressTown(scene: Scene, world: World, looks: Looks, buildings: BuildingFiles = {}): Town {
@@ -86,6 +87,9 @@ export function dressTown(scene: Scene, world: World, looks: Looks, buildings: B
         break;
     }
   }
+  // Her yard's gate: pickets and rails on its hidden panel, so they swing with its body.
+  const { width, height } = GATE.size;
+  made.push(...createFence(scene, looks, { name: "gate", kind: "fence", x0: -width / 2, x1: width / 2, y0: -height / 2, y1: height / 2, z0: -0.02, z1: 0.02 }, picket, world.gate));
   return {
     dispose() {
       for (const m of made) m.dispose();

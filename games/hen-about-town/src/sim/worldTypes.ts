@@ -25,6 +25,8 @@ export interface WorldEvents {
   featherSpent: { tick: number };
   chickJoined: { chick: number };
   chickHome: { chick: number };
+  /** A chick got out of her yard: lost again. */
+  chickStrayed: { chick: number };
   chickBumped: { chick: number };
   done: { tick: number; bumps: number };
 }
@@ -48,6 +50,8 @@ export interface World {
   /** The vehicle she's standing on, as of the last tick: it carries her. */
   readonly riding: Vehicle | undefined;
   readonly chicks: readonly Chick[];
+  /** Her yard's gate (gate.ts): a hidden panel, a dynamic body on its hinge. The view draws pickets over it. */
+  readonly gate: Mesh;
   readonly errands: Readonly<Errands>;
   /** The day's feathers, and whether she holds one. */
   readonly feathers: Readonly<Feathers>;

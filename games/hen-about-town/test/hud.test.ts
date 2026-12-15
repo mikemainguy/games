@@ -6,7 +6,7 @@ import { rested } from "../src/sim/flight";
 import { startErrands } from "../src/sim/errands";
 import { MILL_ROAD, PLACES } from "../src/sim/layout";
 import { signalAt } from "../src/sim/signal";
-import { homeSpot } from "../src/view/chickModels";
+import { homeSpot } from "../src/sim/chicks";
 import { picketSpots } from "../src/view/fences";
 import { CHICK_LINES, chicksText, createToasts, crossingText, doneLines, errandText, flapsText } from "../src/view/hud";
 import { createKeyboardInput } from "../src/view/keyboard";

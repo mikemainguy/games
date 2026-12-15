@@ -2,10 +2,11 @@ import { type Mesh, MeshBuilder, PhysicsAggregate, PhysicsShapeType, type Scene 
 import { createEventBus, createRng } from "@g/core";
 import { COLLISION_GROUPS, type FixedStepPhysics } from "@g/physics";
 import { BUMP_SPEED, DAZE_TICKS, SAFE_TICKS, bumpedBy, knockback } from "./bump";
-import { createChickRolls } from "./chickRolls";
+import { createChickBodies } from "./chickBodies";
 import { chickStep, chicksHome, createChicks, recordTrail, scatter, strand } from "./chicks";
 import { drop, errandStep, errandsDone, startErrands } from "./errands";
 import { createFeatherBodies } from "./featherBodies";
+import { createGate } from "./gate";
 import { createFeathers, featherLift, featherStep, release } from "./feathers";
 import { createHullMesh, hullBody } from "./buildingBodies";
 import { createItemBodies } from "./itemBodies";
@@ -65,7 +66,10 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
   const events = createEventBus<WorldEvents>();
   const stamina = rested();
   const errands = startErrands(createRng(seed ^ 0x9e3779b9)); // its own stream: where items start doesn't shift the traffic
-  const [chicks, rolls, feathers] = [createChicks(CHICK_SPOTS), createChickRolls(scene), createFeathers(FEATHER_SPOTS)];
+  const [chicks, feathers] = [createChicks(CHICK_SPOTS), createFeathers(FEATHER_SPOTS)];
+  const chickBodies = createChickBodies(scene, chicks);
+  const pottering = createRng(seed ^ 0x2c1b3c6d); // where chicks potter: their own stream, like the items
+  const gate = createGate(scene);
   physics.plugin.setFluidMedium({ density: SETTINGS.air.density, velocity: SETTINGS.air.wind }); // air, and a breeze: drag (pri-zwekg6t)
   const plumes = createFeatherBodies(scene, physics);
   const things = createItemBodies(scene); // the items that are bodies: the megaphone
@@ -95,6 +99,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
       return riding;
     },
     chicks,
+    gate: gate.mesh,
     errands,
     get itemBodies() {
       return things.bodies;
@@ -138,6 +143,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
       for (const v of traffic.step(tick, signal.light, riding ? out : [hen.feet(), ...out])) events.emit("honk", { vehicle: v });
       bodies.sync(traffic.vehicles);
       wanderers.walk(hen.feet());
+      chickBodies.before(chicks);
       things.before(errands, hen.feet(), facing);
       physics.step();
       wanderers.observe();
@@ -163,10 +169,11 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
         const by = hit && hit.v > BUMP_SPEED ? hit : onRoad ? bumpedBy(traffic.vehicles, feet, HEN_RADIUS) : undefined;
         if (by) bump(tick, by, feet);
       }
-      for (const i of rolls.step(chicks, traffic.vehicles)) events.emit("chickBumped", { chick: i }); // knocked rolling
+      for (const i of chickBodies.after(chicks, traffic.vehicles)) events.emit("chickBumped", { chick: i }); // knocked rolling
 
       recordTrail(trail, feet, TRAIL_POINTS);
-      for (const e of chickStep(chicks, feet, trail, 1 / 60, hen.grounded && dazed === 0)) events.emit(e.type === "joined" ? "chickJoined" : "chickHome", { chick: e.chick });
+      for (const e of chickStep(chicks, feet, trail, 1 / 60, hen.grounded && dazed === 0, pottering))
+        events.emit(e.type === "joined" ? "chickJoined" : e.type === "home" ? "chickHome" : "chickStrayed", { chick: e.chick });
       // Dazed, or beak full, she can't take anything; and she takes things only standing (dec-faej8t5), so what a flap
       // dropped stays where she took off.
       const free = dazed === 0 && feathers.held === undefined && (errands.held !== undefined || hen.grounded);
@@ -183,7 +190,8 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
     },
     dispose() {
       hen.dispose();
-      rolls.dispose();
+      chickBodies.dispose();
+      gate.dispose();
       plumes.dispose();
       things.dispose();
       wanderers.dispose();
