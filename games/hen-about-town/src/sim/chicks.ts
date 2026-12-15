@@ -1,4 +1,4 @@
-import { PLACES, type Vec3, distance2, groundAt, nearestSidewalk } from "./layout";
+import { PLACES, ROADS, type Vec3, distance2, groundAt, nearestSidewalk } from "./layout";
 
 /** A chick joins her line when she comes this near, on its level. */
 export const JOIN_RADIUS = 1.4;
@@ -12,7 +12,8 @@ export const CATCH_UP = 6;
 /** Her trail is sampled every this far. */
 export const TRAIL_STEP = 0.2;
 
-export type ChickState = "lost" | "following" | "scattered" | "home";
+/** Rolling: knocked over by a vehicle, a ball till it lies still (chickRolls.ts). */
+export type ChickState = "lost" | "following" | "scattered" | "rolling" | "home";
 
 export interface Chick {
   x: number;
@@ -21,6 +22,8 @@ export interface Chick {
   state: ChickState;
   /** Scattered: the sidewalk it's running to. */
   to?: Vec3;
+  /** Rolling: how it's turned, a quaternion (x, y, z, w). */
+  turn?: readonly [number, number, number, number];
 }
 
 export const createChicks = (spots: readonly Vec3[]): Chick[] => spots.map((s) => ({ ...s, state: "lost" }));
@@ -59,13 +62,16 @@ function moveTo(c: Chick, to: Vec3, speed: number, dt: number): boolean {
 
 export type ChickEvent = { type: "joined" | "home"; chick: number };
 
-/** One tick for the chicks: lost ones join her, followers walk her trail, scattered ones run for the sidewalk, and at the coop the line goes home. */
-export function chickStep(chicks: Chick[], feet: Vec3, trail: readonly Vec3[], dt: number): ChickEvent[] {
+/**
+ * One tick for the chicks: lost ones join her (only while she's on her feet: `grounded`), followers walk her trail,
+ * scattered ones run for the sidewalk, and at the coop the line goes home. A rolling one is the physics' till it stops.
+ */
+export function chickStep(chicks: Chick[], feet: Vec3, trail: readonly Vec3[], dt: number, grounded = true): ChickEvent[] {
   const events: ChickEvent[] = [];
   const atHome = distance2(feet, PLACES.coop) < HOME_RADIUS;
   let slot = 0;
   chicks.forEach((c, i) => {
-    if (c.state === "home") return;
+    if (c.state === "home" || c.state === "rolling") return;
     if (c.state === "following") {
       if (atHome) {
         c.state = "home";
@@ -81,7 +87,7 @@ export function chickStep(chicks: Chick[], feet: Vec3, trail: readonly Vec3[], d
       if (moveTo(c, c.to, CHICK_SPEED, dt)) c.to = undefined;
       c.y = groundAt(c.x, c.z, 0, c.y + 0.3);
     }
-    if (distance2(c, feet) < JOIN_RADIUS && Math.abs(c.y - feet.y) < 0.8) {
+    if (grounded && distance2(c, feet) < JOIN_RADIUS && Math.abs(c.y - feet.y) < 0.8) {
       c.state = "following";
       c.to = undefined;
       events.push({ type: "joined", chick: i });
@@ -98,6 +104,17 @@ export function scatter(chicks: Chick[], only?: number): void {
     const s = nearestSidewalk(c);
     c.state = "scattered";
     c.to = { ...s, x: s.x + (i - 1) * 0.6 };
+  });
+}
+
+const onRoad = (p: Vec3) => ROADS.some((r) => p.z > r.z0 && p.z < r.z1);
+
+/** She's flapped: the line stops. Followers wait where they are for her to come back, or run off the road first. */
+export function strand(chicks: Chick[]): void {
+  chicks.forEach((c, i) => {
+    if (c.state !== "following") return;
+    if (onRoad(c)) scatter(chicks, i);
+    else c.state = "lost";
   });
 }
 

@@ -18,7 +18,7 @@ export const DELIVERY_LINES = [
   "Home with a plum pie. What a morning.",
 ] as const;
 export const BUMP_LINES = ["Bwaak!", "Feathers everywhere!", "Oof. Nobody saw that.", "Rude!"] as const;
-export const CHICK_LINES = { joined: "Peep! A chick joins your line.", home: "Home safe: in you go.", bumped: "Peep! A chick dashes for the sidewalk." } as const;
+export const CHICK_LINES = { joined: "Peep! A chick joins your line.", home: "Home safe: in you go.", bumped: "Peep! A chick goes tumbling." } as const;
 
 /** The errand line: what to do now. */
 export function errandText(e: Readonly<Errands>, chicks: readonly Chick[]): string {
@@ -32,7 +32,7 @@ export function errandText(e: Readonly<Errands>, chicks: readonly Chick[]): stri
 /** The chicks' line: how many with her, home, and still out there. */
 export function chicksText(chicks: readonly Chick[]): string {
   const n = (s: Chick["state"]) => chicks.filter((c) => c.state === s).length;
-  const out = n("lost") + n("scattered");
+  const out = n("lost") + n("scattered") + n("rolling");
   return `Chicks: ${n("following")} with you · ${n("home")} home · ${out} to find`;
 }
 

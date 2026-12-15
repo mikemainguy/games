@@ -1,4 +1,5 @@
-import { type InstancedMesh, type Mesh, MeshBuilder, type Scene, TransformNode } from "@babylonjs/core";
+import { type InstancedMesh, type Mesh, MeshBuilder, Quaternion, type Scene, TransformNode, Vector3 } from "@babylonjs/core";
+import { CHICK_RADIUS } from "../sim/chickRolls";
 import type { Chick } from "../sim/chicks";
 import { PLACES } from "../sim/layout";
 import type { Looks } from "./looks";
@@ -7,8 +8,11 @@ import { easeAngle, follow } from "./pose";
 /** Home, the chicks stand in a row by the coop door. */
 export const homeSpot = (i: number) => ({ x: PLACES.coop.x - 1.2 + i * 0.5, y: 0, z: PLACES.coop.z - 0.6 });
 
+/** Its body's middle, above its feet: where a rolling chick's ball is. */
+const MIDDLE = new Vector3(0, 0.065, 0);
+
 export interface ChickModels {
-  /** Per frame: each chick where the sim has it, facing where it's going, hopping as it hurries. */
+  /** Per frame: each chick where the sim has it, facing where it's going, hopping as it hurries; rolling, turned as its ball. */
   update(chicks: readonly Chick[], ms: number): void;
   dispose(): void;
 }
@@ -44,6 +48,13 @@ export function createChickModels(scene: Scene, looks: Looks, count: number): Ch
       chicks.forEach((c, i) => {
         const m = made[i];
         if (!m) return;
+        if (c.turn) {
+          m.node.rotationQuaternion = Quaternion.FromArray(c.turn);
+          m.node.position.set(c.x, c.y + CHICK_RADIUS, c.z).subtractInPlace(MIDDLE.applyRotationQuaternion(m.node.rotationQuaternion));
+          m.last = { x: c.x, z: c.z };
+          return;
+        }
+        m.node.rotationQuaternion = null;
         const at = c.state === "home" ? homeSpot(i) : c;
         const dx = at.x - m.last.x;
         const dz = at.z - m.last.z;

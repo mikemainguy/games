@@ -35,7 +35,7 @@ A bump rumbles the controller. The keys and the pad work together. In Chrome a c
 ## Win and lose
 
 - **The day is done** when the three deliveries are made and the three lost chicks are home. A card then says so, with how many bumps it took.
-- **No losing.** A vehicle that hits Mabel from the side bumps her (landing or standing on one never does): she's knocked back in a puff of feathers and dazed for a moment. What she carries drops where she was hit, and her chicks scatter to the nearest sidewalk. Nothing else is lost.
+- **No losing.** A vehicle that hits Mabel from the side bumps her (landing or standing on one never does): she's knocked back in a puff of feathers and dazed for a moment. What she carries drops where she was hit, and her chicks scatter to the nearest sidewalk. A vehicle that hits a chick knocks it rolling, much further than her (it's tiny and light), and once it's still it runs for the sidewalk. Nothing else is lost.
 - **Restart:** "Another day" builds the town again from the next seed (the traffic changes; the map doesn't).
 
 ## The town (slice 1)
@@ -59,7 +59,7 @@ Invisible walls keep Mabel within the neighbourhood; the roads run on past them 
 | Mabel | dynamic sphere (r 0.25) | Walks by input; flaps (stamina); glides while flap is held; knocked back by a bump |
 | Ground, sidewalks, fences, walls, houses, the coop | static boxes | What she stands on and walks into; `groundAt` reads the same boxes |
 | Vehicles | animated (kinematic) bodies the traffic moves: each file's simplified collision shell (about 300 triangles), or its kind's box without one | Cars, trucks and tractors drive their lane, keep their distance, stop for the red light, and brake (and honk) for a hen or chick in the lane when the driver notices. Solid: she stands on them and is stopped by their sides |
-| Chicks | none: kinematic points | Lost until Mabel comes near, then follow her trail in a line; scatter on a bump; home at the coop |
+| Chicks | kinematic points; a ball (sphere, 0.1 kg) while one rolls after a hit, on the town's boxes only (`chickRolls.ts`) | Lost until Mabel comes near on her feet, then follow her trail in a line. The line stops when she flaps (they can't follow her up): followers wait where they are, or run off the road first, till she comes back for them. Scatter when she's bumped; roll when hit themselves; home at the coop |
 | Barnaby, Gertrude | none | Stand in their yards; take a delivery and give the next |
 
 ## Flight

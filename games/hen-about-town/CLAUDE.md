@@ -1,6 +1,6 @@
 # Game: Hen About Town
 
-Mabel the hen runs a day's errands round Puddleford, crossing its roads. Built from SPEC.md (slice 1 of dec-9p1a1zy, iss-r49y1st), scaffolded from templates/game. Read `docs/framework/` for the packages it uses. Cosy and funny: no deaths. A car bumps her, she drops what she carries and her chicks scatter.
+Mabel the hen runs a day's errands round Puddleford, crossing its roads. Built from SPEC.md (slice 1 of dec-9p1a1zy, iss-r49y1st), scaffolded from templates/game. Read `docs/framework/` for the packages it uses. Cosy and funny: no deaths. A car bumps her, she drops what she carries and her chicks scatter; a car that hits a chick sends it rolling. Her chicks follow her only on foot: a flap stops the line.
 
 ## Where things are
 

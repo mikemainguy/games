@@ -2,7 +2,8 @@ import { type Mesh, MeshBuilder, PhysicsAggregate, PhysicsShapeType, type Scene 
 import { type EventBus, createEventBus, createRng } from "@g/core";
 import { COLLISION_GROUPS, type FixedStepPhysics } from "@g/physics";
 import { BUMP_SPEED, DAZE_TICKS, SAFE_TICKS, bumpedBy, knockback } from "./bump";
-import { type Chick, chickStep, chicksHome, createChicks, recordTrail, scatter } from "./chicks";
+import { createChickRolls } from "./chickRolls";
+import { type Chick, chickStep, chicksHome, createChicks, recordTrail, scatter, strand } from "./chicks";
 import { type Errands, type Item, drop, errandStep, errandsDone, startErrands } from "./errands";
 import { FLAP_RISE, type Stamina, flapStep, glide, rested } from "./flight";
 import { type Hen, HEN_RADIUS, type Movement, WALK_SPEED, createHen } from "./hen";
@@ -93,7 +94,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
   const events = createEventBus<WorldEvents>();
   const stamina = rested();
   const errands = startErrands();
-  const chicks = createChicks(CHICK_SPOTS);
+  const [chicks, rolls] = [createChicks(CHICK_SPOTS), createChickRolls(scene)];
   const trail: Vec3[] = [];
   let [signal, dazed, safe, bumps, held, phase] = [signalAt(0), 0, 0, 0, false, "playing" as Phase];
 
@@ -143,6 +144,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
       if (flapStep(stamina, pressed && dazed === 0, hen.grounded)) {
         hen.rise(FLAP_RISE);
         events.emit("flap", { tick });
+        strand(chicks); // the line stops: it can't follow her up
       } else if (!hen.grounded) {
         const vy = glide(hen.velocity.y, input.flap && dazed === 0);
         if (vy !== hen.velocity.y) hen.rise(vy);
@@ -173,14 +175,10 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
         const by = hit && hit.v > BUMP_SPEED ? hit : onRoad ? bumpedBy(traffic.vehicles, feet, HEN_RADIUS) : undefined;
         if (by) bump(tick, by, feet);
       }
-      chicks.forEach((c, i) => {
-        if (c.state === "home" || !bumpedBy(traffic.vehicles, c, 0.12)) return;
-        scatter(chicks, i);
-        events.emit("chickBumped", { chick: i });
-      });
+      for (const i of rolls.step(chicks, traffic.vehicles)) events.emit("chickBumped", { chick: i }); // knocked rolling
 
       recordTrail(trail, feet, TRAIL_POINTS);
-      for (const e of chickStep(chicks, feet, trail, 1 / 60)) events.emit(e.type === "joined" ? "chickJoined" : "chickHome", { chick: e.chick });
+      for (const e of chickStep(chicks, feet, trail, 1 / 60, hen.grounded && dazed === 0)) events.emit(e.type === "joined" ? "chickJoined" : "chickHome", { chick: e.chick });
       const done = dazed === 0 ? errandStep(errands, feet) : undefined; // dazed, she can't pick anything up
       if (done?.type === "delivered") events.emit("delivered", { index: done.index });
       else if (done) events.emit("pickedUp", { item: done.item });
@@ -191,6 +189,7 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, veh
     },
     dispose() {
       hen.dispose();
+      rolls.dispose();
       bodies.dispose();
       for (const s of statics) s.dispose();
       ground.dispose();
