@@ -26,11 +26,19 @@ export interface AssetCache {
 
 const notFound = () => new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
 
-/** The byte range R2 sent, as `[start, length]`. */
-function span(range: NonNullable<AssetObject["range"]>, size: number): [number, number] {
-  if ("suffix" in range) return [size - range.suffix, range.suffix];
-  const start = range.offset ?? 0;
-  return [start, range.length ?? size - start];
+const count = (n: unknown): number | undefined => (typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : undefined);
+
+/**
+ * The byte range R2 sent, as `[start, length]`. R2 may leave out any of its numbers (an open range such as
+ * `bytes=0-`, which browsers send for video, came back as `NaN-NaN` when a missing one was read as a number), so
+ * only the numbers it gives count, and what's missing runs to the file's ends.
+ */
+export function span(range: NonNullable<AssetObject["range"]>, size: number): [number, number] {
+  const r = range as { offset?: unknown; length?: unknown; suffix?: unknown };
+  const suffix = count(r.suffix);
+  if (suffix !== undefined) return [Math.max(0, size - suffix), Math.min(suffix, size)];
+  const start = Math.min(count(r.offset) ?? 0, size);
+  return [start, Math.min(count(r.length) ?? size - start, size - start)];
 }
 
 /**

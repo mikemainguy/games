@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import worker, { type AssetBucket, type AssetCache, type AssetObject, IMMUTABLE, serveAsset } from "../src/worker.ts";
+import worker, { type AssetBucket, type AssetCache, type AssetObject, IMMUTABLE, serveAsset, span } from "../src/worker.ts";
 
 const KEY = `sha256/${"a".repeat(64)}.glb`;
 const BYTES = new TextEncoder().encode("0123456789");
@@ -96,5 +96,22 @@ describe("the /assets/* Worker", () => {
   it("is the Worker's fetch handler, with the bucket binding", async () => {
     const res = await worker.fetch(req(KEY), { BUCKET: fakeBucket() }, { waitUntil: () => {} });
     expect(res.status).toBe(200);
+  });
+});
+
+describe("the range R2 sends back", () => {
+  it("reads every shape R2 may use, a missing number running to the file's ends", () => {
+    expect(span({ offset: 2, length: 4 }, 10)).toEqual([2, 4]);
+    expect(span({ offset: 7 }, 10)).toEqual([7, 3]);
+    expect(span({ suffix: 3 }, 10)).toEqual([7, 3]);
+    // An open range from the start (`bytes=0-`, as browsers ask for video) once gave "bytes NaN-NaN/size".
+    expect(span({ suffix: undefined } as unknown as { suffix: number }, 10)).toEqual([0, 10]);
+    expect(span({ offset: undefined, length: undefined }, 10)).toEqual([0, 10]);
+    expect(span({ offset: Number.NaN } as { offset: number }, 10)).toEqual([0, 10]);
+  });
+
+  it("never reaches past the file", () => {
+    expect(span({ offset: 4, length: 50 }, 10)).toEqual([4, 6]);
+    expect(span({ suffix: 50 }, 10)).toEqual([0, 10]);
   });
 });
