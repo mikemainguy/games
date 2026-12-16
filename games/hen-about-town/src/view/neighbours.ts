@@ -10,8 +10,8 @@ import { easeAngle, follow } from "./pose";
  * Each kind of neighbour: how tall, their clips (scripts/animals.py picks the goat's, fox's and raven's), which way
  * the file faces (radians, if it isn't +z), and the colours of the bird drawn in its place without the file.
  */
-export const KINDS: Record<CharacterKind, { height: number; clips: Clips; facing?: number; feathers: string; comb: string }> = {
-  rooster: { height: 0.75, clips: { idle: "Idle", walk: "Walk" }, feathers: "#7a3a1c", comb: "#c8322a" },
+export const KINDS: Record<CharacterKind, { height: number; clips: Clips; facing?: number; cutout?: boolean; feathers: string; comb: string }> = {
+  rooster: { height: 0.75, clips: { idle: "Idle", walk: "Walk" }, cutout: true, feathers: "#7a3a1c", comb: "#c8322a" },
   goose: { height: 0.85, clips: { idle: "Idle", walk: "WalkSlow" }, feathers: "#e9e6df", comb: "#e69a2e" },
   goat: { height: 1, clips: { idle: "Idle", walk: "Walk" }, feathers: "#d9d2c3", comb: "#6b5a45" },
   fox: { height: 0.55, clips: { idle: "Idle", walk: "Walk" }, feathers: "#c8642a", comb: "#f2ece0" },

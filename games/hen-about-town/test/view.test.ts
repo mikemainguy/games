@@ -1,10 +1,11 @@
-import { Animation, AnimationGroup, AssetContainer, MeshBuilder, TransformNode } from "@babylonjs/core";
+import { Animation, AnimationGroup, AssetContainer, Material, MeshBuilder, PBRMaterial, TransformNode } from "@babylonjs/core";
 import { createFixedStepper } from "@g/core";
 import { allowRawCubeTextures } from "@g/materials/testing";
 import { createGameLoop } from "@g/render";
 import { TEST_STEP_MS, createHeadlessScene } from "@g/testing";
 import { describe, expect, it } from "vitest";
 import { createWorld } from "../src/sim/world";
+import { CUTOFF, cutOut } from "../src/view/animalModel";
 import { HEN_CLIPS } from "../src/view/henView";
 import { FLAT, createView } from "../src/view/view";
 import { DAY_ROUTE, routePlayer } from "./player";
@@ -73,6 +74,23 @@ async function run(withModels: boolean) {
   dispose();
   return result;
 }
+
+describe("an animal's materials", () => {
+  it("draws a chicken's blended body as a cut-out, so it writes depth and can't be seen through; others are left be", async () => {
+    const { scene, dispose } = await createHeadlessScene();
+    const body = MeshBuilder.CreateBox("body", {}, scene);
+    const eye = MeshBuilder.CreateBox("eye", {}, scene);
+    body.material = Object.assign(new PBRMaterial("skin", scene), { transparencyMode: Material.MATERIAL_ALPHABLEND });
+    eye.material = Object.assign(new PBRMaterial("eye", scene), { transparencyMode: Material.MATERIAL_OPAQUE });
+    cutOut([body, eye]);
+    const skin = body.material as PBRMaterial;
+    expect(skin.transparencyMode).toBe(Material.MATERIAL_ALPHATEST);
+    expect(skin.alphaCutOff).toBe(CUTOFF);
+    expect(skin.needAlphaBlending()).toBe(false);
+    expect(eye.material.transparencyMode).toBe(Material.MATERIAL_OPAQUE);
+    dispose();
+  });
+});
 
 describe("smoke: the whole game renders headless", () => {
   it.each([false, true])("dresses the town and follows the sim through the game loop (models from files: %s)", async (withModels) => {

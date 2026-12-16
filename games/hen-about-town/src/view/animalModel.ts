@@ -1,4 +1,4 @@
-import { type AnimationGroup, type AssetContainer, Mesh, MeshBuilder, type Scene, TransformNode, Vector3 } from "@babylonjs/core";
+import { type AnimationGroup, type AssetContainer, Material, Mesh, MeshBuilder, type Scene, TransformNode, Vector3 } from "@babylonjs/core";
 import { fadeTowards, startFade, weightOf } from "./crossFade";
 import type { Looks } from "./looks";
 import { follow } from "./pose";
@@ -24,9 +24,34 @@ export interface AnimalModel {
 export type Clips = Partial<Record<Motion, string>>;
 
 const BLEND_MS = 140;
+/** A cut-out's edge: texture alpha below this doesn't draw (as glTF's MASK default). */
+export const CUTOFF = 0.5;
 
-/** One copy of an animal from its GLB, `height` metres tall, standing on its origin, facing +z (turned by `facing`). */
-export function glbAnimal(scene: Scene, file: AssetContainer, name: string, { height, clips, facing = 0 }: { height: number; clips: Clips; facing?: number }): AnimalModel {
+/**
+ * Cut-outs, not see-through: the chicken files (hen.glb, rooster.glb) mark their one body material BLEND, for the
+ * holes in their textures. A blended mesh doesn't write depth, so drawn two-sided its far side shows through its near
+ * side. Their alpha is cut-out (mostly fully solid or fully clear), so alpha-test it instead, as the trees' leaves
+ * are: solid where it's solid, writing depth, nothing to sort.
+ */
+export function cutOut(meshes: readonly Mesh[]): void {
+  for (const m of meshes) {
+    const mat = m.material;
+    if (!mat || mat.transparencyMode !== Material.MATERIAL_ALPHABLEND) continue;
+    mat.transparencyMode = Material.MATERIAL_ALPHATEST;
+    (mat as Material & { alphaCutOff?: number }).alphaCutOff = CUTOFF;
+  }
+}
+
+/**
+ * One copy of an animal from its GLB, `height` metres tall, standing on its origin, facing +z (turned by `facing`).
+ * `cutout`: its blended materials are cut-outs (see `cutOut`).
+ */
+export function glbAnimal(
+  scene: Scene,
+  file: AssetContainer,
+  name: string,
+  { height, clips, facing = 0, cutout = false }: { height: number; clips: Clips; facing?: number; cutout?: boolean },
+): AnimalModel {
   const root = new TransformNode(name, scene);
   const body = new TransformNode(`${name}-body`, scene);
   body.parent = root;
@@ -51,6 +76,7 @@ export function glbAnimal(scene: Scene, file: AssetContainer, name: string, { he
   body.position.y = -Math.min(0, Number.isFinite(min.y) ? min.y : 0) * (height / tall);
   body.rotation.y = facing;
   for (const m of meshes) m.isPickable = false;
+  if (cutout) cutOut(meshes);
 
   const groups = new Map<Motion, AnimationGroup>();
   for (const [motion, clip] of Object.entries(clips) as [Motion, string][]) {

@@ -29,7 +29,7 @@ export interface HenView {
 }
 
 export function createHenView(scene: Scene, looks: Looks, file?: AssetContainer): HenView {
-  const model = file ? glbAnimal(scene, file, "mabel", { height: HEN_HEIGHT, clips: HEN_CLIPS }) : primitiveBird(scene, looks, "mabel", { height: HEN_HEIGHT, feathers: "#a8582a" });
+  const model = file ? glbAnimal(scene, file, "mabel", { height: HEN_HEIGHT, clips: HEN_CLIPS, cutout: true }) : primitiveBird(scene, looks, "mabel", { height: HEN_HEIGHT, feathers: "#a8582a" });
   const beak = new TransformNode("mabel-beak", scene);
   beak.parent = model.root;
   const beakBone = model.bone(BEAK_BONE);
