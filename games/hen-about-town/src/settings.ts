@@ -98,6 +98,13 @@ const DEFAULTS = {
      * on a spot it can't reach.
      */
     wander: { radius: 1.5, speed: 0.5, back: 1.5, rest: [0.8, 3.5] as [number, number], giveUpTicks: 60 * 4 },
+    /**
+     * Now and then, after a rest (`chance` of the times), a chick goes exploring (iss-gnhjze4): to a spot `distance` m
+     * away (least, most) any way at all, at `speed`. Wherever it gets to, or is stopped (a fence, the shut gate, a
+     * wall), or after `giveUpSeconds`, it settles and potters there. So chicks get anywhere in time, home ones out
+     * of an open gate. A trip crosses a road only `cross` of the times one's in the way; a chick never settles in one.
+     */
+    trip: { chance: 0.15, distance: [3, 12] as [number, number], speed: 0.7, cross: 0.5, giveUpSeconds: 12 },
     /** Hit, a chick rolls as a ball: its size and weight, knock (times hers: along and aside, and up) and rolling resistance. */
     roll: { radius: 0.07, mass: 0.1, friction: 0.6, bounce: 0.3, knockAside: 2.6, knockUp: 0.6, damping: { spin: 3, speed: 1 } },
   },

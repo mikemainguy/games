@@ -5,7 +5,7 @@ import { createHeadlessScene } from "@g/testing";
 import { describe, expect, it } from "vitest";
 import { knockback } from "../src/sim/bump";
 import { type ChickBodies, createChickBodies } from "../src/sim/chickBodies";
-import { CATCH_UP, type Chick, SPACING, WANDER, chickStep, createChicks, homeSpot, recordTrail, scatter, strand } from "../src/sim/chicks";
+import { CATCH_UP, type Chick, SPACING, TRIP, WANDER, chickStep, createChicks, crossesRoad, homeSpot, recordTrail, scatter, strand, tripSpot } from "../src/sim/chicks";
 import { createGate } from "../src/sim/gate";
 import { createHen } from "../src/sim/hen";
 import { BOXES, type Box, MILL_ROAD, distance2, inYard } from "../src/sim/layout";
@@ -116,24 +116,74 @@ describe("a chick's body", () => {
     dispose();
   });
 
-  it("potters about near where it was left, never far", async () => {
+  it("potters about near where it was left between trips, and trip by trip gets well away", async () => {
     const { scene, physics, dispose } = await createHeadlessScene();
     groundOn(scene);
-    const chicks = createChicks([{ x: 20, y: 0, z: -15 }]);
+    const start = { x: 20, y: 0, z: -15 };
+    const chicks = createChicks([start]);
     const bodies = createChickBodies(scene, chicks);
     const rng = createRng(7);
-    let [furthest, went, last] = [0, 0, { x: 20, z: -15 }];
-    for (let s = 0; s < 40; s++) {
-      run(physics, bodies, chicks, 30, rng);
-      furthest = Math.max(furthest, distance2(chicks[0]!, { x: 20, z: -15 }));
-      went += distance2(chicks[0]!, last);
-      last = { x: chicks[0]!.x, z: chicks[0]!.z };
+    let [furthest, went, last, trips, strays] = [0, 0, { x: 20, z: -15 }, 0, 0];
+    for (let t = 0; t < 60 * 120; t++) {
+      const was = chicks[0]!.trip;
+      run(physics, bodies, chicks, 1, rng);
+      const c = chicks[0]!;
+      if (c.trip && !was) trips++;
+      if (!c.trip && distance2(c, c.left) > WANDER.radius + 0.7) strays++; // pottering, it keeps near
+      furthest = Math.max(furthest, distance2(c, start));
+      went += distance2(c, last);
+      last = { x: c.x, z: c.z };
     }
-    expect(went).toBeGreaterThan(3); // it gets about
-    expect(furthest).toBeLessThan(WANDER.radius + 0.2);
+    expect(trips).toBeGreaterThan(2);
+    expect(strays).toBe(0);
+    expect(furthest).toBeGreaterThan(TRIP.distance[0]); // it got away
+    expect(went).toBeGreaterThan(10);
     expect(chicks[0]!.y).toBeCloseTo(0, 1); // on its feet
     bodies.dispose();
     dispose();
+  });
+
+  it.each([
+    ["shut", true, 5],
+    ["open", false, 2], // on this seed one gets out in 40 s (from 5 s to 12 min, by seed)
+  ] as const)("home in her yard with the gate %s: exploring chicks get out only through an open gateway", async (_, shut, minutes) => {
+    const { scene, physics, dispose } = await createHeadlessScene();
+    groundOn(scene, boxNamed("yard fence"));
+    const gate = shut ? createGate(scene) : undefined; // no gate at all: the gateway's open
+    const chicks = createChicks([0, 1, 2].map(homeSpot));
+    for (const c of chicks) c.state = "home";
+    const bodies = createChickBodies(scene, chicks);
+    const rng = createRng(3);
+    let strayed = 0;
+    for (let t = 0; t < 60 * 60 * minutes; t++) {
+      bodies.before(chicks);
+      physics.step();
+      bodies.after(chicks, []);
+      strayed += chickStep(chicks, { x: 100, y: 0, z: 100 }, [], 1 / 60, true, rng).filter((e) => e.type === "strayed").length;
+    }
+    if (shut) expect(strayed).toBe(0);
+    else expect(strayed).toBeGreaterThan(0); // left open, they find their way out
+    gate?.dispose();
+    bodies.dispose();
+    dispose();
+  });
+
+  it("stopped on a trip in the road, settles on the sidewalk instead", () => {
+    const chicks = createChicks([{ x: 0, y: 0, z: 1 }]); // in Mill Road
+    Object.assign(chicks[0]!, { trip: true, to: { x: 0, y: 0, z: 12 }, walked: TRIP.giveUpSeconds * 60 });
+    chickStep(chicks, { x: 100, y: 0, z: 100 }, [], 1 / 60, true, createRng(1));
+    expect(chicks[0]!.trip).toBe(false);
+    expect(chicks[0]!.left.z).toBeGreaterThan(MILL_ROAD.z1); // the nearest sidewalk
+  });
+
+  it("a trip crosses a road only now and then, and never ends in one", () => {
+    const rng = createRng(11);
+    const from = { x: 0, y: 0.1, z: MILL_ROAD.z1 + 1 }; // on the sidewalk north of Mill Road
+    const spots = Array.from({ length: 400 }, () => tripSpot(rng, from)).filter((s) => s !== undefined);
+    const crossing = spots.filter((s) => crossesRoad(from, s)).length / spots.length;
+    expect(crossing).toBeGreaterThan(0.02); // about one in twenty, right by the road
+    expect(crossing).toBeLessThan(0.08); // without the rule, about twice as many
+    expect(spots.every((s) => s.z < MILL_ROAD.z0 - 0.8 || s.z > MILL_ROAD.z1 + 0.8)).toBe(true);
   });
 
   it.each([

@@ -1,5 +1,5 @@
 import type { Rng } from "@g/core";
-import { BOXES, PLACES, ROADS, type Vec3, distance2, groundAt, inYard, nearestSidewalk } from "./layout";
+import { BOUNDS, BOXES, PLACES, ROADS, type Vec3, distance2, groundAt, inYard, nearestSidewalk } from "./layout";
 import { SETTINGS } from "../settings";
 
 /** A chick joins her line when she comes this near, on its level. */
@@ -13,6 +13,8 @@ export const CATCH_UP = SETTINGS.chicks.catchUp;
 export const TRAIL_STEP = 0.2;
 /** Left somewhere, a chick potters about near it (settings.ts `chicks.wander`). */
 export const WANDER = SETTINGS.chicks.wander;
+/** Now and then, a chick goes off exploring (settings.ts `chicks.trip`). */
+export const TRIP = SETTINGS.chicks.trip;
 
 /**
  * Rolling: knocked over by a vehicle, a ball till it lies still (chickBodies.ts). Home: in her yard (layout.ts YARD);
@@ -37,6 +39,8 @@ export interface Chick {
   /** Pottering about: ticks it rests before it picks another spot, and ticks it's been walking to this one. */
   rest: number;
   walked: number;
+  /** Off exploring (iss-gnhjze4): wherever it gets to, or is stopped, it settles. */
+  trip?: boolean;
   /** Rolling: how it's turned, a quaternion (x, y, z, w). */
   turn?: readonly [number, number, number, number];
 }
@@ -47,9 +51,29 @@ export const createChicks = (spots: readonly Vec3[]): Chick[] => spots.map((s) =
 export const homeSpot = (i: number): Vec3 => ({ x: PLACES.coop.x - 1.2 + i * 0.5, y: 0, z: PLACES.coop.z - 0.6 });
 
 const nearRoad = (p: { z: number }, margin: number) => ROADS.some((r) => p.z > r.z0 - margin && p.z < r.z1 + margin);
-/** Clear of everything but sidewalks (and not in the road): somewhere a chick can stand. */
-const clear = (x: number, z: number) =>
-  !nearRoad({ z }, 0.8) && !BOXES.some((b) => b.kind !== "sidewalk" && x > b.x0 - 0.3 && x < b.x1 + 0.3 && z > b.z0 - 0.3 && z < b.z1 + 0.3);
+/** Clear of everything but sidewalks, and inside the town: somewhere a chick can stand. */
+const open = (x: number, z: number) =>
+  x > BOUNDS.x0 + 0.5 && x < BOUNDS.x1 - 0.5 && z > BOUNDS.z0 + 0.5 && z < BOUNDS.z1 - 0.5 &&
+  !BOXES.some((b) => b.kind !== "sidewalk" && x > b.x0 - 0.3 && x < b.x1 + 0.3 && z > b.z0 - 0.3 && z < b.z1 + 0.3);
+/** Open and off the road. */
+const clear = (x: number, z: number) => !nearRoad({ z }, 0.8) && open(x, z);
+/** Does the way from `a` to `b` cross (or go into) a road? */
+export const crossesRoad = (a: { z: number }, b: { z: number }) => ROADS.some((r) => Math.min(a.z, b.z) < r.z1 && Math.max(a.z, b.z) > r.z0);
+
+/**
+ * Where a trip goes: a spot `TRIP.distance` away any way at all (her yard's fence or no: if it's in the way, it stops
+ * the chick), open and off the road, crossing a road only `TRIP.cross` of the times one's in the way. None if no spot
+ * turns up.
+ */
+export function tripSpot(rng: Rng, from: Vec3): Vec3 | undefined {
+  for (let tries = 0; tries < 8; tries++) {
+    const [angle, d] = [rng.range(0, Math.PI * 2), rng.range(TRIP.distance[0], TRIP.distance[1])];
+    const [x, z] = [from.x + Math.sin(angle) * d, from.z + Math.cos(angle) * d];
+    if (!clear(x, z) || (crossesRoad(from, { z }) && rng.next() >= TRIP.cross)) continue;
+    return { x, y: groundAt(x, z), z };
+  }
+  return undefined;
+}
 
 /** A spot to potter to: within `radius` of `left`, clear, and on the same side of her yard's fence; or `left` itself. */
 export function wanderSpot(rng: Rng, left: Vec3, radius: number): Vec3 {
@@ -62,8 +86,18 @@ export function wanderSpot(rng: Rng, left: Vec3, radius: number): Vec3 {
   return { ...left };
 }
 
-/** Left somewhere: back to it if it's strayed far, else to a spot near it now and then, resting between. */
+/**
+ * Left somewhere: back to it if it's strayed far, else to a spot near it now and then, resting between. Now and then,
+ * after a rest, it goes off exploring instead (`TRIP.chance`); wherever that gets it to, or something stops it (a
+ * fence, the shut gate, a wall), is where it's left now. So trip by trip, a chick can get anywhere (iss-gnhjze4).
+ */
 function potter(c: Chick, rng: Rng | undefined, hurry: number): void {
+  if (c.trip) {
+    if (c.to && distance2(c, c.to) > 0.3 && ++c.walked < TRIP.giveUpSeconds * 60) return; // on its way
+    const road = ROADS.some((r) => c.z > r.z0 && c.z < r.z1);
+    leave(c, road ? nearestSidewalk(c) : c); // settled here; never in the road (it heads for the sidewalk)
+    return;
+  }
   if (distance2(c, c.left) > WANDER.radius + 0.5) {
     [c.to, c.speed, c.rest] = [c.left, hurry, 0];
     return;
@@ -71,12 +105,14 @@ function potter(c: Chick, rng: Rng | undefined, hurry: number): void {
   if (c.to && distance2(c, c.to) > 0.12 && ++c.walked < WANDER.giveUpTicks) return; // on its way
   if (c.to) [c.to, c.walked, c.rest] = [undefined, 0, rng ? Math.round(rng.range(WANDER.rest[0], WANDER.rest[1]) * 60) : 0];
   if (!rng || c.rest-- > 0) return;
-  [c.to, c.speed] = [wanderSpot(rng, c.left, WANDER.radius), WANDER.speed];
+  const trip = rng.next() < TRIP.chance ? tripSpot(rng, c) : undefined;
+  if (trip) [c.to, c.speed, c.trip] = [trip, TRIP.speed, true];
+  else [c.to, c.speed] = [wanderSpot(rng, c.left, WANDER.radius), WANDER.speed];
 }
 
 /** Left here: it stays near. */
 function leave(c: Chick, at: Vec3): void {
-  [c.left, c.to, c.walked, c.rest] = [{ ...at }, undefined, 0, 0];
+  [c.left, c.to, c.walked, c.rest, c.trip] = [{ ...at }, undefined, 0, 0, false];
 }
 
 /** Where she's been, newest first: following chicks walk it, hops and all. */
@@ -134,7 +170,7 @@ export function chickStep(chicks: Chick[], feet: Vec3, trail: readonly Vec3[], _
     }
     potter(c, rng, c.state === "scattered" ? CHICK_SPEED : WANDER.back);
     if (grounded && distance2(c, feet) < JOIN_RADIUS && Math.abs(c.y - feet.y) < 0.8) {
-      c.state = "following";
+      [c.state, c.trip] = ["following", false];
       [c.to, c.speed] = [alongTrail(trail, feet, ++slot * SPACING), CATCH_UP];
       events.push({ type: "joined", chick: i });
     }
