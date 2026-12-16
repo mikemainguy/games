@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import type { Game } from "../src/catalog.ts";
 
 export const REPO = "https://github.com/acme/games";
+export const SITE = { url: "https://play.example", name: "Games" };
 
 export function gameJson(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {

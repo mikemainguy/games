@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { escapeHtml, madeLinks, renderLauncher } from "../src/page.ts";
-import { REPO, game } from "./fixtures.ts";
+import { REPO, SITE, game } from "./fixtures.ts";
 
 describe("renderLauncher", () => {
   const html = renderLauncher([game(), game({ slug: "wip", title: "WIP", status: "draft", released: null, hasThumbnail: true })], {
-    repoUrl: REPO,
+    repoUrl: REPO, site: SITE,
   });
 
   it("links each card to its game at /games/<slug>/", () => {
@@ -32,14 +32,14 @@ describe("renderLauncher", () => {
   });
 
   it("escapes text from game.json", () => {
-    const evil = renderLauncher([game({ title: '<script>alert("x")</script>', description: "Tom & Jerry's" })], { repoUrl: REPO });
+    const evil = renderLauncher([game({ title: '<script>alert("x")</script>', description: "Tom & Jerry's" })], { repoUrl: REPO, site: SITE });
     expect(evil).not.toContain("<script>");
     expect(evil).toContain("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;");
     expect(evil).toContain("Tom &amp; Jerry&#39;s");
   });
 
   it("says so when there are no games", () => {
-    expect(renderLauncher([], { repoUrl: REPO })).toContain("No games yet");
+    expect(renderLauncher([], { repoUrl: REPO, site: SITE })).toContain("No games yet");
   });
 });
 

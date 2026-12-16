@@ -1,7 +1,8 @@
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CatalogError, type Game, loadCatalog } from "./catalog.ts";
-import { type ExtraSite, renderLauncher } from "./page.ts";
+import { type ExtraSite, renderAbout, renderLauncher } from "./page.ts";
+import { FAVICON_SVG, type Site, pitchOf, renderRobots, renderSitemap, withGameHead } from "./seo.ts";
 import { IMMUTABLE } from "./worker.ts";
 
 export interface AssembleOptions {
@@ -14,6 +15,8 @@ export interface AssembleOptions {
   repoUrl: string;
   /** Other built apps served alongside the games, such as the material gallery at /materials/. */
   extras?: readonly ExtraSite[];
+  /** The site's lasting address and name: canonical URLs, the sitemap and titles (iss-dkfv6sw). */
+  site: Site;
 }
 
 /**
@@ -30,10 +33,12 @@ export function renderHeaders(extras: readonly ExtraSite[] = []): string {
 
 /**
  * Builds the portal site: copies each game's built dist/ to /games/<slug>/,
- * adds its thumbnail, copies each extra app's dist/ to /<path>/, and writes the launcher page and `_headers`. Games must already be
+ * adds its thumbnail, its head tags (title, description, canonical, social tags) and its readable page at
+ * /games/<slug>/about/, copies each extra app's dist/ to /<path>/, and writes the launcher page, `_headers`, the
+ * sitemap, robots.txt and the icon. Games must already be
  * built (Turbo builds them first, as dependencies of @app/portal).
  */
-export function assemblePortal({ root, outDir, includeDrafts, repoUrl, extras = [] }: AssembleOptions): Game[] {
+export function assemblePortal({ root, outDir, includeDrafts, repoUrl, extras = [], site }: AssembleOptions): Game[] {
   const games = loadCatalog(root, { includeDrafts });
   const missing = [...games, ...extras]
     .map((g) => g.dir)
@@ -51,9 +56,18 @@ export function assemblePortal({ root, outDir, includeDrafts, repoUrl, extras = 
     const target = join(outDir, "games", game.slug);
     cpSync(join(root, game.dir, "dist"), target, { recursive: true });
     if (game.hasThumbnail) cpSync(join(root, game.dir, "thumbnail.png"), join(target, "thumbnail.png"));
+    const page = join(target, "index.html");
+    writeFileSync(page, withGameHead(readFileSync(page, "utf8"), game, site));
+    const spec = join(root, game.dir, "SPEC.md");
+    const pitch = existsSync(spec) ? pitchOf(readFileSync(spec, "utf8")) : [];
+    mkdirSync(join(target, "about"), { recursive: true });
+    writeFileSync(join(target, "about", "index.html"), renderAbout(game, { repoUrl, extras, site, pitch }));
   }
   for (const extra of extras) cpSync(join(root, extra.dir, "dist"), join(outDir, extra.path), { recursive: true });
-  writeFileSync(join(outDir, "index.html"), renderLauncher(games, { repoUrl, extras }));
+  writeFileSync(join(outDir, "index.html"), renderLauncher(games, { repoUrl, extras, site }));
   writeFileSync(join(outDir, "_headers"), renderHeaders(extras));
+  writeFileSync(join(outDir, "sitemap.xml"), renderSitemap(site, games, extras.map((x) => `/${x.path}/`)));
+  writeFileSync(join(outDir, "robots.txt"), renderRobots(site));
+  writeFileSync(join(outDir, "favicon.svg"), FAVICON_SVG);
   return games;
 }

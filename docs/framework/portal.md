@@ -27,6 +27,23 @@ The launcher is a single static page of game cards. Every game is served from it
 
 The card shows the title (linking to the game), description, platforms, release date and controls. It also has "How it was made" links: the game's `SPEC.md`, its source folder, and the commits that cite its Vrek issue (gol-w7gjc1s).
 
+## Search and link previews (iss-dkfv6sw)
+
+The build generates what search engines and link previews read, from `game.json` and `SPEC.md`, so a new game needs nothing extra. It's all in `src/seo.ts`; the plan behind it is iss-b1wxzpx.
+
+- **Each game has an about page** at `/games/<slug>/about/`. It has the description, the `## Pitch` section of the game's `SPEC.md`, how to play, its platforms, how it was made, and a Play link. The game itself is a canvas with almost no text, so this is the page search can rank. Launcher cards link to it ("More about …").
+- **Head tags:** the launcher, each about page and each game's own `index.html` (patched as it's copied) get:
+  - a descriptive title and a meta description;
+  - a canonical URL on the site's lasting address;
+  - Open Graph and Twitter tags, using `thumbnail.png` as a large preview image when a game has one;
+  - the icon `/favicon.svg`.
+  
+  A game's own `<title>` is replaced. Keep a `<head>` in its `index.html`.
+- **Structured data:** about pages carry schema.org `VideoGame` JSON-LD. The launcher carries `WebSite` and an `ItemList` of the games.
+- **`sitemap.xml`** lists the launcher, each live game's about and play pages, and the extras; drafts are never in it. **`robots.txt`** allows everything and names the sitemap.
+- **The lasting address** is `https://games.aardvark.guru`, set in `cli.ts`; `PORTAL_SITE_URL` overrides it. Canonicals point there even when the same build is served from a workers.dev address, so search engines index the domain rather than a duplicate. The preview build uses the same address, but its pages are served `noindex`.
+- **CI's smoke test** looks for `<h1>Games</h1>` on the launcher, so renaming the site (`name` in `cli.ts`) means updating `.github/workflows/ci.yml` too.
+
 ## Other apps on the site
 
 **Caching.** The build also writes `_headers` (`renderHeaders` in `assemble.ts`), which Cloudflare applies to static files. Every built app's `assets/` (each game's, and each extra's) is content-hashed by Vite, so it is sent `Cache-Control: public, max-age=31536000, immutable` instead of Cloudflare's default `public, max-age=0, must-revalidate`, which made browsers re-check hundreds of chunks on every load. HTML keeps the default, so a deploy shows at once. Anything new outside `assets/` must not be given a long cache unless its name is hashed. The R2 files under `/assets/` are the Worker's, with their own immutable header ([assets.md](assets.md)).

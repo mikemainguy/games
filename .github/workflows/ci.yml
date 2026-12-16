@@ -98,7 +98,7 @@ jobs:
           URL: ${{ steps.deploy.outputs.url }}
         run: |
           for attempt in 1 2 3 4 5 6; do
-            if curl -fsS "$URL/" -o page.html && grep -q '<title>Games</title>' page.html; then
+            if curl -fsS "$URL/" -o page.html && grep -q '<h1>Games</h1>' page.html; then
               echo "✓ $URL serves the launcher"
               # The /assets/* script answers (iss-aqq2ez1): an unknown hashed key is 404, not the static 404 page or a 5xx.
               code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/assets/sha256/$(printf '0%.0s' $(seq 64)).glb")

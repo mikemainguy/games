@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { assemblePortal, renderHeaders } from "../src/assemble.ts";
 import { IMMUTABLE } from "../src/worker.ts";
-import { REPO, builtGame, gameJson, repo } from "./fixtures.ts";
+import { REPO, SITE, builtGame, gameJson, repo } from "./fixtures.ts";
 
 const site = (root: string) => join(root, "site");
 
@@ -14,7 +14,7 @@ describe("assemblePortal", () => {
       "games/alpha/thumbnail.png": Buffer.alloc(8),
       ...builtGame("template", { status: "draft", released: null }, "templates"),
     });
-    const games = assemblePortal({ root, outDir: site(root), includeDrafts: true, repoUrl: REPO });
+    const games = assemblePortal({ root, outDir: site(root), includeDrafts: true, repoUrl: REPO, site: SITE });
     expect(games.map((g) => g.slug)).toEqual(["alpha", "template"]);
     expect(readFileSync(join(site(root), "games/alpha/index.html"), "utf8")).toBe("<html>alpha</html>");
     expect(existsSync(join(site(root), "games/alpha/assets/app.js"))).toBe(true);
@@ -23,13 +23,28 @@ describe("assemblePortal", () => {
     expect(readFileSync(join(site(root), "index.html"), "utf8")).toContain('href="/games/alpha/"');
   });
 
+  it("gives each game its head tags and an about page (with its SPEC.md pitch), and writes the sitemap, robots.txt and icon", () => {
+    const root = repo({
+      ...builtGame("alpha"),
+      "games/alpha/dist/index.html": "<html><head><title>alpha</title></head><body></body></html>",
+      "games/alpha/SPEC.md": "# Alpha\n\n## Pitch\n\nA pitch.\n",
+    });
+    assemblePortal({ root, outDir: site(root), includeDrafts: false, repoUrl: REPO, site: SITE });
+    const out = (path: string) => readFileSync(join(site(root), path), "utf8");
+    expect(out("games/alpha/index.html")).toContain('<link rel="canonical" href="https://play.example/games/alpha/">');
+    expect(out("games/alpha/about/index.html")).toContain("<p>A pitch.</p>");
+    expect(out("sitemap.xml")).toContain("https://play.example/games/alpha/about/");
+    expect(out("robots.txt")).toContain("Sitemap: https://play.example/sitemap.xml");
+    expect(out("favicon.svg")).toContain("<svg");
+  });
+
   it("leaves drafts and the template out of production, and clears old output", () => {
     const root = repo({
       ...builtGame("alpha"),
       ...builtGame("template", { status: "draft", released: null }, "templates"),
       "site/stale.txt": "old",
     });
-    assemblePortal({ root, outDir: site(root), includeDrafts: false, repoUrl: REPO });
+    assemblePortal({ root, outDir: site(root), includeDrafts: false, repoUrl: REPO, site: SITE });
     expect(existsSync(join(site(root), "games/template"))).toBe(false);
     expect(existsSync(join(site(root), "stale.txt"))).toBe(false);
     expect(readFileSync(join(site(root), "index.html"), "utf8")).not.toContain("TEMPLATE");
@@ -37,7 +52,7 @@ describe("assemblePortal", () => {
 
   it("fails clearly, before touching output, when a game isn't built", () => {
     const root = repo({ "games/demo/game.json": gameJson(), "site/keep.txt": "keep" });
-    expect(() => assemblePortal({ root, outDir: site(root), includeDrafts: true, repoUrl: REPO })).toThrow(
+    expect(() => assemblePortal({ root, outDir: site(root), includeDrafts: true, repoUrl: REPO, site: SITE })).toThrow(
       /not built yet: games\/demo/,
     );
     expect(existsSync(join(site(root), "keep.txt"))).toBe(true);
@@ -46,7 +61,7 @@ describe("assemblePortal", () => {
   it("copies extra apps to /<path>/ and links them from the footer", () => {
     const root = repo({ ...builtGame("alpha"), "apps/gallery/dist/index.html": "<html>gallery</html>" });
     const extras = [{ dir: "apps/gallery", path: "materials", title: "Material gallery" }];
-    assemblePortal({ root, outDir: site(root), includeDrafts: false, repoUrl: REPO, extras });
+    assemblePortal({ root, outDir: site(root), includeDrafts: false, repoUrl: REPO, site: SITE, extras });
     expect(readFileSync(join(site(root), "materials/index.html"), "utf8")).toBe("<html>gallery</html>");
     expect(readFileSync(join(site(root), "index.html"), "utf8")).toContain('<a href="/materials/">Material gallery</a>');
   });
@@ -54,7 +69,7 @@ describe("assemblePortal", () => {
   it("fails clearly when an extra app isn't built", () => {
     const root = repo(builtGame("alpha"));
     const extras = [{ dir: "apps/gallery", path: "materials", title: "Material gallery" }];
-    expect(() => assemblePortal({ root, outDir: site(root), includeDrafts: true, repoUrl: REPO, extras })).toThrow(
+    expect(() => assemblePortal({ root, outDir: site(root), includeDrafts: true, repoUrl: REPO, site: SITE, extras })).toThrow(
       /not built yet: apps\/gallery/,
     );
   });
@@ -62,7 +77,7 @@ describe("assemblePortal", () => {
   it("writes _headers: every build's content-hashed assets/ cached for good, replacing Cloudflare's revalidate-always default", () => {
     const root = repo({ ...builtGame("alpha"), "apps/gallery/dist/index.html": "<html>gallery</html>" });
     const extras = [{ dir: "apps/gallery", path: "materials", title: "Material gallery" }];
-    assemblePortal({ root, outDir: site(root), includeDrafts: false, repoUrl: REPO, extras });
+    assemblePortal({ root, outDir: site(root), includeDrafts: false, repoUrl: REPO, site: SITE, extras });
     const headers = readFileSync(join(site(root), "_headers"), "utf8");
     expect(headers).toBe(renderHeaders(extras));
     for (const path of ["/games/:slug/assets/*", "/materials/assets/*"]) {
