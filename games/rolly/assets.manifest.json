@@ -1,1 +1,12 @@
-{ "assets": [] }
+{
+  "assets": [
+    {
+      "name": "preview.mp4",
+      "key": "sha256/2da33888d9ea870ad7c766ce9d095db25219ea2b6b4a4ecf22a50352fb7a70fe.mp4",
+      "bytes": 282742,
+      "type": "video/mp4",
+      "source": "A 640x360 recording of the game's own canvas (the ball rolling up and onto the first level's terrace), made with the browser's MediaRecorder and remuxed to a progressive MP4, for its about page (iss-ee78q65, dec-dq1s22q)",
+      "license": "Made by the project owner; the project's own work"
+    }
+  ]
+}

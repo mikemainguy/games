@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { join } from "node:path";
 import { CatalogError, type Game, loadCatalog } from "./catalog.ts";
 import { type ExtraSite, renderAbout, renderLauncher } from "./page.ts";
-import { FAVICON_SVG, type Site, pitchOf, renderRobots, renderSitemap, withGameHead } from "./seo.ts";
+import { FAVICON_SVG, type Site, pitchOf, previewOf, renderRobots, renderSitemap, withGameHead } from "./seo.ts";
 import { IMMUTABLE } from "./worker.ts";
 
 export interface AssembleOptions {
@@ -60,8 +60,10 @@ export function assemblePortal({ root, outDir, includeDrafts, repoUrl, extras = 
     writeFileSync(page, withGameHead(readFileSync(page, "utf8"), game, site));
     const spec = join(root, game.dir, "SPEC.md");
     const pitch = existsSync(spec) ? pitchOf(readFileSync(spec, "utf8")) : [];
+    const manifest = join(root, game.dir, "assets.manifest.json");
+    const preview = existsSync(manifest) ? previewOf(JSON.parse(readFileSync(manifest, "utf8"))) : undefined;
     mkdirSync(join(target, "about"), { recursive: true });
-    writeFileSync(join(target, "about", "index.html"), renderAbout(game, { repoUrl, extras, site, pitch }));
+    writeFileSync(join(target, "about", "index.html"), renderAbout(game, { repoUrl, extras, site, pitch, preview }));
   }
   for (const extra of extras) cpSync(join(root, extra.dir, "dist"), join(outDir, extra.path), { recursive: true });
   writeFileSync(join(outDir, "index.html"), renderLauncher(games, { repoUrl, extras, site }));

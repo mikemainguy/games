@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderAbout, renderLauncher } from "../src/page.ts";
-import { headTags, jsonLd, pitchOf, renderRobots, renderSitemap, videoGame, withGameHead } from "../src/seo.ts";
+import { headTags, jsonLd, pitchOf, previewOf, renderRobots, renderSitemap, videoGame, withGameHead } from "../src/seo.ts";
 import { REPO, SITE, game } from "./fixtures.ts";
 
 /** The JSON-LD objects in a page. */
@@ -116,5 +116,31 @@ describe("sitemap and robots.txt", () => {
     expect(xml).toContain("<loc>https://play.example/materials/</loc>");
     expect(xml).not.toContain("wip");
     expect(renderRobots(SITE)).toContain("Sitemap: https://play.example/sitemap.xml");
+  });
+});
+
+describe("a game's preview clip", () => {
+  const entry = (name: string, ext = "mp4", type = "video/mp4") => ({ name, key: `sha256/${"a".repeat(64)}.${ext}`, type });
+
+  it("is found in the asset manifest by name, MP4 before WebM", () => {
+    const manifest = { assets: [entry("hen.glb", "glb", "model/gltf-binary"), entry("preview.webm", "webm", "video/webm"), entry("preview.mp4")] };
+    expect(previewOf(manifest)).toEqual({ src: `/assets/sha256/${"a".repeat(64)}.mp4`, type: "video/mp4" });
+    expect(previewOf({ assets: [entry("preview.webm", "webm", "video/webm")] })?.type).toBe("video/webm");
+  });
+
+  it("is absent when the manifest has none, or is malformed", () => {
+    expect(previewOf({ assets: [] })).toBeUndefined();
+    expect(previewOf({ assets: [{ name: "preview.mp4" }] })).toBeUndefined();
+    expect(previewOf(null)).toBeUndefined();
+    expect(previewOf({})).toBeUndefined();
+  });
+
+  it("loops silently at the top of the about page, the thumbnail showing until it plays", () => {
+    const preview = { src: "/assets/sha256/x.mp4", type: "video/mp4" };
+    const html = renderAbout(game({ hasThumbnail: true }), { repoUrl: REPO, site: SITE, preview });
+    expect(html).toContain('<video autoplay muted loop playsinline preload="auto" poster="/games/demo/thumbnail.png"');
+    expect(html).toContain('<source src="/assets/sha256/x.mp4" type="video/mp4">');
+    expect(renderAbout(game(), { repoUrl: REPO, site: SITE })).not.toContain("<video");
+    expect(renderAbout(game(), { repoUrl: REPO, site: SITE, preview })).not.toContain("poster=");
   });
 });

@@ -19,6 +19,27 @@ export const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0
 </svg>
 `;
 
+/** A game's looping preview clip, served from R2 (dec-dq1s22q). */
+export interface Preview {
+  /** Its URL, /assets/sha256/<hex>.<ext>. */
+  src: string;
+  type: string;
+}
+
+/** The names a game's preview clip may have in its assets.manifest.json, in order of preference. */
+export const PREVIEW_NAMES = ["preview.mp4", "preview.webm"];
+
+/** The game's preview clip, if its asset manifest lists one. */
+export function previewOf(manifest: unknown): Preview | undefined {
+  const assets = (manifest as { assets?: { name?: unknown; key?: unknown; type?: unknown }[] } | null)?.assets;
+  if (!Array.isArray(assets)) return undefined;
+  for (const name of PREVIEW_NAMES) {
+    const entry = assets.find((a) => a.name === name);
+    if (entry && typeof entry.key === "string" && typeof entry.type === "string") return { src: `/assets/${entry.key}`, type: entry.type };
+  }
+  return undefined;
+}
+
 /** A game's pages: its readable page, which search should land on, and the game itself. */
 export const aboutPath = (game: Game) => `/games/${game.slug}/about/`;
 export const playPath = (game: Game) => `/games/${game.slug}/`;

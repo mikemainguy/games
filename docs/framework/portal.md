@@ -39,6 +39,11 @@ The build generates what search engines and link previews read, from `game.json`
   - the icon `/favicon.svg`.
   
   A game's own `<title>` is replaced. Keep a `<head>` in its `index.html`.
+- **A preview clip** (iss-ee78q65, dec-dq1s22q), if the game has one. It loops silently at the top of the about page, with the thumbnail shown until it plays.
+  - **Format:** 3–6 seconds, 640×360, H.264, at most about 400 KB.
+  - **Where it goes:** `preview.mp4` (or `preview.webm`) in the game's `assets/`, uploaded with `pnpm assets:sync <slug>`. The portal finds its key in `assets.manifest.json`.
+  - **Recording one:** record the game's canvas with `MediaRecorder` (`canvas.captureStream`), so the HUD isn't in it. Chrome writes a *fragmented* MP4, which players treat as ending after its first fragment (about 3.4 s), so it must be rewritten as an ordinary progressive MP4 before syncing. That step needs ffmpeg (`ffmpeg -i in.mp4 -c copy -movflags +faststart out.mp4`) or an equivalent remux.
+  - **Games don't download it:** they load assets by name, so the clip is only fetched by the about page. Never call `preload()` with no names in a game that has one.
 - **Structured data:** about pages carry schema.org `VideoGame` JSON-LD. The launcher carries `WebSite` and an `ItemList` of the games.
 - **`sitemap.xml`** lists the launcher, each live game's about and play pages, and the extras; drafts are never in it. **`robots.txt`** allows everything and names the sitemap.
 - **The lasting address** is `https://games.aardvark.guru`, set in `cli.ts`; `PORTAL_SITE_URL` overrides it. Canonicals point there even when the same build is served from a workers.dev address, so search engines index the domain rather than a duplicate. The preview build uses the same address, but its pages are served `noindex`.

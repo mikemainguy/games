@@ -28,11 +28,13 @@ describe("assemblePortal", () => {
       ...builtGame("alpha"),
       "games/alpha/dist/index.html": "<html><head><title>alpha</title></head><body></body></html>",
       "games/alpha/SPEC.md": "# Alpha\n\n## Pitch\n\nA pitch.\n",
+      "games/alpha/assets.manifest.json": { assets: [{ name: "preview.mp4", key: `sha256/${"b".repeat(64)}.mp4`, type: "video/mp4" }] },
     });
     assemblePortal({ root, outDir: site(root), includeDrafts: false, repoUrl: REPO, site: SITE });
     const out = (path: string) => readFileSync(join(site(root), path), "utf8");
     expect(out("games/alpha/index.html")).toContain('<link rel="canonical" href="https://play.example/games/alpha/">');
     expect(out("games/alpha/about/index.html")).toContain("<p>A pitch.</p>");
+    expect(out("games/alpha/about/index.html")).toContain(`<source src="/assets/sha256/${"b".repeat(64)}.mp4" type="video/mp4">`);
     expect(out("sitemap.xml")).toContain("https://play.example/games/alpha/about/");
     expect(out("robots.txt")).toContain("Sitemap: https://play.example/sitemap.xml");
     expect(out("favicon.svg")).toContain("<svg");

@@ -1,6 +1,6 @@
 import type { Game } from "./catalog.ts";
 import { escapeHtml } from "./html.ts";
-import { type Site, aboutPath, headTags, jsonLd, playPath, thumbnailPath, videoGame } from "./seo.ts";
+import { type Preview, type Site, aboutPath, headTags, jsonLd, playPath, thumbnailPath, videoGame } from "./seo.ts";
 
 export { escapeHtml };
 
@@ -43,6 +43,12 @@ function art(game: Game, lazy = true): string {
     : `<span class="title-card" aria-hidden="true">${escapeHtml(game.title)}</span>`;
 }
 
+/** The preview clip, looping silently like a GIF, with the thumbnail shown until it plays (dec-dq1s22q). */
+function clip(game: Game, preview: Preview): string {
+  const poster = game.hasThumbnail ? ` poster="${playPath(game)}thumbnail.png"` : "";
+  return `<video autoplay muted loop playsinline preload="auto"${poster} aria-label="${escapeHtml(game.title)} being played"><source src="${escapeHtml(preview.src)}" type="${escapeHtml(preview.type)}"></video>`;
+}
+
 function badgesOf(game: Game): string {
   return [
     ...(game.status === "draft" ? ['<span class="badge draft">draft</span>'] : []),
@@ -76,7 +82,7 @@ ul.games { list-style: none; padding: 0; display: grid; gap: 1.25rem; grid-templ
 .game { background: #171b26; border-radius: 12px; overflow: hidden; border-top: 4px solid var(--accent); padding-bottom: .75rem; }
 .game > * { margin-left: 1rem; margin-right: 1rem; }
 .game .play { display: block; margin: 0; text-decoration: none; }
-.game img, .title-card { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.game img, .title-card, .about video { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .title-card { background: linear-gradient(135deg, var(--accent), #171b26); font: 700 1.6rem system-ui, sans-serif; text-align: center; padding: 1rem; box-sizing: border-box; }
 .game h2 { margin: .75rem 1rem .25rem; }
 .badge { display: inline-block; border: 1px solid var(--muted); border-radius: 999px; padding: 0 .5rem; margin-right: .35rem; font-size: .8rem; }
@@ -145,7 +151,10 @@ ${footer(repoUrl, extras)}
  * where it runs, how it was made, and a Play link, with VideoGame structured data. The game itself is a canvas with
  * almost no text, so this is the page search can rank.
  */
-export function renderAbout(game: Game, { repoUrl, extras = [], site, pitch = [] }: PageOptions & { pitch?: readonly string[] }): string {
+export function renderAbout(
+  game: Game,
+  { repoUrl, extras = [], site, pitch = [], preview }: PageOptions & { pitch?: readonly string[]; preview?: Preview },
+): string {
   const e = escapeHtml;
   const title = `${game.title}: a free browser game | ${site.name}`;
   const links = madeLinks(game, repoUrl)
@@ -167,7 +176,7 @@ ${jsonLd(videoGame(game, site))}
 <p><a href="/">← All ${e(site.name.toLowerCase())}</a></p>
 </header>
 <main class="about">
-<a class="art play" href="${playPath(game)}">${art(game, false)}</a>
+<a class="art play" href="${playPath(game)}">${preview ? clip(game, preview) : art(game, false)}</a>
 <h1>${e(game.title)}</h1>
 <p>${e(game.description)}</p>
 <p><a class="button" href="${playPath(game)}">Play ${e(game.title)}</a></p>
