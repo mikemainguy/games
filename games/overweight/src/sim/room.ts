@@ -1,0 +1,58 @@
+import type { Scene } from "@babylonjs/core";
+import type { Beam } from "./beam";
+import type { Rect } from "./growth";
+import type { Load } from "./loads";
+import type { Slider } from "./linkage";
+import type { Vec3 } from "./vec";
+
+export type RoomId = "mail" | "wrapping" | "cocoa" | "weigh";
+
+/** An axis-aligned box: the exit, the bell. */
+export interface Box3 {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  z0: number;
+  z1: number;
+}
+
+export const inBox = (b: Box3, p: Vec3) => p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1 && p.z >= b.z0 && p.z <= b.z1;
+
+/** A scale's reading: where its needle (the beam's angle) has to sit, within `band` either side of `target`. */
+export interface Gauge {
+  beam: Beam;
+  target: number;
+  band: number;
+}
+
+export interface Room {
+  readonly id: RoomId;
+  readonly title: string;
+  /** Its cuckoo clock (s). */
+  readonly seconds: number;
+  /** A line of help on the wall. */
+  readonly hint: string;
+  readonly spawn: Vec3;
+  readonly exit: Box3;
+  readonly beams: readonly Beam[];
+  readonly sliders: readonly Slider[];
+  readonly loads: readonly Load[];
+  /** Where snowballs gather snow. */
+  readonly snow: readonly Rect[];
+  /** Inside this is a splash in the cocoa: the room starts again. */
+  readonly splash?: Box3;
+  /** The weigh station's scale and dispatch bell, if it has them. */
+  readonly gauge?: Gauge;
+  readonly bell?: Box3;
+  /** The room's size, for the camera. */
+  readonly size: { width: number; depth: number; height: number };
+  dispose(): void;
+}
+
+export type RoomBuilder = (scene: Scene, seed: number) => Room;
+
+/** Disposes everything a room made, in reverse order. */
+export function disposeAll(parts: readonly { dispose(): void }[]): void {
+  for (let i = parts.length - 1; i >= 0; i--) parts[i]!.dispose();
+}

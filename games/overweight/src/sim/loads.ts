@@ -1,0 +1,120 @@
+import { type Mesh, MeshBuilder, PhysicsBody, PhysicsMotionType, PhysicsShapeBox, PhysicsShapeSphere, Quaternion, type Scene, TransformNode, Vector3 } from "@babylonjs/core";
+import { inGroup } from "./groups";
+import { HEATER_REACH, PUDDLE, type Rect, gather, inRect, melt, needsRebuild, sizeFor } from "./growth";
+import type { Vec3 } from "./vec";
+
+export type LoadKind = "sack" | "present" | "crate" | "heater" | "ice" | "snowball";
+
+/** Anything that can be carried, pushed or rolled, and weighs something. */
+export interface Load {
+  readonly name: string;
+  readonly kind: LoadKind;
+  /** The physics node (not drawn); `look` is drawn over it, scaled with its size. */
+  readonly node: TransformNode;
+  readonly look: Mesh;
+  readonly body: PhysicsBody;
+  readonly mass: number;
+  /** Its size now: a box's edge, or a ball's radius. */
+  readonly size: number;
+  /** Gone (a melted puddle): no longer in the world. */
+  readonly gone: boolean;
+  /** After the step: melt or grow. `dt` in seconds. */
+  update(dt: number, around: Surroundings): void;
+  dispose(): void;
+}
+
+export interface Surroundings {
+  heaters: readonly Vec3[];
+  snow: readonly Rect[];
+  /** It's held overhead: it neither melts faster nor gathers snow. */
+  held: boolean;
+}
+
+export interface LoadSpec {
+  name: string;
+  kind: LoadKind;
+  at: Vec3;
+  mass: number;
+  /** Box edge (m) or ball radius. */
+  size: number;
+}
+
+/** A load: a box (or, for a snowball, a ball) of `mass`, in the `load` group. */
+export function createLoad(scene: Scene, spec: LoadSpec): Load {
+  const ball = spec.kind === "snowball";
+  const node = new TransformNode(spec.name, scene);
+  node.position.set(spec.at.x, spec.at.y, spec.at.z);
+  node.rotationQuaternion = Quaternion.Identity();
+  const look = ball ? MeshBuilder.CreateSphere(`${spec.name} look`, { diameter: 2, segments: 12 }, scene) : MeshBuilder.CreateBox(`${spec.name} look`, { size: 1 }, scene);
+  look.parent = node;
+  look.metadata = { kind: spec.kind };
+  const body = new PhysicsBody(node, PhysicsMotionType.DYNAMIC, false, scene);
+  let [mass, built, gone] = [spec.mass, spec.size, false];
+  const shapeFor = (size: number) => {
+    const shape = ball ? new PhysicsShapeSphere(Vector3.Zero(), size, scene) : new PhysicsShapeBox(Vector3.Zero(), Quaternion.Identity(), new Vector3(size, size, size), scene);
+    inGroup(shape, "load");
+    shape.material = { friction: spec.kind === "ice" ? 0.05 : 0.8, restitution: 0 };
+    return shape;
+  };
+  const build = (size: number) => {
+    const old = body.shape;
+    body.shape = shapeFor(size);
+    old?.dispose();
+    body.setMassProperties({ mass });
+    built = size;
+    look.scaling.setAll(size);
+  };
+  build(spec.size);
+  // Snow drags: a pushed snowball rolls a little way and stops, rather than off across the room.
+  body.setAngularDamping(ball ? 4 : 0.4);
+  body.setLinearDamping(0.1);
+  const sizeNow = () => (spec.kind === "ice" || ball ? sizeFor(mass, spec.mass, spec.size) : spec.size);
+
+  return {
+    name: spec.name,
+    kind: spec.kind,
+    node,
+    look,
+    body,
+    get mass() {
+      return mass;
+    },
+    get size() {
+      return sizeNow();
+    },
+    get gone() {
+      return gone;
+    },
+    update(dt, around) {
+      if (gone) return;
+      const p = node.position;
+      if (spec.kind === "ice") {
+        const warmed = !around.held && around.heaters.some((h) => Math.hypot(h.x - p.x, h.y - p.y, h.z - p.z) <= HEATER_REACH);
+        mass = melt(mass, dt, warmed);
+        if (mass < PUDDLE) {
+          gone = true;
+          body.shape?.dispose();
+          body.dispose();
+          node.setEnabled(false);
+          return;
+        }
+      } else if (ball && !around.held) {
+        const v = body.getLinearVelocity();
+        const resting = p.y - built < 0.12;
+        if (resting && around.snow.some((r) => inRect(r, p.x, p.z))) mass = gather(mass, Math.hypot(v.x, v.z) * dt);
+      } else return;
+      const size = sizeNow();
+      if (needsRebuild(built, size)) build(size);
+      else body.setMassProperties({ mass });
+      look.scaling.setAll(size);
+    },
+    dispose() {
+      if (!gone) {
+        body.shape?.dispose();
+        body.dispose();
+      }
+      look.dispose();
+      node.dispose();
+    },
+  };
+}

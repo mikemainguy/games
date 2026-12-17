@@ -6,12 +6,37 @@
     <title>Overweight</title>
     <!-- Page styles come from @g/shell/shell.css (imported in main.ts). Add only this game's own layout
          here, and adjust the shell with --shell-bg, --shell-stats-bottom or --shell-overlay-bg on :root. -->
+    <style>
+      #hud { position: fixed; top: 12px; left: 0; right: 0; text-align: center; pointer-events: none; color: #fff8ec; text-shadow: 0 2px 3px #0008; }
+      #room { font-size: 18px; opacity: 0.9; }
+      #clock { font: 700 44px/1.1 ui-monospace, monospace; }
+      #clock.late { color: #ff6a6a; }
+      #hint { font-size: 15px; opacity: 0.85; }
+      #carry { position: fixed; bottom: 54px; left: 0; right: 0; text-align: center; color: #fff8ec; text-shadow: 0 2px 3px #0008; pointer-events: none; }
+    </style>
   </head>
   <body>
     <canvas id="game"></canvas>
+    <div id="hud">
+      <div id="room"></div>
+      <div id="clock"></div>
+      <div id="hint"></div>
+    </div>
+    <div id="carry"></div>
     <div id="status"></div>
     <div id="buttons">
       <button id="pause" type="button" aria-label="Pause">❚❚</button>
+    </div>
+
+    <div id="overlay-title" class="overlay">
+      <div>
+        <h2>Overweight</h2>
+        <p>The sleigh is overweight, and you're an elf locked in the workshop. Every room has a cuckoo clock, and when it runs out, the wrapping machine wraps you up.</p>
+        <p>Arrows or WASD to walk, Space to jump, E to pick up or put down (walk and press E to throw), R to restart the room.</p>
+        <div class="row">
+          <button id="start" type="button" class="primary">Clock in</button>
+        </div>
+      </div>
     </div>
 
     <div id="overlay-paused" class="overlay">
@@ -20,6 +45,16 @@
         <p>Esc or P to resume.</p>
         <div class="row">
           <button id="resume" type="button" class="primary">Resume</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="overlay-won" class="overlay">
+      <div>
+        <h2 id="won-title"></h2>
+        <div id="won-lines"></div>
+        <div class="row">
+          <button id="again" type="button" class="primary">Another shift</button>
         </div>
       </div>
     </div>

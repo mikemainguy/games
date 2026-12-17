@@ -1,88 +1,155 @@
-import { type Mesh, MeshBuilder, PhysicsAggregate, PhysicsShapeType, type Scene, Vector3 } from "@babylonjs/core";
-import { type EventBus, createEventBus, createRng, createStateMachine } from "@g/core";
+import type { Scene } from "@babylonjs/core";
+import { type EventBus, createEventBus } from "@g/core";
 import type { FixedStepPhysics } from "@g/physics";
+import { type Elf, createElf } from "./elf";
 import { type Input, clampInput } from "./input";
-import { hasFallen, isOnPad } from "./rules";
+import type { Vec3 } from "./vec";
+import { type Room, type RoomId, inBox } from "./room";
+import { ROOMS, roomIndex } from "./rooms";
+import { CLEARED_TICKS, SPLASH_TICKS, TICKS_PER_SECOND, WRAP_TICKS, secondsLeft, weighVerdict } from "./rules";
 
-export type Phase = "playing" | "won" | "lost";
+export type Phase = "playing" | "wrapped" | "splashed" | "cleared" | "won";
 
 export interface WorldEvents {
-  won: { tick: number };
-  lost: { tick: number };
+  roomStarted: { index: number; id: RoomId };
+  cleared: { id: RoomId; seconds: number };
+  wrapped: { id: RoomId };
+  splashed: { id: RoomId };
+  rang: { verdict: "right" | "light" | "heavy" };
+  won: { seconds: number; wraps: number };
 }
 
 export interface WorldOptions {
   seed: number;
+  /** Start in this room (a test or a `?room=` switch); the first otherwise. */
+  room?: RoomId;
 }
 
 export interface World {
-  readonly ball: Mesh;
-  readonly pad: Mesh;
-  readonly platform: Mesh;
+  readonly room: Room;
+  readonly elf: Elf;
+  readonly index: number;
   readonly phase: Phase;
+  /** Seconds left on this room's clock. */
+  readonly secondsLeft: number;
+  /** Seconds played in all, retries included. */
+  readonly seconds: number;
+  readonly wraps: number;
   readonly events: EventBus<WorldEvents>;
-  /** One sim tick: apply input, step physics, then apply the rules. */
   step(tick: number, input: Input): void;
-  /** Removes this world's meshes and bodies from the scene, e.g. before a restart. */
+  /** Starts the current room again (R): no wrap, the clock reset. */
+  restartRoom(): void;
   dispose(): void;
 }
 
-export const PLATFORM_SIZE = 12;
-export const PAD_RADIUS = 1;
-/** Impulse per tick at full input. Tuned so crossing the platform takes about two seconds. */
-export const PUSH = 0.12;
+/** Physics steps run as a room is built, so its beams and doors have settled before play starts. */
+export const SETTLE_TICKS = 150;
 
-/** Builds the level from the seed: platform, ball on the near side, pad on the far side. */
-export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed }: WorldOptions): World {
-  const rng = createRng(seed);
-  const half = PLATFORM_SIZE / 2 - 2;
-
-  const platform = MeshBuilder.CreateBox("platform", { width: PLATFORM_SIZE, height: 1, depth: PLATFORM_SIZE }, scene);
-  platform.position.y = -0.5;
-  const platformBody = new PhysicsAggregate(platform, PhysicsShapeType.BOX, { mass: 0, friction: 0.8 }, scene);
-
-  const pad = MeshBuilder.CreateCylinder("pad", { diameter: PAD_RADIUS * 2, height: 0.05 }, scene);
-  pad.position.set(rng.range(-half, half), 0.03, half);
-
-  const ball = MeshBuilder.CreateSphere("ball", { diameter: 1 }, scene);
-  ball.position.set(rng.range(-half, half), 0.5, -half);
-  const ballBody = new PhysicsAggregate(ball, PhysicsShapeType.SPHERE, { mass: 1, friction: 0.8 }, scene);
-  ballBody.body.setAngularDamping(0.5);
-
+/** The game: the rooms in turn, each with its clock, the elf in it, and what ends it. */
+export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, room: first }: WorldOptions): World {
   const events = createEventBus<WorldEvents>();
-  let currentTick = 0;
-  const phase = createStateMachine<Phase, "reachPad" | "fall">({
-    initial: "playing",
-    transitions: { playing: { reachPad: "won", fall: "lost" }, won: {}, lost: {} },
-    onTransition: ({ to }) => events.emit(to === "won" ? "won" : "lost", { tick: currentTick }),
-  });
+  let index = roomIndex(first);
+  let room!: Room;
+  let elf!: Elf;
+  let phase: Phase = "playing";
+  let [roomTicks, phaseTicks, played, wraps] = [0, 0, 0, 0];
+  let ringing = false;
+
+  const build = () => {
+    room = ROOMS[index]!.build(scene, seed + index);
+    for (let i = 0; i < SETTLE_TICKS; i++) physics.step();
+    elf = createElf(scene, room.spawn);
+    [roomTicks, phaseTicks, phase, ringing] = [0, 0, "playing", false];
+    events.emit("roomStarted", { index, id: room.id });
+  };
+  const teardown = () => {
+    elf.dispose();
+    room.dispose();
+  };
+  const rebuild = () => {
+    teardown();
+    build();
+  };
+  const enter = (next: Phase) => [phase, phaseTicks] = [next, 0];
+  build();
+
+  const heaters = (): Vec3[] => room.loads.filter((l) => l.kind === "heater" && !l.gone).map((l) => l.node.position);
+  const ring = () => {
+    const gauge = room.gauge!;
+    const settled = Math.abs(gauge.beam.body.getAngularVelocity().z) < 0.1;
+    const verdict = settled ? weighVerdict(gauge.beam.angle, gauge.target, gauge.band) : gauge.beam.angle > 0 ? "light" : "heavy";
+    events.emit("rang", { verdict });
+    if (verdict === "right") {
+      enter("won");
+      events.emit("won", { seconds: played / TICKS_PER_SECOND, wraps });
+    }
+  };
 
   return {
-    ball,
-    pad,
-    platform,
-    events,
+    get room() {
+      return room;
+    },
+    get elf() {
+      return elf;
+    },
+    get index() {
+      return index;
+    },
     get phase() {
-      return phase.state;
+      return phase;
     },
-    step(tick, rawInput) {
-      currentTick = tick;
-      if (phase.state === "playing") {
-        const input = clampInput(rawInput);
-        if (input.x !== 0 || input.z !== 0) {
-          ballBody.body.applyImpulse(new Vector3(input.x * PUSH, 0, input.z * PUSH), ball.position);
-        }
-      }
+    get secondsLeft() {
+      return secondsLeft(room.seconds, roomTicks);
+    },
+    get seconds() {
+      return played / TICKS_PER_SECOND;
+    },
+    get wraps() {
+      return wraps;
+    },
+    events,
+    step(_tick, raw) {
+      const input = phase === "playing" ? clampInput(raw) : { x: 0, z: 0, jump: false, grab: false };
+      elf.act(input, room.loads);
       physics.step();
-      if (phase.state !== "playing") return;
-      const p = ball.position;
-      if (hasFallen(p.y)) phase.send("fall");
-      else if (isOnPad(p, pad.position, PAD_RADIUS)) phase.send("reachPad");
+      elf.observe();
+      const dt = 1 / TICKS_PER_SECOND;
+      for (const load of room.loads) load.update(dt, { heaters: heaters(), snow: room.snow, held: load === elf.holding });
+      phaseTicks++;
+      if (phase === "playing") {
+        roomTicks++;
+        played++;
+        const at = elf.mesh.position;
+        if (room.splash && inBox(room.splash, at)) {
+          enter("splashed");
+          events.emit("splashed", { id: room.id });
+        } else if (inBox(room.exit, at)) {
+          enter("cleared");
+          events.emit("cleared", { id: room.id, seconds: roomTicks / TICKS_PER_SECOND });
+        } else if (room.bell && inBox(room.bell, at)) {
+          if (!ringing) ring();
+          ringing = true;
+        } else {
+          ringing = false;
+          if (secondsLeft(room.seconds, roomTicks) <= 0) {
+            wraps++;
+            enter("wrapped");
+            events.emit("wrapped", { id: room.id });
+          }
+        }
+        return;
+      }
+      if (phase === "wrapped" && phaseTicks >= WRAP_TICKS) rebuild();
+      else if (phase === "splashed" && phaseTicks >= SPLASH_TICKS) rebuild();
+      else if (phase === "cleared" && phaseTicks >= CLEARED_TICKS) {
+        index = Math.min(index + 1, ROOMS.length - 1);
+        rebuild();
+      }
     },
-    dispose() {
-      ballBody.dispose();
-      platformBody.dispose();
-      for (const mesh of [ball, pad, platform]) mesh.dispose();
+    restartRoom() {
+      if (phase === "won") return;
+      rebuild();
     },
+    dispose: teardown,
   };
 }

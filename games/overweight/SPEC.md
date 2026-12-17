@@ -22,9 +22,9 @@ It's the night before the launch, and the sleigh is overweight. You're an elf lo
 
 | Action | Keyboard | Touch | XR |
 |---|---|---|---|
-| Walk (relative to the camera) | ←↑↓→ or WASD | – (later) | – |
-| Jump | Space | – | – |
-| Pick up / put down the nearest thing | E | – | – |
+| Walk (the camera looks in from the front) | ←↑↓→ or WASD | – (later) | – |
+| Jump (held: hop again on landing) | Space | – | – |
+| Pick up the nearest thing (20 kg at most) / put it down; walk and press E to throw | E | – | – |
 | Restart the room | R | – | – |
 | Pause | Esc or P | – | – |
 
@@ -32,7 +32,8 @@ It's the night before the launch, and the sleigh is overweight. You're an elf lo
 
 ## Win and lose
 
-- **Win a room:** the elf reaches the exit (a sensor beyond the door, lift top or bridge).
+- **Win a room:** the elf reaches the exit (a sensor beyond the door or bridge). The weigh station is won by ringing the dispatch bell with the needle in the green.
+- **Splash:** falling into the cocoa starts the room again, without counting a wrap.
 - **Win the slice:** all four rooms done. A card shows the total time and how many times you were wrapped.
 - **Lose a room:** its clock reaches zero. The wrapping machine boxes the elf (about 2 s), and the room resets to its start. There are no lives, and no shift restarts (que-7bhjwmg).
 - **Restart:** R resets the current room at once. The clock restarts too.
@@ -41,25 +42,25 @@ It's the night before the launch, and the sleigh is overweight. You're an elf lo
 
 | Entity | Physics body | Behaviour |
 |---|---|---|
-| Elf | dynamic puck (`@g/physics` `createPuck`), capsule-ish ball, 30 kg | Walks by impulses, jumps, carries one thing held in front by a joint. It is a weight like any other. |
+| Elf | dynamic puck (`@g/physics` `createPuck`), a 30 kg ball | Walks by impulses, jumps, carries one thing (up to 20 kg) overhead on a lock joint. It is a weight like any other. |
 | Balance beam | dynamic box on a `HingeConstraint` to the wall, angle limited | The scale, the lift and the door all hang off one. Its angle is the gauge. |
 | Pan, cage or basket | dynamic, hanging from a beam end on a `BallAndSocketConstraint` | Holds whatever is put in it, and stays level by hanging. |
 | Door or hatch | dynamic box on a `PrismaticConstraint` (vertical), linked to a beam end by a `DistanceConstraint` rod | Rises as its beam end goes up. |
-| Drawbridge | dynamic box on a `HingeConstraint`, linked to a beam end by a rod | Lowers as its beam end goes up. |
-| Mail sack, present, toy | dynamic box, 5–10 kg, labelled with its weight | Carried, dropped, stacked. |
+| Lift-bridge deck | dynamic box on a vertical `PrismaticConstraint`, linked to a beam by a rod | Rises out of the cocoa as its beam end goes up. |
+| Mail sack, present, crate | dynamic box, 3–30 kg; the HUD names what's nearest with its weight | Carried, dropped, thrown, stacked. |
 | Ice block | dynamic box. Its mass and size fall as it melts, faster near a heater | A counterweight that runs out on its own. |
 | Snowball | dynamic sphere. Mass and radius grow as it rolls on snow | A counterweight you size by rolling it. |
-| Walls, floors, chutes | static boxes | |
+| Walls, floors, steps | static boxes; the open front is invisible glass | |
 | Exit | static trigger | Ends the room. |
 
 ## Rooms (this release: Shift 1 plus one Department)
 
-Each room is a cutaway "dollhouse" set, seen from a fixed camera, with the wall nearest you open.
+Each room is a cutaway "dollhouse" set, seen from a fixed camera that eases along after the elf, with the wall nearest you open (invisible glass keeps things in).
 
-1. **Mail Room** (2:00). The exit hatch hangs from one end of a beam through the wall; on your side, a pan. A chute drops mail sacks of 8 kg each. Load the pan until the hatch rises, but not so far that the beam tips and the hatch slams down on the far side. *Teaches: carrying, beams, adding weight.*
-2. **Wrapping Room** (2:00). The exit is on a balcony. A lift cage hangs from a beam over a fixed counterweight basket, and the cage is too heavy: a big ice block sits in it. Push the ice under the heat lamp to melt it faster, or out of the cage. The moment the cage with you in it is lighter than the basket, it rises. *Teaches: taking weight off, ice as a clock.*
-3. **Cocoa Boiler** (2:00). A drawbridge over a vat of cocoa is held up by a beam. Its pan is high up, at the bottom of a chute. Roll a snowball in the snow drift until it's heavy enough to lower the bridge, yet small enough to fit the chute's opening (marked). *Teaches: snowballs, "just right".*
-4. **Toy Testing Hall** (Department, 5:00). Two stages: a lift as in the Wrapping Room, whose counterweight basket is also the pan of a door's beam, then the **weigh station**. Load presents onto the sleigh's cargo pallet until its scale needle sits in the green band, then ring the dispatch bell. *Uses everything.*
+1. **Mail Room** (2:00). The exit door hangs by a rod from one end of a beam; from the other hangs a pan, up high. Climb the mail shelf and throw 8 kg sacks in: three outweigh the 26 kg door, and it rises. *Teaches: carrying, beams, adding weight.*
+2. **Wrapping Room** (2:00). The exit door hangs by a rod from a beam whose pan is loaded with two presents and a 45 kg block of ice, too heavy to lift; a 30 kg counterweight sits out of reach on the far end. Unload the presents, and set the cocoa pot beside the ice: it melts four times as fast. Once the door's side is the lighter one (about 17 kg of ice left), the door rises. *Teaches: taking weight off, ice as a clock.* (Built as a door rather than a lift cage: the cage is co-op material.)
+3. **Cocoa Boiler** (2:00). Up on a mezzanine, a vat of cocoa lies between you and the exit, with a lift-bridge deck sunk in it. Its beam has unequal arms: the deck on the short one, a pan on the long one, hanging beside the mezzanine. Roll a snowball in the drift below, carry it up and throw it in: the deck rises. But it has to hold you as well, so the snowball must weigh more than 16 kg, and you can't lift more than 20. *Teaches: snowballs, "just right".*
+4. **Weigh Station** (3:00; this release ships only this stage of the Toy Testing Hall). The sleigh's pallet hangs from a scale whose ends hang below its pivot, so the beam settles at an angle that shows how far off the load is (about 0.05 rad a kilogram, settling in about 5 s). Against the 26 kg allowance, pick presents of 3, 5, 6, 8, 9 and 11 kg to make exactly 26, throw them onto the pallet from the loading step, then ring the bell. Ringing it off the green, or while the needle's still swinging, just bonks. *Uses everything.*
 
 ## Scoring
 
@@ -67,23 +68,23 @@ The time per room and in total, and the number of wraps. Your best total is save
 
 ## Levels and randomness
 
-The rooms are handmade, so there's no seed for layout. The seed only decides small comic touches: which labels the sacks get, and the order of the presents in the chute. Everything random comes from `createRng(seed)`.
+The rooms are handmade, so there's no seed for layout. The seed only nudges where the sacks lie and shuffles the presents' order. Everything random comes from `createRng(seed)`. `?room=cocoa` (or mail, wrapping, weigh) starts in that room.
 
 ## Scope
 
 ### Must have (ships 2026-12-22)
 
-- [ ] The elf: walking, jumping, carrying one thing, physics weight
-- [ ] Beam, pan and door built from real joints. The gauge is the beam's angle.
-- [ ] Melting ice (mass and size go down) and growing snowballs (mass and size go up)
-- [ ] Rooms 1–3, the room clock, the wrapping machine and reset, the exit, room-to-room progress
-- [ ] The Toy Testing Hall, or at least its weigh station
-- [ ] Results card (times, wraps, best), title card, pause
-- [ ] Comic look with primitives and `@g/materials`: an elf built in code (hat, ears, scarf), a cuckoo clock in every room, snow outside
+- [x] The elf: walking, jumping, carrying one thing, physics weight
+- [x] Beam, pan and door built from real joints. The gauge is the beam's angle.
+- [x] Melting ice (mass and size go down) and growing snowballs (mass and size go up)
+- [x] Rooms 1–3, the room clock, the wrapping machine and reset, the exit, room-to-room progress
+- [x] The Toy Testing Hall, or at least its weigh station
+- [x] Results card (times, wraps, best), title card, pause
+- [ ] Comic look with primitives and `@g/materials`: an elf built in code (hat, ears, scarf), a cuckoo clock in every room, snow outside (first pass: flat colours, the elf and the clocks; no `@g/materials` or snow outside yet)
 
 ### Cut if late
 
-- [ ] The Toy Testing Hall's first stage (ship only the weigh station)
+- [x] The Toy Testing Hall's first stage (ship only the weigh station)
 - [ ] The heat lamp (the ice melts at one rate)
 - [ ] Sounds (cuckoo, wrap, beam creak)
 
@@ -101,9 +102,9 @@ The rooms are handmade, so there's no seed for layout. The seed only decides sma
 
 ## Test plan
 
-- [ ] A scripted player that **wins** every room (and the slice), on several seeds
-- [ ] A scripted player that **loses** a room (the clock runs out), and the room resets to its start
-- [ ] **Determinism:** the same seed and inputs give the same result (`assertDeterministic`)
-- [ ] **Physics:** the beam balances by mass (equal loads level, the heavier side goes down), ice melts lighter, snowballs grow heavier
-- [ ] **Rules:** clock, wrap, reset, exit, carrying (pick up the nearest thing, one at a time)
-- [ ] **View smoke test:** every room dresses and renders frames on `NullEngine`
+- [ ] A scripted player that **wins** every room (and the slice), on several seeds (done for seed 1)
+- [x] A scripted player that **loses** a room (the clock runs out), and the room resets to its start
+- [x] **Determinism:** the same seed and inputs give the same result (`assertDeterministic`)
+- [x] **Physics:** the beam balances by mass (equal loads level, the heavier side goes down), ice melts lighter, snowballs grow heavier
+- [x] **Rules:** clock, wrap, reset, exit, carrying (pick up the nearest thing, one at a time)
+- [x] **View smoke test:** every room dresses and renders frames on `NullEngine`
