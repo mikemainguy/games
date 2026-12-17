@@ -12,6 +12,8 @@ export interface AssembleOptions {
   outDir: string;
   /** Production leaves drafts (and the template) out; every other build shows them. */
   includeDrafts: boolean;
+  /** The release day (YYYY-MM-DD, Eastern): games dated later stay out of production. Defaults to today. */
+  today?: string;
   repoUrl: string;
   /** Other built apps served alongside the games, such as the material gallery at /materials/. */
   extras?: readonly ExtraSite[];
@@ -38,8 +40,8 @@ export function renderHeaders(extras: readonly ExtraSite[] = []): string {
  * sitemap, robots.txt and the icon. Games must already be
  * built (Turbo builds them first, as dependencies of @app/portal).
  */
-export function assemblePortal({ root, outDir, includeDrafts, repoUrl, extras = [], site }: AssembleOptions): Game[] {
-  const games = loadCatalog(root, { includeDrafts });
+export function assemblePortal({ root, outDir, includeDrafts, today, repoUrl, extras = [], site }: AssembleOptions): Game[] {
+  const games = loadCatalog(root, { includeDrafts, today });
   const missing = [...games, ...extras]
     .map((g) => g.dir)
     .filter((dir) => !existsSync(join(root, dir, "dist", "index.html")));

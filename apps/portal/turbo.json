@@ -19,7 +19,8 @@
         "dist/**"
       ],
       "env": [
-        "PORTAL_ENV"
+        "PORTAL_ENV",
+        "PORTAL_TODAY"
       ]
     }
   }

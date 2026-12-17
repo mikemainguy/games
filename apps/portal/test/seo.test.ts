@@ -115,6 +115,7 @@ describe("sitemap and robots.txt", () => {
     expect(xml).toContain("<loc>https://play.example/games/demo/</loc>");
     expect(xml).toContain("<loc>https://play.example/materials/</loc>");
     expect(xml).not.toContain("wip");
+    expect(renderSitemap(SITE, [game({ slug: "soon", released: "2027-01-01", scheduled: true })])).not.toContain("soon");
     expect(renderRobots(SITE)).toContain("Sitemap: https://play.example/sitemap.xml");
   });
 });

@@ -8,6 +8,13 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Scheduled releases: a live game dated in the future goes out on its day, Eastern time (iss-fhqvpn0, dec-a0cj5y2):
+  # GitHub's cron is UTC, so it runs at both 04:05 and 05:05 UTC: just after midnight in EDT
+  # and in EST. The other run redeploys the same site. GitHub may start a scheduled run late, up to about an hour.
+  schedule:
+    - cron: "5 4 * * *"
+    - cron: "5 5 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -46,7 +53,7 @@ jobs:
   # The smoke test uses the workers.dev URL, or the repo variable PORTAL_URL if set.
   deploy:
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_WORKER_NAME != ''
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_WORKER_NAME != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
@@ -67,15 +74,19 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Build the portal for production (live games only)
+      # The release day, Eastern: games dated later stay out. Passed in so Turbo's cache key changes each day.
+      - name: Work out the release day
+        run: echo "PORTAL_TODAY=$(TZ=America/New_York date +%F)" >> "$GITHUB_ENV"
+
+      - name: Build the portal for production (games out today only)
         run: pnpm turbo run build --filter @app/portal
         env:
           PORTAL_ENV: production
 
-      - name: Refuse to publish drafts
+      - name: Refuse to publish drafts or games not yet released
         run: |
           if grep -q 'badge draft' apps/portal/dist/index.html; then
-            echo "::error::The production build contains draft games"; exit 1
+            echo "::error::The production build contains draft or scheduled games"; exit 1
           fi
 
       - name: Deploy to Cloudflare Workers

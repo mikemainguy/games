@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CatalogError, MAX_THUMBNAIL_BYTES, findGameDirs, loadCatalog, parseGame, sortGames } from "../src/catalog.ts";
+import { CatalogError, MAX_THUMBNAIL_BYTES, findGameDirs, isOut, loadCatalog, parseGame, releaseDay, sortGames } from "../src/catalog.ts";
 import { game, gameJson, repo } from "./fixtures.ts";
 
 describe("parseGame", () => {
@@ -47,6 +47,32 @@ describe("sortGames", () => {
     ]);
     expect(sorted.map((g) => g.slug)).toEqual(["new", "old", "draft-a", "draft-b"]);
   });
+
+  it("puts scheduled games after released ones, soonest first", () => {
+    const sorted = sortGames([
+      game({ slug: "draft", status: "draft", released: null }),
+      game({ slug: "later", released: "2027-02-01", scheduled: true }),
+      game({ slug: "out", released: "2026-12-01" }),
+      game({ slug: "soon", released: "2027-01-01", scheduled: true }),
+    ]);
+    expect(sorted.map((g) => g.slug)).toEqual(["out", "soon", "later", "draft"]);
+  });
+});
+
+describe("release day", () => {
+  it("is the date in Eastern time, in summer and winter", () => {
+    expect(releaseDay(new Date("2026-12-18T04:59:00Z"))).toBe("2026-12-17"); // 23:59 EST
+    expect(releaseDay(new Date("2026-12-18T05:05:00Z"))).toBe("2026-12-18"); // 00:05 EST
+    expect(releaseDay(new Date("2026-07-04T03:59:00Z"))).toBe("2026-07-03"); // 23:59 EDT
+    expect(releaseDay(new Date("2026-07-04T04:05:00Z"))).toBe("2026-07-04"); // 00:05 EDT
+  });
+
+  it("a game is out once it's live and its date has come", () => {
+    expect(isOut(game({ released: "2026-12-18" }), "2026-12-17")).toBe(false);
+    expect(isOut(game({ released: "2026-12-18" }), "2026-12-18")).toBe(true);
+    expect(isOut(game({ released: "2026-12-18" }), "2027-01-01")).toBe(true);
+    expect(isOut(game({ status: "draft", released: "2026-12-01" }), "2026-12-18")).toBe(false);
+  });
 });
 
 describe("loadCatalog", () => {
@@ -68,6 +94,20 @@ describe("loadCatalog", () => {
     const all = loadCatalog(root, { includeDrafts: true });
     expect(all.map((g) => g.slug)).toEqual(["alpha", "beta", "template"]);
     expect(all.find((g) => g.slug === "beta")?.hasThumbnail).toBe(true);
+  });
+
+  it("keeps a live game dated later out of production until its day, and marks it scheduled elsewhere", () => {
+    const dated = repo({
+      "games/alpha/game.json": gameJson({ slug: "alpha", released: "2026-11-01" }),
+      "games/gamma/game.json": gameJson({ slug: "gamma", released: "2026-12-18" }),
+    });
+    expect(loadCatalog(dated, { includeDrafts: false, today: "2026-12-17" }).map((g) => g.slug)).toEqual(["alpha"]);
+    expect(loadCatalog(dated, { includeDrafts: false, today: "2026-12-18" }).map((g) => g.slug)).toEqual(["gamma", "alpha"]);
+    const preview = loadCatalog(dated, { includeDrafts: true, today: "2026-12-17" });
+    expect(preview.map((g) => [g.slug, g.scheduled ?? false])).toEqual([
+      ["alpha", false],
+      ["gamma", true],
+    ]);
   });
 
   it("rejects invalid JSON, oversized thumbnails and duplicate slugs", () => {

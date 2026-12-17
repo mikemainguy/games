@@ -52,6 +52,7 @@ function clip(game: Game, preview: Preview): string {
 function badgesOf(game: Game): string {
   return [
     ...(game.status === "draft" ? ['<span class="badge draft">draft</span>'] : []),
+    ...(game.scheduled ? ['<span class="badge draft scheduled">scheduled</span>'] : []),
     ...game.platforms.map((p) => `<span class="badge">${p}</span>`),
   ].join("");
 }

@@ -7,7 +7,7 @@ The launcher is a single static page of game cards. Every game is served from it
 1. The game has a valid `game.json` (below). An invalid one fails the build and lists every problem.
 2. The game is a dependency of `@app/portal` (`"@game/<slug>": "workspace:*"` in `apps/portal/package.json`). That's how Turbo knows to build the game first. `pnpm new-game` adds it.
 3. Its Vite config is `defineGameViteConfig(game)`, so it builds for `/games/<slug>/`.
-4. Set `"status": "live"` and a `"released"` date to show it in production. Drafts, including the template, appear only in non-production builds, with a draft badge. To play a draft on a phone, open the unlisted preview: every deploy from main also publishes the portal with drafts to the Worker `<name>-preview` on workers.dev, marked noindex (dec-amwb649). Anyone with the link can open it.
+4. Set `"status": "live"` and a `"released"` date to show it in production. A date still to come schedules the release: the game stays off production, shown on the preview with a "scheduled" badge, until just after midnight Eastern time on that day, when a daily CI run rebuilds and deploys production (iss-fhqvpn0, dec-a0cj5y2; scheduled runs can start up to about an hour late). Drafts, including the template, appear only in non-production builds, with a draft badge. To play a draft on a phone, open the unlisted preview: every deploy from main also publishes the portal with drafts to the Worker `<name>-preview` on workers.dev, marked noindex (dec-amwb649). Anyone with the link can open it.
 
 ## game.json
 
@@ -16,7 +16,7 @@ The launcher is a single static page of game cards. Every game is served from it
 | `slug` | Lowercase letters, digits, single hyphens. Must equal the folder name under `games/`. |
 | `title`, `description`, `controls` | Non-empty text. Escaped on the page. |
 | `status` | `"draft"` or `"live"`. Templates are always drafts. |
-| `released` | `"YYYY-MM-DD"`, or `null` while a draft. A live game needs one. |
+| `released` | `"YYYY-MM-DD"`, or `null` while a draft. A live game needs one. A future date schedules the release (Eastern time). |
 | `platforms` | Any of `"desktop"`, `"mobile"`, `"xr"`; at least one. |
 | `color` | `#rrggbb`: the card's accent and generated title card. |
 | `vrekIssue` | The Vrek issue the game was built under. The card's history link searches commits for it. |

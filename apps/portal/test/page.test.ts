@@ -24,6 +24,12 @@ describe("renderLauncher", () => {
     expect(html.match(/<time/g)).toHaveLength(1);
   });
 
+  it("marks a game that's live but not yet released as scheduled", () => {
+    const soon = renderLauncher([game({ slug: "soon", released: "2027-01-01", scheduled: true })], { repoUrl: REPO, site: SITE });
+    expect(soon).toContain('<span class="badge draft scheduled">scheduled</span>');
+    expect(soon).toContain('<time datetime="2027-01-01">');
+  });
+
   it("links how each game was made, and the repo's plans in the footer", () => {
     expect(html).toContain(`href="${REPO}/blob/main/games/demo/SPEC.md"`);
     expect(html).toContain(`href="${REPO}/tree/main/games/demo"`);

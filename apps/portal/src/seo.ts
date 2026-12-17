@@ -122,7 +122,7 @@ export const thumbnailPath = (game: Game): string | undefined => (game.hasThumbn
 export function renderSitemap(site: Site, games: readonly Game[], extraPaths: readonly string[] = []): string {
   const entry = (path: string, lastmod?: string | null) =>
     `  <url><loc>${e(site.url + path)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}</url>`;
-  const live = games.filter((g) => g.status === "live");
+  const live = games.filter((g) => g.status === "live" && !g.scheduled);
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
