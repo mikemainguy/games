@@ -88,6 +88,9 @@ importers:
       '@game/hen-about-town':
         specifier: workspace:*
         version: link:../../games/hen-about-town
+      '@game/overweight':
+        specifier: workspace:*
+        version: link:../../games/overweight
       '@game/punch':
         specifier: workspace:*
         version: link:../../games/punch
@@ -179,6 +182,46 @@ importers:
       three:
         specifier: ^0.187.0
         version: 0.187.0
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2))
+
+  games/overweight:
+    dependencies:
+      '@babylonjs/core':
+        specifier: ^9.40.0
+        version: 9.40.0
+      '@g/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@g/physics':
+        specifier: workspace:*
+        version: link:../../packages/physics
+      '@g/render':
+        specifier: workspace:*
+        version: link:../../packages/render
+      '@g/shell':
+        specifier: workspace:*
+        version: link:../../packages/shell
+    devDependencies:
+      '@g/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@g/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@vitest/coverage-v8':
+        specifier: ^5.1.2
+        version: 5.1.2(vitest@5.1.2)
+      eslint:
+        specifier: ^10.16.0
+        version: 10.16.0
       typescript:
         specifier: ^6.0.3
         version: 6.0.3

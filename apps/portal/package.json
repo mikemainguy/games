@@ -15,6 +15,7 @@
     "@app/models": "workspace:*",
     "@g/config": "workspace:*",
     "@game/hen-about-town": "workspace:*",
+    "@game/overweight": "workspace:*",
     "@game/punch": "workspace:*",
     "@game/rolly": "workspace:*",
     "@game/teeter": "workspace:*",

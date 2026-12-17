@@ -1,0 +1,13 @@
+{
+  "slug": "overweight",
+  "title": "Overweight",
+  "description": "The sleigh is overweight and you're an elf locked in the workshop. Beat each room's cuckoo clock with scales, pulleys and counterweights that run through the walls.",
+  "status": "draft",
+  "released": null,
+  "platforms": [
+    "desktop"
+  ],
+  "controls": "Arrows or WASD to walk, Space to jump, E to pick up or put down, R to restart the room",
+  "color": "#c8323c",
+  "vrekIssue": "iss-69e79yc"
+}

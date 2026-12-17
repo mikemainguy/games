@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Overweight</title>
+    <!-- Page styles come from @g/shell/shell.css (imported in main.ts). Add only this game's own layout
+         here, and adjust the shell with --shell-bg, --shell-stats-bottom or --shell-overlay-bg on :root. -->
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="status"></div>
+    <div id="buttons">
+      <button id="pause" type="button" aria-label="Pause">❚❚</button>
+    </div>
+
+    <div id="overlay-paused" class="overlay">
+      <div>
+        <h2>Paused</h2>
+        <p>Esc or P to resume.</p>
+        <div class="row">
+          <button id="resume" type="button" class="primary">Resume</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/view/main.ts"></script>
+  </body>
+</html>
