@@ -25,6 +25,14 @@
       "license": "Original work made for this project; all rights reserved by its owner"
     },
     {
+      "name": "preview.mp4",
+      "key": "sha256/f25a432a56d23a9f3348bcec6952680a56f75726178c08d743033c4d0b260e60.mp4",
+      "bytes": 330902,
+      "type": "video/mp4",
+      "source": "A 640x360 recording of the game's own canvas (Punch, carrying his plush, walking round Monkey Mountain past the troop, in free play), made with the browser's MediaRecorder and remuxed to a progressive MP4, for its about page (iss-ee78q65, dec-dq1s22q)",
+      "license": "Made by the project owner; the project's own work"
+    },
+    {
       "name": "punch-baby.glb",
       "key": "sha256/ba04673b0e609199c5f30a06f61cda19e7c350df6aa5b6e9b808ecb308bf28ac.glb",
       "bytes": 4229156,

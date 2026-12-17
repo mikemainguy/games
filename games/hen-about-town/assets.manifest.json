@@ -201,6 +201,14 @@
       "license": "Made by the project owner; the project's own work"
     },
     {
+      "name": "preview.mp4",
+      "key": "sha256/1260cdde4d6883b6c36322e60ee44c07f09dc30d40ea9389829f6063b1cd887b.mp4",
+      "bytes": 359444,
+      "type": "video/mp4",
+      "source": "A 640x360 recording of the game's own canvas (Mabel walking out of the yard, flapping and heading for Mill Road's traffic), made with the browser's MediaRecorder and remuxed to a progressive MP4, for its about page (iss-ee78q65, dec-dq1s22q)",
+      "license": "Made by the project owner; the project's own work"
+    },
+    {
       "name": "raven.glb",
       "key": "sha256/566f47d82c4029bf391cf587c1afcf9c20a4e699c17cffe886152cbb5234e408.glb",
       "bytes": 4822832,
