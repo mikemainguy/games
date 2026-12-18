@@ -34,6 +34,18 @@ export interface Lock {
   unlock(): void;
 }
 
+/** A fireplace: it lights when the elf reaches it with a match, once its hearth holds enough sticks; lit, it warms the room. */
+export interface Fireplace {
+  /** Inside this is in the hearth. */
+  readonly hearth: Box3;
+  /** How many sticks it takes. */
+  readonly sticks: number;
+  /** The elf lights it from within this far of the hearth's middle (m). */
+  readonly reach: number;
+  readonly lit: boolean;
+  light(): void;
+}
+
 export interface Room {
   readonly id: RoomId;
   readonly title: string;
@@ -55,6 +67,8 @@ export interface Room {
   readonly bell?: Box3;
   /** The exit's lock, if it has one; its key is a load of kind "key". */
   readonly lock?: Lock;
+  /** A fireplace, if it has one; its match is a load of kind "match". */
+  readonly fireplace?: Fireplace;
   /** The room's size, for the camera. */
   readonly size: { width: number; depth: number; height: number };
   dispose(): void;

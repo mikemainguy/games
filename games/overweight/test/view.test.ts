@@ -8,9 +8,10 @@ import { createWorld } from "../src/sim/world";
 import { carryText, clockFace, describe as name, statusText, wonLines } from "../src/view/hud";
 import { createKeyboardInput } from "../src/view/keyboard";
 import { createView } from "../src/view/view";
-import { fetch, script } from "./bot";
+import { fetch, go, script } from "./bot";
 import { liftSolver } from "./liftPlay.test";
 import { play } from "./play";
+import { wrappingSolver } from "./wrappingPlay.test";
 
 describe("keyboard input", () => {
   it("maps arrows and WASD to axes, Space to jump, and E to one grab per press", () => {
@@ -48,6 +49,7 @@ describe("hud", () => {
     expect(name("present", 8.6)).toBe("9 kg present");
     expect(name("thing", 1)).toBe("1 kg thing");
     expect(name("key", 0.3)).toBe("hatch key");
+    expect(name("match", 0.05)).toBe("match");
     expect(wonLines(95, 0, undefined, true)).toEqual(["Time: 1:35", "Never wrapped!", "A new best!"]);
     expect(wonLines(95, 1, 80, false)).toEqual(["Time: 1:35", "Wrapped 1 time", "Best: 1:20"]);
     expect(wonLines(95, 2, undefined, false)).toEqual(["Time: 1:35", "Wrapped 2 times"]);
@@ -58,14 +60,14 @@ describe("hud", () => {
     const world = createWorld(scene, physics, { seed: 1, room: "wrapping" });
     expect(carryText(world)).toBe("");
     expect(clockFace(world)).toBe("2:00");
-    const player = script(...fetch("cocoa pot"));
+    const player = script(...fetch("stick 2"));
     let text = "";
     for (let t = 0; t < 600 && !world.elf.holding; t++) {
       world.step(t, player(world));
       if (!text && carryText(world).startsWith("E: pick up")) text = carryText(world);
     }
     expect(text).toMatch(/E: pick up the \d+ kg/);
-    expect(carryText(world)).toMatch(/^Carrying the 6 kg cocoa pot/);
+    expect(carryText(world)).toMatch(/^Carrying the 2 kg stick/);
     world.dispose();
     dispose();
   });
@@ -73,15 +75,24 @@ describe("hud", () => {
   it("reminds an elf with the key in its pocket where it goes, until the hatch is open", async () => {
     const seen = new Set<string>();
     await play(1, "lift", liftSolver(), 2700, (w) => {
-      if (w.room.id === "lift" && w.hasKey) seen.add(carryText(w));
+      if (w.room.id === "lift" && w.pocket.has("key")) seen.add(carryText(w));
     });
     expect(seen).toContain("You've got the hatch key: take it to the hatch.");
+  });
+
+  it("tells an elf with a match how many sticks the hearth still needs, until the fire's lit", async () => {
+    const seen = new Set<string>();
+    await play(1, "wrapping", wrappingSolver(), 2400, (w) => {
+      if (w.room.id === "wrapping" && w.pocket.has("match")) seen.add(carryText(w));
+    });
+    expect(seen).toContain("You've got a match: light the fire (0 of 3 sticks in the hearth).");
+    expect(seen).toContain("You've got a match: light the fire (2 of 3 sticks in the hearth).");
   });
 
   it("warns when the nearest thing is too heavy to lift", async () => {
     const { scene, physics, dispose } = await createHeadlessScene();
     const world = createWorld(scene, physics, { seed: 1, room: "wrapping" });
-    const player = script(...fetch("ice"));
+    const player = script(go(3.45, 2.4));
     let text = "";
     for (let t = 0; t < 600 && !text; t++) {
       world.step(t, player(world));

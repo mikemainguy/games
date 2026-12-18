@@ -26,21 +26,20 @@ describe("a room's shell", () => {
 });
 
 describe("ice", () => {
-  it("melts four times as fast beside a heater, and is gone below a puddle", async () => {
+  it("melts four times as fast in a warm room, and is gone below a puddle", async () => {
     const { scene, physics, dispose } = await createHeadlessScene();
     const ice = createLoad(scene, { name: "ice", kind: "ice", at: { x: 0, y: 0.5, z: 0 }, mass: 10, size: 0.5 });
     const cold = createLoad(scene, { name: "cold ice", kind: "ice", at: { x: 5, y: 0.5, z: 0 }, mass: 10, size: 0.5 });
-    // No floor here: the heater keeps beside the ice as it falls.
-    const heaters = [ice.node.position];
     runTicks(600, () => {
       physics.step();
-      for (const l of [ice, cold]) l.update(1 / 60, { heaters, snow: [], held: false });
+      ice.update(1 / 60, { warm: true, snow: [], held: false });
+      cold.update(1 / 60, { warm: false, snow: [], held: false });
     });
     expect(10 - ice.mass).toBeCloseTo(4 * (10 - cold.mass), 1);
     expect(ice.size).toBeLessThan(0.5);
-    runTicks(1200, () => ice.update(1 / 60, { heaters, snow: [], held: false }));
+    runTicks(1200, () => ice.update(1 / 60, { warm: true, snow: [], held: false }));
     expect(ice.gone).toBe(true);
-    ice.update(1 / 60, { heaters, snow: [], held: false }); // nothing more happens once it's gone
+    ice.update(1 / 60, { warm: true, snow: [], held: false }); // nothing more happens once it's gone
     for (const l of [ice, cold]) l.dispose();
     dispose();
   });
@@ -56,7 +55,7 @@ describe("ice", () => {
     runTicks(60 * 2, () => {
       elf.act({ x: 0, z: 0, jump: false, grab: false }, [ice]);
       physics.step();
-      ice.update(1 / 60, { heaters: [], snow: [], held: true });
+      ice.update(1 / 60, { warm: true, snow: [], held: true });
     });
     expect(ice.gone).toBe(true);
     elf.act({ x: 0, z: 0, jump: false, grab: false }, [ice]);

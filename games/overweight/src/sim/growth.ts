@@ -1,10 +1,8 @@
 /** Pure rules for things whose mass changes: melting ice and growing snowballs. Plain numbers, no Babylon. */
 
-/** Ice melts this much (kg) per second on its own, and `HEAT` times as fast near a heater. */
+/** Ice melts this much (kg) per second in the cold, and `HEAT` times as fast in a warm room (its fire lit). */
 export const MELT_PER_SECOND = 0.15;
 export const HEAT = 4;
-/** A heater warms ice whose centre is within this distance (m). */
-export const HEATER_REACH = 1.4;
 /** Ice lighter than this is a puddle: gone. */
 export const PUDDLE = 0.5;
 /** A snowball rolled on snow gains this much (kg) per metre. */

@@ -2,8 +2,9 @@ import type { Scene } from "@babylonjs/core";
 import { type EventBus, createEventBus } from "@g/core";
 import type { FixedStepPhysics } from "@g/physics";
 import { type Elf, createElf } from "./elf";
+import { tend } from "./fixtures";
 import { type Input, clampInput } from "./input";
-import type { Vec3 } from "./vec";
+import type { LoadKind } from "./loads";
 import { type Room, type RoomId, inBox } from "./room";
 import { ROOMS, roomIndex } from "./rooms";
 import { CLEARED_TICKS, SPLASH_TICKS, TICKS_PER_SECOND, WRAP_TICKS, secondsLeft, weighVerdict } from "./rules";
@@ -16,8 +17,9 @@ export interface WorldEvents {
   wrapped: { id: RoomId };
   splashed: { id: RoomId };
   rang: { verdict: "right" | "light" | "heavy" };
-  pocketed: { id: RoomId };
+  pocketed: { id: RoomId; kind: LoadKind };
   unlocked: { id: RoomId };
+  lit: { id: RoomId };
   won: { seconds: number; wraps: number };
 }
 
@@ -37,8 +39,8 @@ export interface World {
   /** Seconds played in all, retries included. */
   readonly seconds: number;
   readonly wraps: number;
-  /** The elf has this room's key in its pocket. */
-  readonly hasKey: boolean;
+  /** What the elf has in its pocket (a key, a match): this room's only. */
+  readonly pocket: ReadonlySet<LoadKind>;
   readonly events: EventBus<WorldEvents>;
   step(tick: number, input: Input): void;
   /** Starts the current room again (R): no wrap, the clock reset. */
@@ -57,13 +59,15 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, roo
   let elf!: Elf;
   let phase: Phase = "playing";
   let [roomTicks, phaseTicks, played, wraps] = [0, 0, 0, 0];
-  let [ringing, hasKey] = [false, false];
+  let ringing = false;
+  const pocket = new Set<LoadKind>();
 
   const build = () => {
     room = ROOMS[index]!.build(scene, seed + index);
     for (let i = 0; i < SETTLE_TICKS; i++) physics.step();
     elf = createElf(scene, room.spawn);
-    [roomTicks, phaseTicks, phase, ringing, hasKey] = [0, 0, "playing", false, false];
+    [roomTicks, phaseTicks, phase, ringing] = [0, 0, "playing", false];
+    pocket.clear();
     events.emit("roomStarted", { index, id: room.id });
   };
   const teardown = () => {
@@ -77,21 +81,12 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, roo
   const enter = (next: Phase) => [phase, phaseTicks] = [next, 0];
   build();
 
-  const heaters = (): Vec3[] => room.loads.filter((l) => l.kind === "heater" && !l.gone).map((l) => l.node.position);
-  // A key goes into the pocket as soon as it's picked up, and opens the lock once the elf gets to it.
-  const keys = () => {
-    const held = elf.holding;
-    if (held?.kind === "key") {
-      elf.release();
-      held.pocket();
-      hasKey = true;
-      events.emit("pocketed", { id: room.id });
-    }
-    const lock = room.lock;
-    const at = elf.mesh.position;
-    if (hasKey && lock?.locked && Math.hypot(lock.at.x - at.x, lock.at.y - at.y, lock.at.z - at.z) <= lock.reach) {
-      lock.unlock();
-      events.emit("unlocked", { id: room.id });
+  // Keys and matches into the pocket; locks opened and fires lit.
+  const fixtures = () => {
+    for (const done of tend(room, elf, pocket)) {
+      if ("pocketed" in done) events.emit("pocketed", { id: room.id, kind: done.pocketed });
+      else if ("unlocked" in done) events.emit("unlocked", { id: room.id });
+      else events.emit("lit", { id: room.id });
     }
   };
   const ring = () => {
@@ -127,18 +122,19 @@ export function createWorld(scene: Scene, physics: FixedStepPhysics, { seed, roo
     get wraps() {
       return wraps;
     },
-    get hasKey() {
-      return hasKey;
+    get pocket() {
+      return pocket;
     },
     events,
     step(_tick, raw) {
       const input = phase === "playing" ? clampInput(raw) : { x: 0, z: 0, jump: false, grab: false };
       elf.act(input, room.loads);
-      keys();
+      fixtures();
       physics.step();
       elf.observe();
       const dt = 1 / TICKS_PER_SECOND;
-      for (const load of room.loads) load.update(dt, { heaters: heaters(), snow: room.snow, held: load === elf.holding });
+      const warm = room.fireplace?.lit ?? false;
+      for (const load of room.loads) load.update(dt, { warm, snow: room.snow, held: load === elf.holding });
       phaseTicks++;
       if (phase === "playing") {
         roomTicks++;

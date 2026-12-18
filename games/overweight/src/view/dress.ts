@@ -18,7 +18,8 @@ const SOLID: Record<string, [string, Color3]> = {
   deck: ["ledge", COLOURS.ledge],
   sack: ["sack", COLOURS.sack],
   crate: ["crate", COLOURS.crate],
-  heater: ["pot", COLOURS.pot],
+  stick: ["wood", COLOURS.ledge],
+  match: ["match", COLOURS.hat],
   snowball: ["snow", COLOURS.white],
   key: ["brass", COLOURS.brass],
 };
@@ -78,6 +79,15 @@ export function dressRoom(scene: Scene, room: Room): Dressing {
   hand.setPivotPoint(new Vector3(0, -0.15, 0));
   const late = paint(scene, "clock late", COLOURS.hat);
 
+  // The fire in the hearth, once it's lit.
+  const flames: Mesh[] = [];
+  if (room.fireplace) {
+    const h = room.fireplace.hearth;
+    const [cx, cz] = [(h.x0 + h.x1) / 2, (h.z0 + h.z1) / 2];
+    flames.push(box("flame", COLOURS.flame, new Vector3(cx, 0.3, cz), 0.6, 0.5, 0.7), box("flame core", COLOURS.brass, new Vector3(cx + 0.05, 0.25, cz), 0.35, 0.3, 0.4));
+    for (const f of flames) f.setEnabled(false);
+  }
+
   // The scale's needle and green band, and the dispatch bell.
   if (room.gauge) {
     const needle = MeshBuilder.CreateBox("needle", { width: 0.05, height: 1.1, depth: 0.03 }, scene);
@@ -112,6 +122,7 @@ export function dressRoom(scene: Scene, room: Room): Dressing {
     update(left) {
       ropes().forEach((points, i) => MeshBuilder.CreateLines("rope", { points, instance: lines[i] }, scene));
       hand.rotation.z = -(1 - left) * Math.PI * 2;
+      for (const f of flames) f.setEnabled(room.fireplace!.lit);
       face.material = left < 0.2 ? late : paint(scene, "clock face", COLOURS.white);
     },
     dispose() {

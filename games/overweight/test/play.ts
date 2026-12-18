@@ -12,6 +12,7 @@ export async function play(seed: number, room: RoomId, player: (w: World) => imp
   world.events.on("splashed", ({ id }) => events.push(`splashed:${id}`));
   world.events.on("rang", ({ verdict }) => events.push(`rang:${verdict}`));
   world.events.on("won", () => events.push("won"));
+  world.events.on("lit", ({ id }) => events.push(`lit:${id}`));
   world.events.on("roomStarted", ({ id }) => events.push(`start:${id}`));
   runTicks(ticks, (tick) => {
     world.step(tick, player(world));

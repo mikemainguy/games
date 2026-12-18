@@ -17,7 +17,7 @@ export const COLOURS = {
   sack: new Color3(0.7, 0.58, 0.4),
   crate: new Color3(0.5, 0.36, 0.22),
   ice: new Color3(0.72, 0.9, 1.0),
-  pot: new Color3(0.8, 0.25, 0.15),
+  flame: new Color3(0.95, 0.42, 0.12),
   green: new Color3(0.3, 0.85, 0.4),
   wraps: [new Color3(0.85, 0.2, 0.25), new Color3(0.2, 0.5, 0.85), new Color3(0.95, 0.75, 0.2), new Color3(0.55, 0.3, 0.75), new Color3(0.2, 0.7, 0.5)],
 } as const;
