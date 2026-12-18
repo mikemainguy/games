@@ -23,7 +23,8 @@ export interface KeyBalance {
 }
 
 /**
- * The hatch key, up high on a balance by the wall. The key sits in a cup at the tip of the long arm (2 m); a bucket
+ * The hatch key, up high on a balance along the left wall, front to back. The key sits in a cup at the tip of the
+ * long arm (2 m, toward the front); a bucket
  * hangs from halfway along it, at hand height, in guides; an iron counterweight hangs from the short arm (1 m) and
  * holds the key up. Load the bucket with more than the counterweight can hold and the tip comes down within reach.
  * Halfway along, a kilogram in the bucket counts for half as much as one at the tip: so it takes about 20 kg.
@@ -33,6 +34,7 @@ export function createKeyBalance(scene: Scene, pivot: Vec3): KeyBalance {
     name: "key beam",
     pivot,
     arms: [2, 1],
+    yaw: -Math.PI / 2, // along the wall: the key's arm to the front, the counterweight's to the back
     mass: 8,
     damping: 8, // it lowers the key gently, rather than flinging it
     limit: LIMIT,
@@ -46,17 +48,17 @@ export function createKeyBalance(scene: Scene, pivot: Vec3): KeyBalance {
   const bucket = createSlider(scene, beam, {
     name: "key bucket",
     kind: "bucket",
-    bottom: { x: pivot.x - 1, y: 0.05, z: pivot.z },
-    size: { x: 1.2, y: 0, z: 1.2 },
-    sides: { north: 0.9, south: 0.4, east: 0.4, west: 0.4 },
+    bottom: { x: pivot.x, y: 0.05, z: pivot.z - 1 },
+    size: { x: 1.0, y: 0, z: 1.2 },
+    sides: { north: 0.4, south: 0.4, east: 0.4, west: 0.9 }, // the high side against the wall catches long throws
     mass: KEY.bucket,
     travel: 1.1,
     side: 0,
     along: 0.5,
     bottomAngle: LIMIT,
   });
-  // A step to throw from, in front of the bucket.
-  const step = block(scene, "key step", "step", { x: pivot.x - 1, y: 0.25, z: pivot.z - 0.95 }, { x: 1.2, y: 0.5, z: 0.6 });
+  // A step to throw from, beside the bucket on the room's side.
+  const step = block(scene, "key step", "step", { x: pivot.x + 0.8, y: 0.25, z: pivot.z - 1 }, { x: 0.6, y: 0.5, z: 1.2 });
   const cup = beam.trays[0]!.mesh.position;
   const key = createLoad(scene, { name: "hatch key", kind: "key", at: { x: cup.x, y: cup.y + 0.1, z: cup.z }, mass: KEY.key, size: 0.16 });
   return { beam, sliders: [bucket], key, parts: [beam, bucket, step, key] };

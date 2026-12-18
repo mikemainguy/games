@@ -42,3 +42,28 @@ describe("balance beam", () => {
     expect(left.angle).toBeGreaterThan(0.35);
   });
 });
+
+describe("a beam turned to run along a side wall", () => {
+  it("lies front to back, starts at its angle, and still tips toward the heavier end", async () => {
+    const { scene, physics, dispose } = await createHeadlessScene();
+    const beam = createBeam(scene, {
+      name: "turned",
+      pivot: { x: -4, y: 2, z: 0 },
+      arms: [2, 1],
+      mass: 5,
+      limit: 0.5,
+      yaw: -Math.PI / 2,
+      startAngle: -0.5,
+      hang: [{ name: "front pan", width: 0.5, depth: 0.5, mass: 1, drop: 0.5, sides: { north: 0, south: 0, east: 0, west: 0 } }, { name: "back weight", width: 0.5, depth: 0.5, mass: 10, drop: 0.5, sides: { north: 0, south: 0, east: 0, west: 0 } }],
+    });
+    expect(beam.angle).toBeCloseTo(-0.5, 3);
+    const [front, back] = [beam.end(0), beam.end(1)];
+    expect(front.x).toBeCloseTo(-4, 3);
+    expect(front.z).toBeLessThan(-1.5); // the long arm reaches to the front
+    expect(back.z).toBeGreaterThan(0.5);
+    runTicks(240, () => physics.step());
+    expect(beam.angle).toBeLessThan(-0.45); // the heavy back end stays down
+    beam.dispose();
+    dispose();
+  });
+});

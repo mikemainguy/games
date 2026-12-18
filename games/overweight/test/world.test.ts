@@ -73,7 +73,7 @@ describe("a shift", () => {
     await assertDeterministic(
       async (seed) => {
         const r = await play(seed, "lift", liftSolver(), 900);
-        expect(r.elf).not.toEqual([-3.5, 0.35, -1]);
+        expect(r.elf).not.toEqual([-2.4, 0.35, -1.6]);
         return r;
       },
       { seed: 3 },
