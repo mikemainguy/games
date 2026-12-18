@@ -18,10 +18,10 @@ export function statusText(phase: Phase): string {
   }
 }
 
-const NAMES: Record<string, string> = { sack: "mail sack", present: "present", crate: "crate", heater: "cocoa pot", ice: "ice block", snowball: "snowball" };
+const NAMES: Record<string, string> = { sack: "mail sack", present: "present", crate: "crate", heater: "cocoa pot", ice: "ice block", snowball: "snowball", key: "hatch key" };
 
-/** A load's name for the HUD, with its weight: "9 kg present". */
-export const describe = (kind: string, mass: number) => `${Math.round(mass)} kg ${NAMES[kind] ?? kind}`;
+/** A load's name for the HUD, with its weight: "9 kg present" (or just "hatch key": a key weighs next to nothing). */
+export const describe = (kind: string, mass: number) => (kind === "key" ? NAMES.key! : `${Math.round(mass)} kg ${NAMES[kind] ?? kind}`);
 
 /** What E would do now: "E: put down …", "E: pick up …", "… is too heavy (over 20 kg)", or nothing. */
 export function carryText(world: World): string {
@@ -35,7 +35,9 @@ export function carryText(world: World): string {
   );
   if (i >= 0) return `E: pick up the ${describe(free[i]!.kind, free[i]!.mass)}`;
   const heavy = free.find((l) => l.mass > LIFT_LIMIT && Math.hypot(l.node.position.x - at.x, l.node.position.z - at.z) <= REACH && Math.abs(l.node.position.y - at.y) <= REACH_UP);
-  return heavy ? `The ${describe(heavy.kind, heavy.mass)} is too heavy to lift (over ${LIFT_LIMIT} kg)` : "";
+  if (heavy) return `The ${describe(heavy.kind, heavy.mass)} is too heavy to lift (over ${LIFT_LIMIT} kg)`;
+  if (world.hasKey && room.lock?.locked) return "You've got the hatch key: take it to the hatch.";
+  return "";
 }
 
 /** The clock's face: m:ss left in this room. */

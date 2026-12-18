@@ -2,7 +2,7 @@ import { type Mesh, MeshBuilder, PhysicsAggregate, PhysicsShapeType, type Scene 
 import { inGroup } from "./groups";
 import type { Vec3 } from "./vec";
 
-export type BlockKind = "floor" | "wall" | "glass" | "ledge" | "step" | "vat" | "shelf";
+export type BlockKind = "floor" | "wall" | "glass" | "ledge" | "step" | "vat" | "shelf" | "door";
 
 /** A static box in the terrain group: floors, walls, ledges, steps. `at` is its centre. */
 export function block(scene: Scene, name: string, kind: BlockKind, at: Vec3, size: Vec3): { mesh: Mesh; dispose(): void } {

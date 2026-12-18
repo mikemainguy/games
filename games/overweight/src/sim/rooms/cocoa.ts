@@ -54,7 +54,9 @@ export function cocoaRoom(scene: Scene): Room {
     mass: COCOA.deck,
     travel: SINK,
     side: 1,
-    bottomAngle: -Math.asin(SINK / 2 / ARMS[1]),
+    // The rope is short enough that the deck is three-quarters risen with the beam level, and all the way up
+    // well before the beam's stop: so it holds an elf as well as the snowball.
+    bottomAngle: -Math.asin((0.75 * SINK) / ARMS[1]),
   });
   parts.push(deck);
 

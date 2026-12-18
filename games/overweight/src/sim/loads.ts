@@ -3,7 +3,7 @@ import { inGroup } from "./groups";
 import { HEATER_REACH, PUDDLE, type Rect, gather, inRect, melt, needsRebuild, sizeFor } from "./growth";
 import type { Vec3 } from "./vec";
 
-export type LoadKind = "sack" | "present" | "crate" | "heater" | "ice" | "snowball";
+export type LoadKind = "sack" | "present" | "crate" | "heater" | "ice" | "snowball" | "key";
 
 /** Anything that can be carried, pushed or rolled, and weighs something. */
 export interface Load {
@@ -20,6 +20,8 @@ export interface Load {
   readonly gone: boolean;
   /** After the step: melt or grow. `dt` in seconds. */
   update(dt: number, around: Surroundings): void;
+  /** Takes it out of the world (a key into a pocket). */
+  pocket(): void;
   dispose(): void;
 }
 
@@ -68,6 +70,12 @@ export function createLoad(scene: Scene, spec: LoadSpec): Load {
   // Snow drags: a pushed snowball rolls a little way and stops, rather than off across the room.
   body.setAngularDamping(ball ? 4 : 0.4);
   body.setLinearDamping(0.1);
+  const vanish = () => {
+    gone = true;
+    body.shape?.dispose();
+    body.dispose();
+    node.setEnabled(false);
+  };
   const sizeNow = () => (spec.kind === "ice" || ball ? sizeFor(mass, spec.mass, spec.size) : spec.size);
 
   return {
@@ -91,13 +99,7 @@ export function createLoad(scene: Scene, spec: LoadSpec): Load {
       if (spec.kind === "ice") {
         const warmed = !around.held && around.heaters.some((h) => Math.hypot(h.x - p.x, h.y - p.y, h.z - p.z) <= HEATER_REACH);
         mass = melt(mass, dt, warmed);
-        if (mass < PUDDLE) {
-          gone = true;
-          body.shape?.dispose();
-          body.dispose();
-          node.setEnabled(false);
-          return;
-        }
+        if (mass < PUDDLE) return vanish();
       } else if (ball && !around.held) {
         const v = body.getLinearVelocity();
         const resting = p.y - built < 0.12;
@@ -107,6 +109,9 @@ export function createLoad(scene: Scene, spec: LoadSpec): Load {
       if (needsRebuild(built, size)) build(size);
       else body.setMassProperties({ mass });
       look.scaling.setAll(size);
+    },
+    pocket() {
+      if (!gone) vanish();
     },
     dispose() {
       if (!gone) {

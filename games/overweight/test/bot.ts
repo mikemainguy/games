@@ -148,7 +148,7 @@ export const repeat = (cond: (w: World) => boolean, make: () => Task[], limit = 
 
 /**
  * Picks up one load (by name) from a crowd: walks at it from the front (-z) until it's the one a grab would take,
- * then grabs. Done once it's held (or after `limit` ticks).
+ * then grabs. Done once it's held or gone (a key goes straight into a pocket), or after `limit` ticks.
  */
 export const take = (name: string, limit = 600): Task => {
   let left = limit;
@@ -158,7 +158,9 @@ export const take = (name: string, limit = 600): Task => {
     const loads = w.room.loads.filter((l) => !l.gone);
     const i = nearestLiftable(p, loads.map((l) => ({ x: l.node.position.x, y: l.node.position.y, z: l.node.position.z, mass: l.mass })));
     if (loads[i]?.name === name && !w.elf.holding) return { ...IDLE, grab: left % 2 === 0 };
-    const b = loads.find((l) => l.name === name)!.node.position;
+    const target = loads.find((l) => l.name === name);
+    if (!target) return null; // gone: pocketed, say
+    const b = target.node.position;
     const [tx, tz] = [b.x - p.x, b.z - 0.45 - p.z];
     const d = Math.hypot(tx, tz) || 1;
     const speed = Math.min(0.8, d * 1.5);

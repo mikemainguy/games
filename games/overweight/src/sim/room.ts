@@ -26,6 +26,14 @@ export interface Gauge {
   band: number;
 }
 
+/** A locked exit: it opens when the elf reaches `at` with the key in its pocket. */
+export interface Lock {
+  readonly at: Vec3;
+  readonly reach: number;
+  readonly locked: boolean;
+  unlock(): void;
+}
+
 export interface Room {
   readonly id: RoomId;
   readonly title: string;
@@ -45,6 +53,8 @@ export interface Room {
   /** The weigh station's scale and dispatch bell, if it has them. */
   readonly gauge?: Gauge;
   readonly bell?: Box3;
+  /** The exit's lock, if it has one; its key is a load of kind "key". */
+  readonly lock?: Lock;
   /** The room's size, for the camera. */
   readonly size: { width: number; depth: number; height: number };
   dispose(): void;

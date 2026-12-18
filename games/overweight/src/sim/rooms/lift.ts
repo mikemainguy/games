@@ -4,12 +4,16 @@ import { createBeam } from "../beam";
 import { block, shell } from "../kit";
 import { createSlider } from "../linkage";
 import { createLoad } from "../loads";
-import { type Room, disposeAll } from "../room";
+import { type Lock, type Room, disposeAll } from "../room";
 import { shuffled } from "../rules";
+import { createKeyBalance } from "./keyBalance";
 
 const LIMIT = 0.45;
 export const LIFT = {
-  /** The crates on the lift (kg): the bucket takes two at most, and only the two heaviest outweigh an elf. */
+  /**
+   * The crates on the lift (kg). The lift's bucket needs more than 31 of them under an elf, and the key's bucket
+   * more than about 20: 19 + 14 and 10 + 7 + 4, or 19 + 10 + 4 and 14 + 7. Every crate has a place.
+   */
   crates: [4, 7, 10, 14, 19],
   deck: 6,
   bucket: 5,
@@ -22,7 +26,8 @@ export const LIFT = {
  * The Chimney Lift (room 1). The way out is a hatch off a loft, too high to jump to. A lift deck, piled with
  * crates, hangs by a rope from one end of a beam in the chimney; from the other end hangs a counterweight bucket,
  * right beside the deck. Stand on the deck and the bucket has to outweigh you (30 kg) and everything left on the
- * deck: throw the light crates off, put the heavy ones in the bucket, and ride up.
+ * deck: throw the light crates off, put the heavy ones in the bucket, and ride up. But the hatch is locked, and its
+ * key is up on a second balance by the far wall (keyBalance.ts): the light crates bring it down.
  */
 export function liftRoom(scene: Scene, seed: number): Room {
   const rng = createRng(seed);
@@ -39,6 +44,7 @@ export function liftRoom(scene: Scene, seed: number): Room {
     arms: [1.8, 1.8],
     mass: 20,
     limit: LIMIT,
+    startAngle: -LIMIT,
     hang: [null, null],
   });
   parts.push(beam);
@@ -52,7 +58,6 @@ export function liftRoom(scene: Scene, seed: number): Room {
     side: 1,
     bottomAngle: -LIMIT,
     hook: { x: 1.3, y: 0.1, z: 0 },
-    startAngle: -LIMIT,
   });
   // The bucket, in its own guides beside the deck: it rides down as the deck rides up.
   const bucket = createSlider(scene, beam, {
@@ -65,7 +70,6 @@ export function liftRoom(scene: Scene, seed: number): Room {
     travel: 1.6,
     side: 0,
     bottomAngle: LIMIT,
-    startAngle: -LIMIT,
   });
   parts.push(deck, bucket);
 
@@ -77,16 +81,35 @@ export function liftRoom(scene: Scene, seed: number): Room {
   });
   parts.push(...loads);
 
+  const balance = createKeyBalance(scene, { x: -2.6, y: 2.1, z: 0.4 });
+  parts.push(...balance.parts);
+
+  // The hatch, shut in its doorway until the elf gets there with the key.
+  let hatch: { dispose(): void } | undefined = block(scene, "hatch", "door", { x: 3.6, y: LIFT.loft + 0.9, z: size.depth / 2 + 0.15 }, { x: 1.2, y: 1.8, z: 0.3 });
+  parts.push({ dispose: () => hatch?.dispose() });
+  const lock: Lock = {
+    at: { x: 3.6, y: LIFT.loft + 0.4, z: size.depth / 2 - 0.4 },
+    reach: 1.0,
+    get locked() {
+      return hatch !== undefined;
+    },
+    unlock() {
+      hatch?.dispose();
+      hatch = undefined;
+    },
+  };
+
   return {
     id: "lift",
     title: "The Chimney Lift",
-    seconds: 120,
-    hint: "You weigh 30 kg. The bucket has to outweigh everything on the lift: you too.",
+    seconds: 150,
+    hint: "The hatch is locked: get the key down first. You weigh 30 kg, and the lift's bucket has to outweigh you.",
     spawn: { x: -3.5, y: 0, z: -1.0 },
     exit: { x0: 3.0, x1: 4.2, y0: LIFT.loft - 0.5, y1: 6, z0: 3.2, z1: 5.5 },
-    beams: [beam],
-    sliders: [deck, bucket],
-    loads,
+    beams: [beam, balance.beam],
+    sliders: [deck, bucket, ...balance.sliders],
+    loads: [...loads, balance.key],
+    lock,
     snow: [],
     size,
     dispose: () => disposeAll(parts),

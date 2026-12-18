@@ -9,6 +9,8 @@ import { carryText, clockFace, describe as name, statusText, wonLines } from "..
 import { createKeyboardInput } from "../src/view/keyboard";
 import { createView } from "../src/view/view";
 import { fetch, script } from "./bot";
+import { liftSolver } from "./liftPlay.test";
+import { play } from "./play";
 
 describe("keyboard input", () => {
   it("maps arrows and WASD to axes, Space to jump, and E to one grab per press", () => {
@@ -45,6 +47,7 @@ describe("hud", () => {
     expect(statusText("playing")).toBe("");
     expect(name("present", 8.6)).toBe("9 kg present");
     expect(name("thing", 1)).toBe("1 kg thing");
+    expect(name("key", 0.3)).toBe("hatch key");
     expect(wonLines(95, 0, undefined, true)).toEqual(["Time: 1:35", "Never wrapped!", "A new best!"]);
     expect(wonLines(95, 1, 80, false)).toEqual(["Time: 1:35", "Wrapped 1 time", "Best: 1:20"]);
     expect(wonLines(95, 2, undefined, false)).toEqual(["Time: 1:35", "Wrapped 2 times"]);
@@ -65,6 +68,14 @@ describe("hud", () => {
     expect(carryText(world)).toMatch(/^Carrying the 6 kg cocoa pot/);
     world.dispose();
     dispose();
+  });
+
+  it("reminds an elf with the key in its pocket where it goes, until the hatch is open", async () => {
+    const seen = new Set<string>();
+    await play(1, "lift", liftSolver(), 2700, (w) => {
+      if (w.room.id === "lift" && w.hasKey) seen.add(carryText(w));
+    });
+    expect(seen).toContain("You've got the hatch key: take it to the hatch.");
   });
 
   it("warns when the nearest thing is too heavy to lift", async () => {
@@ -88,7 +99,7 @@ describe("the elf's looks", () => {
     const view = createView(scene);
     const world = createWorld(scene, physics, { seed: 1 });
     view.watch(world);
-    runTicks(120 * 60, (t) => world.step(t, IDLE));
+    runTicks(world.room.seconds * 60, (t) => world.step(t, IDLE));
     view.frame(world, 1);
     expect(world.phase).toBe("wrapped");
     expect(scene.getMeshByName("wrapped elf")?.isEnabled()).toBe(true);

@@ -39,6 +39,8 @@ export interface BeamSpec {
   mass: number;
   /** How far it can tip either way (radians). */
   limit: number;
+  /** The angle it starts at (default 0, level): where it will rest, so nothing on it is thrown about as it settles. */
+  startAngle?: number;
   /** What hangs from the -x end and the +x end, if anything. */
   hang: [Hanger | null, Hanger | null];
 }
@@ -46,8 +48,10 @@ export interface BeamSpec {
 export interface Beam {
   readonly mesh: Mesh;
   readonly body: PhysicsBody;
-  /** Each end, in the beam's own frame: where rods attach. */
+  /** Each end, in the beam's own frame: where ropes attach. */
   readonly ends: readonly [Vector3, Vector3];
+  /** The hinge, in the beam's own frame (its middle is the frame's origin, so with unequal arms they differ). */
+  readonly hinge: Vector3;
   /** Its tip (radians, about z): positive when the +x end is up. The gauge. */
   readonly angle: number;
   /** Where each end is now. */
@@ -59,7 +63,7 @@ export interface Beam {
 /**
  * A balance beam (dec-47phqpd): a dynamic bar on a hinge, with trays hanging from its ends on ball joints. The side
  * that carries more (times its arm) goes down, and the trays stay level as they hang. Doors and bridges are
- * worked by rods from an end (rod.ts). Everything is real joints: no weights are summed anywhere.
+ * worked by ropes from an end (linkage.ts). Everything is real joints: no weights are summed anywhere.
  */
 export function createBeam(scene: Scene, spec: BeamSpec): Beam {
   const { name, pivot, arms, mass, limit } = spec;
@@ -67,8 +71,9 @@ export function createBeam(scene: Scene, spec: BeamSpec): Beam {
   const length = arms[0] + arms[1];
   const mesh = MeshBuilder.CreateBox(name, { width: length, height: 0.18, depth: 0.18 }, scene);
   const offset = (arms[1] - arms[0]) / 2; // the bar's middle, from the pivot
-  mesh.position.set(pivot.x + offset, pivot.y, pivot.z);
-  mesh.rotationQuaternion = Quaternion.Identity();
+  const start = spec.startAngle ?? 0;
+  mesh.position.set(pivot.x + offset * Math.cos(start), pivot.y + offset * Math.sin(start), pivot.z);
+  mesh.rotationQuaternion = Quaternion.RotationAxis(Vector3.Forward(), start);
   mesh.metadata = { kind: "beam" };
   const aggregate = new PhysicsAggregate(mesh, PhysicsShapeType.BOX, { mass }, scene);
   inGroup(aggregate.shape, "mechanism");
@@ -98,6 +103,7 @@ export function createBeam(scene: Scene, spec: BeamSpec): Beam {
     mesh,
     body: aggregate.body,
     ends,
+    hinge: new Vector3(-offset, 0, 0),
     trays,
     get angle() {
       const q = mesh.rotationQuaternion!;

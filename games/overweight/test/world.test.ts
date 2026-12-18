@@ -14,7 +14,8 @@ describe("the clock and the wrapping machine", () => {
     const world = createWorld(scene, physics, { seed: 1 });
     const wrapped: string[] = [];
     world.events.on("wrapped", ({ id }) => wrapped.push(id));
-    runTicks(120 * 60 - 1, (t) => world.step(t, IDLE));
+    const clock = world.room.seconds;
+    runTicks(clock * 60 - 1, (t) => world.step(t, IDLE));
     expect(world.phase).toBe("playing");
     expect(world.secondsLeft).toBeLessThan(0.1);
     world.step(0, IDLE);
@@ -25,7 +26,7 @@ describe("the clock and the wrapping machine", () => {
     runTicks(WRAP_TICKS, (t) => world.step(t, { x: 1, z: 0, jump: true, grab: true }));
     expect(world.phase).toBe("playing");
     expect(world.room.id).toBe("lift");
-    expect(world.secondsLeft).toBe(120);
+    expect(world.secondsLeft).toBe(clock);
     expect(world.elf.mesh.position.x).toBeCloseTo(world.room.spawn.x, 1);
     world.dispose();
     dispose();
@@ -35,9 +36,9 @@ describe("the clock and the wrapping machine", () => {
     const { scene, physics, dispose } = await createHeadlessScene();
     const world = createWorld(scene, physics, { seed: 1 });
     runTicks(300, (t) => world.step(t, { x: 1, z: 0, jump: false, grab: false }));
-    expect(world.secondsLeft).toBeLessThan(116);
+    expect(world.secondsLeft).toBeLessThan(world.room.seconds - 4);
     world.restartRoom();
-    expect(world.secondsLeft).toBe(120);
+    expect(world.secondsLeft).toBe(world.room.seconds);
     expect(world.wraps).toBe(0);
     expect(world.elf.mesh.position.x).toBeCloseTo(world.room.spawn.x, 1);
     world.dispose();
@@ -56,7 +57,7 @@ describe("the cocoa", () => {
 
 describe("a shift", () => {
   it("goes on to the next room once one's cleared", async () => {
-    const r = await play(1, "lift", liftSolver(), 1200 + CLEARED_TICKS + 10);
+    const r = await play(1, "lift", liftSolver(), 3000 + CLEARED_TICKS);
     expect(r.events).toEqual(["cleared:lift", "start:wrapping"]);
     expect(r.index).toBe(1);
   });

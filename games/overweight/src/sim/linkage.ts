@@ -36,11 +36,6 @@ export interface SliderSpec {
   along?: number;
   /** The beam's angle when this is at the bottom: the rod's length is set from it. */
   bottomAngle: number;
-  /**
-   * The beam's angle to start it at (default 0, level). Start a deck at `bottomAngle` and what sits on it isn't
-   * dropped as the room settles: the rod pulls the beam there instead.
-   */
-  startAngle?: number;
   /** Where on it the rod hooks on, from its centre (default: the middle of a box's top, or above a bucket). */
   hook?: Vec3;
 }
@@ -62,12 +57,15 @@ export interface Slider {
  */
 export function createSlider(scene: Scene, beam: Beam, spec: SliderSpec): Slider {
   const plugin = scene.getPhysicsEngine()!.getPhysicsPlugin() as IPhysicsEnginePluginV2;
-  const local = beam.ends[spec.side].scale(spec.along ?? 1);
-  const atAngle = (a: number) => local.x * Math.sin(a) + local.y * Math.cos(a);
+  // `along` the arm, from the hinge out.
+  const local = Vector3.Lerp(beam.hinge, beam.ends[spec.side], spec.along ?? 1);
+  const arm = local.subtract(beam.hinge); // it turns about the hinge
+  const atAngle = (a: number) => arm.x * Math.sin(a) + arm.y * Math.cos(a);
   const riseAt = (a: number) => Math.max(0, Math.min(spec.travel, atAngle(a) - atAngle(spec.bottomAngle)));
 
   const { bottom, size } = spec;
-  const at = new Vector3(bottom.x, bottom.y + riseAt(spec.startAngle ?? 0), bottom.z);
+  // Where the beam holds it now: start the beam where it will rest and nothing on this is dropped as it settles.
+  const at = new Vector3(bottom.x, bottom.y + riseAt(beam.angle), bottom.z);
   const part = spec.sides ? bucket(scene, spec, at) : box(scene, spec, at);
   const { mesh, body } = part;
   const frame = createAnchor(scene, `${spec.name} frame`, bottom);
@@ -79,8 +77,7 @@ export function createSlider(scene: Scene, beam: Beam, spec: SliderSpec): Slider
 
   const hook = spec.hook ? new Vector3(spec.hook.x, spec.hook.y, spec.hook.z) : new Vector3(0, spec.sides ? 1 : size.y / 2, 0);
   const world = (p: Vector3, m: Mesh) => Vector3.TransformCoordinates(p, m.computeWorldMatrix(true));
-  // Sized where the level beam would hold it.
-  const length = Vector3.Distance(world(local, beam.mesh), new Vector3(bottom.x, bottom.y + riseAt(0), bottom.z).addInPlace(hook));
+  const length = Vector3.Distance(world(local, beam.mesh), at.add(hook));
   const rod = new PhysicsConstraint(PhysicsConstraintType.DISTANCE, { pivotA: local.clone(), pivotB: hook.clone(), maxDistance: length }, scene);
   beam.body.addConstraint(body, rod);
 

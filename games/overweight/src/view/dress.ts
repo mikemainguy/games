@@ -20,6 +20,7 @@ const SOLID: Record<string, [string, Color3]> = {
   crate: ["crate", COLOURS.crate],
   heater: ["pot", COLOURS.pot],
   snowball: ["snow", COLOURS.white],
+  key: ["brass", COLOURS.brass],
 };
 
 /** Gives every sim mesh in the scene its material by its `kind`, and hides the glass front. */
