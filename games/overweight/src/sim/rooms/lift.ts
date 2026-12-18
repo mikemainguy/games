@@ -72,7 +72,7 @@ export function liftRoom(scene: Scene, seed: number): Room {
   // The crates sit on the deck, along its back, in an order the seed picks.
   const top = deck.mesh.position.y + 0.1;
   const loads = shuffled(LIFT.crates, rng).map((kg, i) => {
-    const edge = 0.3 + kg * 0.01;
+    const edge = 0.25 + kg * 0.016; // heavier is bigger: 0.31 m for 4 kg, 0.55 m for 19 kg
     return createLoad(scene, { name: `${kg} kg crate`, kind: "crate", at: { x: -0.45 + i * 0.6, y: top + edge / 2 + 0.02, z: 2.4 }, mass: kg, size: edge });
   });
   parts.push(...loads);

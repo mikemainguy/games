@@ -1,5 +1,6 @@
 import { type AbstractMesh, Color3, type LinesMesh, type Mesh, MeshBuilder, type Scene, Vector3 } from "@babylonjs/core";
 import type { Room } from "../sim/room";
+import { canDrawText, stencil } from "./label";
 import { COLOURS, paint } from "./palette";
 
 type Kinded = AbstractMesh & { metadata: { kind?: string } | null };
@@ -46,6 +47,8 @@ const flat = (p: { x: number; y: number; z: number }) => new Vector3(p.x, p.y, p
 export function dressRoom(scene: Scene, room: Room): Dressing {
   paintAll(scene);
   const made: (Mesh | LinesMesh)[] = [];
+  // Crates wear their weight, so which to pick is a choice you can see.
+  const labels = canDrawText() ? room.loads.filter((l) => l.kind === "crate").map((l) => stencil(scene, l.look, `${Math.round(l.mass)} kg`)) : [];
   const box = (name: string, colour: Color3, at: Vector3, w: number, h: number, d: number, material = name) => {
     const m = MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, scene);
     m.position.copyFrom(at);
@@ -112,6 +115,7 @@ export function dressRoom(scene: Scene, room: Room): Dressing {
     },
     dispose() {
       for (const m of made) m.dispose();
+      for (const l of labels) l.dispose();
     },
   };
 }
