@@ -20,7 +20,7 @@ export function tend(room: Room, elf: Elf, pocket: Set<LoadKind>): Fixed[] {
   const held = elf.holding;
   if (held && POCKETED.includes(held.kind)) {
     elf.release();
-    held.pocket();
+    held.remove();
     pocket.add(held.kind);
     done.push({ pocketed: held.kind });
   }
@@ -31,11 +31,13 @@ export function tend(room: Room, elf: Elf, pocket: Set<LoadKind>): Fixed[] {
     done.push({ unlocked: true });
   }
   if (fire && !fire.lit && pocket.has("match") && near(at, middle(fire.hearth), fire.reach) && sticksIn(room) >= fire.sticks) {
+    for (const stick of hearthSticks(room)) stick.remove(); // they burn: no more use as weights
     fire.light();
     done.push({ lit: true });
   }
   return done;
 }
 
+const hearthSticks = (room: Room) => (room.fireplace ? room.loads.filter((l) => l.kind === "stick" && !l.gone && inBox(room.fireplace!.hearth, l.node.position)) : []);
 /** How many sticks lie in the room's hearth. */
-export const sticksIn = (room: Room) => (room.fireplace ? room.loads.filter((l) => l.kind === "stick" && !l.gone && inBox(room.fireplace!.hearth, l.node.position)).length : 0);
+export const sticksIn = (room: Room) => hearthSticks(room).length;

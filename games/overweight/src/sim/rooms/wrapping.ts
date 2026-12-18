@@ -1,28 +1,35 @@
 import type { Scene } from "@babylonjs/core";
 import { createRng } from "@g/core";
-import { createBeam } from "../beam";
 import { block, shell } from "../kit";
-import { createSlider } from "../linkage";
 import { createLoad } from "../loads";
+import { createRamp, onRamp } from "../ramp";
 import { type Box3, type Fireplace, type Room, disposeAll } from "../room";
 
-const LIMIT = 0.5;
 export const WRAPPING = {
-  ice: 45,
-  present: 5,
+  ice: 42,
+  iron: 5,
+  present: 15,
   presents: 2,
   stick: 2,
   sticks: 3,
-  counterweight: 30,
-  door: 20,
-  pan: 4,
+  /** The loft's floor, with the door out at its back (m). */
+  loft: 3.15,
 } as const;
+
+/** The ramp: a 9 m plank on a trestle, tipping 0.34 rad either way; its ends then rest at the floor and the loft. */
+const PIVOT = { x: 0, y: 1.6, z: 2.0 };
+const ARM = 4.5;
+const LIMIT = 0.34;
+const BIN = { length: 1.4, depth: 1.1, wall: 0.4 };
+const WIDTH = 1.2;
+/** The middle of each end's bin, on the ramp. */
+const binAt = (side: -1 | 1, up: number) => ({ x: side * (ARM - BIN.length / 2), y: 0.075 + up, z: -WIDTH / 2 - BIN.depth / 2 });
 
 /** Where the sticks lie (a little jitter from the seed): by the front, under the window, and at the far side. */
 const STICKS = [
   { x: 3.8, z: -2.6 },
   { x: -1.4, z: -2.8 },
-  { x: 4.6, z: 0.8 },
+  { x: 2.6, z: -0.6 },
 ];
 /** The mantel's top (m): high enough to carry a stick in under it. */
 const MANTEL = 1.6;
@@ -56,64 +63,33 @@ function createFireplace(scene: Scene): { parts: { dispose(): void }[]; fireplac
 }
 
 /**
- * The Wrapping Room (Shift 1, room 2): too much weight. The exit door hangs by a rod from a beam whose end carries a
- * pan, and the pan is loaded: two presents and a block of ice too heavy to lift. The far end's basket, out of reach,
- * holds the counterweight. Unload the presents, then melt the ice until the door's side is the lighter one. In the
- * cold it melts too slowly for the clock: gather the three sticks into the fireplace, take the match off its stool,
- * and light the fire. A warm room melts it four times as fast.
+ * The Wrapping Room (Shift 1, room 2): a ramp, the wrong way round. The door is up on a loft, and a 9 m plank on a
+ * trestle could reach it, but a 42 kg block of ice in the bin at its loft end holds that end down; a 5 kg iron weight
+ * in the bin at the other end, up out of reach, can't win yet. In the cold the ice melts too slowly for the clock:
+ * gather the three sticks into the fireplace, take the match off its stool and light the fire, and the warm room melts
+ * it four times as fast, until the ramp tips over to the loft. Then climb it, but you weigh 30 kg, and past the
+ * trestle your weight tips it back unless the low end's bin is loaded too: the two 15 kg presents will do it.
  */
 export function wrappingRoom(scene: Scene, seed: number): Room {
   const rng = createRng(seed);
   const parts: { dispose(): void }[] = [];
-  parts.push(...shell(scene, { width: 11, depth: 7, height: 5.5, doorways: [{ x0: 0.6, x1: 1.8, height: 1.7 }] }));
+  parts.push(...shell(scene, { width: 11, depth: 7, height: 5.5, doorways: [{ x0: 4.6, x1: 5.4, sill: WRAPPING.loft, height: WRAPPING.loft + 1.7 }] }));
+  // The loft in the back corner, the door out at its back; the ramp's top end comes to rest against its edge.
+  parts.push(block(scene, "loft", "ledge", { x: 5.04, y: WRAPPING.loft / 2, z: 2.0 }, { x: 0.92, y: WRAPPING.loft, z: 3.0 }));
 
-  const beam = createBeam(scene, {
-    name: "wrapping beam",
-    pivot: { x: -0.5, y: 3.34, z: 2.4 },
-    arms: [3.0, 3.0],
-    mass: 20,
-    limit: LIMIT,
-    // It starts where it settles, door side down, so nothing's thrown out of the pan.
-    startAngle: -LIMIT,
-    hang: [
-      { name: "counterweight basket", width: 1.2, depth: 1.2, mass: 4, drop: 1.0, sides: { north: 0.6, south: 0.6, east: 0.6, west: 0.6 } },
-      null,
-    ],
-  });
-  parts.push(beam);
-  const basket = beam.trays[0]!.mesh.position;
-  // The pan runs in guides, so unloading it can't set it swinging into the door's frame.
-  const panSlider = createSlider(scene, beam, {
-    name: "wrapping pan",
-    kind: "bucket",
-    bottom: { x: 2.3, y: 0.05, z: 2.4 },
-    size: { x: 1.5, y: 0, z: 1.5 },
-    sides: { north: 0.2, south: 0.2, east: 0.2, west: 0.2 },
-    mass: WRAPPING.pan,
-    travel: 2.8,
-    side: 1,
-    bottomAngle: -LIMIT,
-  });
-  parts.push(panSlider);
-  const pan = panSlider.mesh.position;
-  const door = createSlider(scene, beam, {
-    name: "wrapping door",
-    kind: "door",
-    bottom: { x: 1.2, y: 0.85, z: 3.5 },
-    size: { x: 1.2, y: 1.7, z: 0.15 },
-    mass: WRAPPING.door,
-    travel: 1.1,
-    side: 1,
-    along: 1.7 / 3.0,
-    bottomAngle: -LIMIT,
-  });
-  parts.push(door);
+  // The ramp starts as the ice holds it: door end down, the other end up out of reach.
+  const ramp = createRamp(scene, { name: "wrapping ramp", pivot: PIVOT, arm: ARM, width: WIDTH, mass: 20, limit: LIMIT, startAngle: -LIMIT, bin: BIN });
+  parts.push(ramp, block(scene, "trestle", "ledge", { x: PIVOT.x, y: 0.65, z: PIVOT.z }, { x: 0.3, y: 1.3, z: 0.3 }));
+  const inBin = (side: -1 | 1, local: { x: number; y: number; z: number }) => {
+    const c = binAt(side, local.y);
+    return onRamp(PIVOT, -LIMIT, { x: c.x + local.x, y: c.y, z: c.z + local.z });
+  };
 
   const loads = [
-    createLoad(scene, { name: "counterweight", kind: "crate", at: { x: basket.x, y: basket.y + 0.3, z: basket.z }, mass: WRAPPING.counterweight, size: 0.55 }),
-    createLoad(scene, { name: "ice", kind: "ice", at: { x: pan.x + 0.2, y: pan.y + 0.45, z: pan.z }, mass: WRAPPING.ice, size: 0.8 }),
+    createLoad(scene, { name: "ice", kind: "ice", at: inBin(1, { x: 0, y: 0.42, z: 0 }), mass: WRAPPING.ice, size: 0.78 }),
+    createLoad(scene, { name: "iron weight", kind: "crate", at: inBin(-1, { x: -0.45, y: 0.22, z: 0.2 }), mass: WRAPPING.iron, size: 0.4 }),
     ...Array.from({ length: WRAPPING.presents }, (_, i) =>
-      createLoad(scene, { name: `present ${i + 1}`, kind: "present", at: { x: pan.x - 0.45, y: pan.y + 0.25 + i * 0.42, z: pan.z + rng.range(-0.2, 0.2) }, mass: WRAPPING.present, size: 0.38 }),
+      createLoad(scene, { name: `present ${i + 1}`, kind: "present", at: { x: 4.8 + rng.range(-0.2, 0.2), y: 0.25, z: -0.6 - i * 1.1 + rng.range(-0.15, 0.15) }, mass: WRAPPING.present, size: 0.45 }),
     ),
     ...STICKS.map((at, i) =>
       createLoad(scene, { name: `stick ${i + 1}`, kind: "stick", at: { x: at.x + rng.range(-0.3, 0.3), y: 0.08, z: at.z + rng.range(-0.2, 0.2) }, mass: WRAPPING.stick, size: 0.7 }),
@@ -127,12 +103,12 @@ export function wrappingRoom(scene: Scene, seed: number): Room {
   return {
     id: "wrapping",
     title: "The Wrapping Room",
-    seconds: 120,
-    hint: "Too heavy! Lighten the door's side. And it's freezing: light the fire.",
+    seconds: 150,
+    hint: "The ice holds the ramp down at the wrong end, and it's freezing: light the fire. You weigh 30 kg: mind the ramp doesn't tip as you climb.",
     spawn: { x: -2.2, y: 0, z: -1.2 },
-    exit: { x0: 0.6, x1: 1.8, y0: -0.5, y1: 2.5, z0: 4.0, z1: 6.5 },
-    beams: [beam],
-    sliders: [door, panSlider],
+    exit: { x0: 4.6, x1: 5.4, y0: WRAPPING.loft - 0.5, y1: 6, z0: 3.6, z1: 6 },
+    beams: [ramp],
+    sliders: [],
     loads,
     fireplace,
     snow: [],

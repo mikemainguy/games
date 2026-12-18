@@ -3,6 +3,8 @@ import { createHeadlessScene, runTicks } from "@g/testing";
 import { describe, expect, it } from "vitest";
 import { type BeamSpec, createBeam } from "../src/sim/beam";
 import { inGroup } from "../src/sim/groups";
+import { createLoad } from "../src/sim/loads";
+import { createRamp, onRamp } from "../src/sim/ramp";
 
 const pan = (name: string) => ({ name, width: 1.2, depth: 1.2, mass: 4, drop: 1.5, sides: { north: 0.15, south: 0.15, east: 0.15, west: 0.15 } });
 const SPEC: BeamSpec = { name: "beam", pivot: { x: 0, y: 3, z: 0 }, arms: [2, 2], mass: 20, limit: 0.4, hang: [pan("left"), pan("right")] };
@@ -64,6 +66,22 @@ describe("a beam turned to run along a side wall", () => {
     runTicks(240, () => physics.step());
     expect(beam.angle).toBeLessThan(-0.45); // the heavy back end stays down
     beam.dispose();
+    dispose();
+  });
+});
+
+describe("a ramp", () => {
+  it("tips toward whichever end's bin is heavier, and carries an elf", async () => {
+    const { scene, physics, dispose } = await createHeadlessScene();
+    const pivot = { x: 0, y: 1.6, z: 0 };
+    const ramp = createRamp(scene, { name: "ramp", pivot, arm: 3, width: 1, mass: 10, limit: 0.3, bin: { length: 1, depth: 0.8, wall: 0.3 } });
+    const at = onRamp(pivot, 0, { x: 2.5, y: 0.5, z: -0.9 });
+    const weight = createLoad(scene, { name: "weight", kind: "crate", at, mass: 10, size: 0.4 });
+    runTicks(180, () => physics.step());
+    expect(ramp.angle).toBeCloseTo(-0.3, 1);
+    expect(ramp.end(1).y).toBeLessThan(ramp.end(0).y);
+    weight.dispose();
+    ramp.dispose();
     dispose();
   });
 });

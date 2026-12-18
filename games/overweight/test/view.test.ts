@@ -59,7 +59,7 @@ describe("hud", () => {
     const { scene, physics, dispose } = await createHeadlessScene();
     const world = createWorld(scene, physics, { seed: 1, room: "wrapping" });
     expect(carryText(world)).toBe("");
-    expect(clockFace(world)).toBe("2:00");
+    expect(clockFace(world)).toBe("2:30");
     const player = script(...fetch("stick 2"));
     let text = "";
     for (let t = 0; t < 600 && !world.elf.holding; t++) {
@@ -92,7 +92,7 @@ describe("hud", () => {
   it("warns when the nearest thing is too heavy to lift", async () => {
     const { scene, physics, dispose } = await createHeadlessScene();
     const world = createWorld(scene, physics, { seed: 1, room: "wrapping" });
-    const player = script(go(3.45, 2.4));
+    const player = script(go(3.9, -0.1));
     let text = "";
     for (let t = 0; t < 600 && !text; t++) {
       world.step(t, player(world));

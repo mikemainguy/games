@@ -20,8 +20,8 @@ export interface Load {
   readonly gone: boolean;
   /** After the step: melt or grow. `dt` in seconds. */
   update(dt: number, around: Surroundings): void;
-  /** Takes it out of the world (a key into a pocket). */
-  pocket(): void;
+  /** Takes it out of the world: a key into a pocket, a stick burnt. */
+  remove(): void;
   dispose(): void;
 }
 
@@ -117,7 +117,7 @@ export function createLoad(scene: Scene, spec: LoadSpec): Load {
       else body.setMassProperties({ mass });
       look.scaling.setAll(size);
     },
-    pocket() {
+    remove() {
       if (!gone) vanish();
     },
     dispose() {
