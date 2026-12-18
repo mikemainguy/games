@@ -3,7 +3,7 @@ import { createRng } from "@g/core";
 import { createBeam } from "../beam";
 import { block, shell } from "../kit";
 import { createSlider } from "../linkage";
-import { createLoad } from "../loads";
+import { crateEdge, createLoad } from "../loads";
 import { type Lock, type Room, disposeAll } from "../room";
 import { shuffled } from "../rules";
 import { createKeyBalance } from "./keyBalance";
@@ -11,10 +11,10 @@ import { createKeyBalance } from "./keyBalance";
 const LIMIT = 0.45;
 export const LIFT = {
   /**
-   * The crates on the lift (kg). The lift's bucket needs more than 31 of them under an elf, and the key's bucket
-   * more than about 20: 19 + 14 and 10 + 7 + 4, or 19 + 10 + 4 and 14 + 7. Every crate has a place.
+   * The crates on the lift (kg). The 19 kg one starts as the key balance's counterweight (keyBalance.ts). The
+   * lift's bucket needs more than 31 kg under an elf: 19 + 14, or all four of these.
    */
-  crates: [4, 7, 10, 14, 19],
+  crates: [4, 7, 10, 14],
   deck: 6,
   bucket: 5,
   /** The lift deck's top at the bottom, and the loft's floor (m). */
@@ -27,16 +27,18 @@ export const LIFT = {
  * crates, hangs by a rope from one end of a beam in the chimney; from the other end hangs a counterweight bucket,
  * right beside the deck. Stand on the deck and the bucket has to outweigh you (30 kg) and everything left on the
  * deck: throw the light crates off, put the heavy ones in the bucket, and ride up. But the hatch is locked, and its
- * key is up on a second balance along the left wall (keyBalance.ts): the light crates bring it down.
+ * key is up on a second balance along the left wall (keyBalance.ts), held there by the heaviest crate.
  */
 export function liftRoom(scene: Scene, seed: number): Room {
   const rng = createRng(seed);
   const parts: { dispose(): void }[] = [];
   const size = { width: 10, depth: 6, height: 7 };
   parts.push(...shell(scene, { ...size, doorways: [{ x0: 3.0, x1: 4.2, sill: LIFT.loft, height: LIFT.loft + 1.8 }] }));
-  // The loft, with the hatch out at its back; and a step up to the lift.
+  // The loft, with the hatch out at its back.
   parts.push(block(scene, "loft", "ledge", { x: 3.625, y: LIFT.loft / 2, z: 1.75 }, { x: 2.75, y: LIFT.loft, z: 2.5 }));
-  parts.push(block(scene, "lift step", "step", { x: 0.6, y: 0.3, z: 0.55 }, { x: 1.0, y: 0.6, z: 0.6 }));
+  // Two low steps up to it, low enough to climb with a crate in your arms.
+  parts.push(block(scene, "lift step", "step", { x: 0.6, y: 0.4, z: 0.55 }, { x: 1.0, y: 0.8, z: 0.6 }));
+  parts.push(block(scene, "lift step", "step", { x: 0.6, y: 0.2, z: -0.05 }, { x: 1.0, y: 0.4, z: 0.6 }));
 
   const beam = createBeam(scene, {
     name: "chimney beam",
@@ -76,12 +78,12 @@ export function liftRoom(scene: Scene, seed: number): Room {
   // The crates sit on the deck, along its back, in an order the seed picks.
   const top = deck.mesh.position.y + 0.1;
   const loads = shuffled(LIFT.crates, rng).map((kg, i) => {
-    const edge = 0.25 + kg * 0.016; // heavier is bigger: 0.31 m for 4 kg, 0.55 m for 19 kg
-    return createLoad(scene, { name: `${kg} kg crate`, kind: "crate", at: { x: -0.45 + i * 0.6, y: top + edge / 2 + 0.02, z: 2.4 }, mass: kg, size: edge });
+    const edge = crateEdge(kg);
+    return createLoad(scene, { name: `${kg} kg crate`, kind: "crate", at: { x: -0.3 + i * 0.7, y: top + edge / 2 + 0.02, z: 2.4 }, mass: kg, size: edge });
   });
   parts.push(...loads);
 
-  const balance = createKeyBalance(scene, { x: -4.4, y: 2.1, z: 0.4 });
+  const balance = createKeyBalance(scene, { x: -4.4, y: 2.6, z: -0.4 });
   parts.push(...balance.parts);
 
   // The hatch, shut in its doorway until the elf gets there with the key.
@@ -103,12 +105,12 @@ export function liftRoom(scene: Scene, seed: number): Room {
     id: "lift",
     title: "The Chimney Lift",
     seconds: 150,
-    hint: "The hatch is locked: get the key down first. You weigh 30 kg, and the lift's bucket has to outweigh you.",
+    hint: "The hatch is locked, and its key is up on the balance by the wall. You weigh 30 kg: the lift's bucket has to outweigh you.",
     spawn: { x: -2.4, y: 0, z: -1.6 },
     exit: { x0: 3.0, x1: 4.2, y0: LIFT.loft - 0.5, y1: 6, z0: 3.2, z1: 5.5 },
     beams: [beam, balance.beam],
     sliders: [deck, bucket, ...balance.sliders],
-    loads: [...loads, balance.key],
+    loads: [...loads, ...balance.loads],
     lock,
     snow: [],
     size,

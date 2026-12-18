@@ -41,6 +41,9 @@ export interface LoadSpec {
   size: number;
 }
 
+/** A crate's edge (m): heavier is bigger, 0.31 m for 4 kg up to 0.55 m for 19 kg. */
+export const crateEdge = (kg: number) => 0.25 + kg * 0.016;
+
 /** A load: a box (or, for a snowball, a ball) of `mass`, in the `load` group. */
 export function createLoad(scene: Scene, spec: LoadSpec): Load {
   const ball = spec.kind === "snowball";

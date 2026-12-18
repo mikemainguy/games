@@ -13,11 +13,11 @@ async function ride(bucket: number[]) {
   const settled = { deck: deck.travel, bucketY: pan.position.y, gap: pan.position.x + 0.45 - (deck.mesh.position.x - 1.5) };
   const elf = createElf(scene, { x: 1.2, y: LIFT.deckTop, z: 1.5 });
   let [inBucket, off] = [0, 0];
-  for (const load of room.loads) {
+  for (const load of room.loads.filter((l) => l.kind === "crate")) {
     const into = bucket.includes(load.mass);
     const i = into ? inBucket++ : off++;
-    if (into) load.node.position.set(pan.position.x, pan.position.y + 0.3 + i * 0.5, pan.position.z - 0.3 + i * 0.6);
-    else load.node.position.set(-4 + i, 0.3, -2);
+    if (into) load.node.position.set(pan.position.x, pan.position.y + 0.3 + (i >> 1) * 0.6, pan.position.z - 0.3 + (i % 2) * 0.6);
+    else load.node.position.set(-3 + i, 0.3, -2);
     load.body.disablePreStep = false;
   }
   physics.step();
@@ -42,9 +42,13 @@ describe("the Chimney Lift's mechanism", () => {
     expect((await ride([19, 10])).risen).toBeLessThan(0.05);
     expect((await ride([19, 14])).risen).toBeGreaterThan(1.3);
   });
+
+  it("also lifts an elf on all four of the others (35 kg)", async () => {
+    expect((await ride([14, 10, 7, 4])).risen).toBeGreaterThan(1.3);
+  });
 });
 
-/** The key's height once its bucket holds `kgs` (crates moved straight in), and the lock, before and after. */
+/** The key's height before and after its bucket is left holding `kgs` (the 19 kg crate lifted out unless listed). */
 async function keyWith(kgs: number[]) {
   const { scene, physics, dispose } = await createHeadlessScene();
   const room = liftRoom(scene, 1);
@@ -52,12 +56,12 @@ async function keyWith(kgs: number[]) {
   const bucket = room.sliders[2]!.mesh.position;
   const key = room.loads.find((l) => l.kind === "key")!;
   const up = key.node.position.y;
-  let i = 0;
   for (const l of room.loads) {
-    if (!kgs.includes(l.mass)) continue;
-    l.node.position.set(bucket.x - 0.3 + (i % 2) * 0.6, bucket.y + 0.35 + Math.floor(i / 2) * 0.5, bucket.z);
+    if (l.kind !== "crate") continue;
+    if (kgs.includes(l.mass)) l.node.position.set(bucket.x, bucket.y + 0.4, bucket.z);
+    else if (l.mass === 19) l.node.position.set(-2, 0.4, -2);
+    else continue;
     l.body.disablePreStep = false;
-    i++;
   }
   physics.step();
   for (const l of room.loads) l.body.disablePreStep = true;
@@ -69,12 +73,19 @@ async function keyWith(kgs: number[]) {
 }
 
 describe("the Chimney Lift's key", () => {
-  it("stays out of reach, even from a jump, with 17 or 19 kg in its bucket", async () => {
-    for (const kgs of [[], [10, 7], [19]]) expect((await keyWith(kgs)).now).toBeGreaterThan(2.6);
+  it("is held up out of reach, even from a jump, by the 19 kg crate in its bucket", async () => {
+    const { up, now } = await keyWith([19]);
+    expect(up).toBeGreaterThan(3);
+    expect(now).toBeGreaterThan(3);
   });
 
-  it("comes down within reach with 21 kg: the three light crates, or 14 + 7", async () => {
-    for (const kgs of [[10, 7, 4], [14, 7]]) expect((await keyWith(kgs)).now).toBeLessThan(1.5);
+  it("comes down within reach once the crate is lifted out", async () => {
+    expect((await keyWith([])).now).toBeLessThan(1.5);
+  });
+
+  it("goes back up if a crate of 7 kg or more is put in instead", async () => {
+    expect((await keyWith([4])).now).toBeLessThan(1.5);
+    expect((await keyWith([7])).now).toBeGreaterThan(3);
   });
 
   it("locks the hatch until it's unlocked", async () => {
