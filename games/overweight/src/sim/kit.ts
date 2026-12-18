@@ -20,11 +20,12 @@ export function block(scene: Scene, name: string, kind: BlockKind, at: Vec3, siz
   };
 }
 
-/** A gap in the back wall: from x0 to x1, up to `height`. */
+/** A gap in the back wall: from x0 to x1, from `sill` (default 0, the floor) up to `height`. */
 export interface Doorway {
   x0: number;
   x1: number;
   height: number;
+  sill?: number;
 }
 
 export interface ShellSpec {
@@ -59,6 +60,7 @@ export function shell(scene: Scene, { width, depth, height, doorways = [], noFlo
     if (d.x0 > x) parts.push(block(scene, "back wall", "wall", { x: (x + d.x0) / 2, y: height / 2, z }, { x: d.x0 - x, y: height, z: WALL }));
     const over = height - d.height;
     if (over > 0) parts.push(block(scene, "lintel", "wall", { x: (d.x0 + d.x1) / 2, y: d.height + over / 2, z }, { x: d.x1 - d.x0, y: over, z: WALL }));
+    if (d.sill) parts.push(block(scene, "sill", "wall", { x: (d.x0 + d.x1) / 2, y: d.sill / 2, z }, { x: d.x1 - d.x0, y: d.sill, z: WALL }));
     x = d.x1;
   }
   const end = hw + WALL;

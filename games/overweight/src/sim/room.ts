@@ -5,7 +5,7 @@ import type { Load } from "./loads";
 import type { Slider } from "./linkage";
 import type { Vec3 } from "./vec";
 
-export type RoomId = "mail" | "wrapping" | "cocoa" | "weigh";
+export type RoomId = "lift" | "wrapping" | "cocoa" | "weigh";
 
 /** An axis-aligned box: the exit, the bell. */
 export interface Box3 {

@@ -57,7 +57,7 @@ It's the night before the launch, and the sleigh is overweight. You're an elf lo
 
 Each room is a cutaway "dollhouse" set, seen from a fixed camera that eases along after the elf, with the wall nearest you open (invisible glass keeps things in).
 
-1. **Mail Room** (2:00). The exit door hangs by a rod from one end of a beam; from the other hangs a pan, up high. Climb the mail shelf and throw 8 kg sacks in: three outweigh the 26 kg door, and it rises. *Teaches: carrying, beams, adding weight.*
+1. **Chimney Lift** (2:00). The way out is a hatch off a loft, too high to jump to. A lift deck, stacked with crates of 4, 7, 10, 14 and 19 kg, hangs by a rope from one end of a beam up the chimney; a counterweight bucket hangs from the other end, in guides right beside the deck. Climb onto the deck and the bucket has to outweigh everything on it, you (30 kg) included: throw the light crates off and put the heavy ones in the bucket. Only the two heaviest (33 kg) outweigh you on their own (19 + 10 doesn't), and you ride up to the loft. Step off with the bucket loaded and the lift goes up without you, but the bucket comes down where you can unload it. *Teaches: carrying, beams, that the elf weighs something, and that which crate matters.* (This replaced a door that rose when three equal sacks were thrown in a pan: weight didn't matter there, only the count.)
 2. **Wrapping Room** (2:00). The exit door hangs by a rod from a beam whose pan is loaded with two presents and a 45 kg block of ice, too heavy to lift; a 30 kg counterweight sits out of reach on the far end. Unload the presents, and set the cocoa pot beside the ice: it melts four times as fast. Once the door's side is the lighter one (about 17 kg of ice left), the door rises. *Teaches: taking weight off, ice as a clock.* (Built as a door rather than a lift cage: the cage is co-op material.)
 3. **Cocoa Boiler** (2:00). Up on a mezzanine, a vat of cocoa lies between you and the exit, with a lift-bridge deck sunk in it. Its beam has unequal arms: the deck on the short one, a pan on the long one, hanging beside the mezzanine. Roll a snowball in the drift below, carry it up and throw it in: the deck rises. But it has to hold you as well, so the snowball must weigh more than 16 kg, and you can't lift more than 20. *Teaches: snowballs, "just right".*
 4. **Weigh Station** (3:00; this release ships only this stage of the Toy Testing Hall). The sleigh's pallet hangs from a scale whose ends hang below its pivot, so the beam settles at an angle that shows how far off the load is (about 0.05 rad a kilogram, settling in about 5 s). Against the 26 kg allowance, pick presents of 3, 5, 6, 8, 9 and 11 kg to make exactly 26, throw them onto the pallet from the loading step, then ring the bell. Ringing it off the green, or while the needle's still swinging, just bonks. *Uses everything.*
@@ -68,7 +68,7 @@ The time per room and in total, and the number of wraps. Your best total is save
 
 ## Levels and randomness
 
-The rooms are handmade, so there's no seed for layout. The seed only nudges where the sacks lie and shuffles the presents' order. Everything random comes from `createRng(seed)`. `?room=cocoa` (or mail, wrapping, weigh) starts in that room.
+The rooms are handmade, so there's no seed for layout. The seed only shuffles the order the crates sit in on the lift, and the presents' order. Everything random comes from `createRng(seed)`. `?room=cocoa` (or lift, wrapping, weigh) starts in that room.
 
 ## Scope
 

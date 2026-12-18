@@ -5,7 +5,7 @@ import { CLEARED_TICKS, SPLASH_TICKS, WRAP_TICKS } from "../src/sim/rules";
 import { createWorld } from "../src/sim/world";
 import { go, script } from "./bot";
 import { play } from "./play";
-import { mailSolver } from "./mailPlay.test";
+import { liftSolver } from "./liftPlay.test";
 import { weighSolver } from "./weighPlay.test";
 
 describe("the clock and the wrapping machine", () => {
@@ -19,12 +19,12 @@ describe("the clock and the wrapping machine", () => {
     expect(world.secondsLeft).toBeLessThan(0.1);
     world.step(0, IDLE);
     expect(world.phase).toBe("wrapped");
-    expect(wrapped).toEqual(["mail"]);
+    expect(wrapped).toEqual(["lift"]);
     expect(world.wraps).toBe(1);
     // Input is ignored while wrapped; then the room is rebuilt.
     runTicks(WRAP_TICKS, (t) => world.step(t, { x: 1, z: 0, jump: true, grab: true }));
     expect(world.phase).toBe("playing");
-    expect(world.room.id).toBe("mail");
+    expect(world.room.id).toBe("lift");
     expect(world.secondsLeft).toBe(120);
     expect(world.elf.mesh.position.x).toBeCloseTo(world.room.spawn.x, 1);
     world.dispose();
@@ -56,8 +56,8 @@ describe("the cocoa", () => {
 
 describe("a shift", () => {
   it("goes on to the next room once one's cleared", async () => {
-    const r = await play(1, "mail", mailSolver(), 1500 + CLEARED_TICKS + 10);
-    expect(r.events).toEqual(["cleared:mail", "start:wrapping"]);
+    const r = await play(1, "lift", liftSolver(), 1200 + CLEARED_TICKS + 10);
+    expect(r.events).toEqual(["cleared:lift", "start:wrapping"]);
     expect(r.index).toBe(1);
   });
 
@@ -71,8 +71,8 @@ describe("a shift", () => {
   it("plays the same way every time with the same seed", async () => {
     await assertDeterministic(
       async (seed) => {
-        const r = await play(seed, "mail", mailSolver(), 900);
-        expect(r.elf).not.toEqual([-3.8, 0.35, -0.4]);
+        const r = await play(seed, "lift", liftSolver(), 900);
+        expect(r.elf).not.toEqual([-3.5, 0.35, -1]);
         return r;
       },
       { seed: 3 },

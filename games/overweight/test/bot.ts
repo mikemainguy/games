@@ -1,4 +1,5 @@
 import { type Input, IDLE } from "../src/sim/input";
+import { nearestLiftable } from "../src/sim/carry";
 import type { World } from "../src/sim/world";
 
 /** One step of a scripted elf: returns the input for this tick, or null when it's done. */
@@ -142,5 +143,25 @@ export const repeat = (cond: (w: World) => boolean, make: () => Task[], limit = 
       if (input) return input;
       tasks.shift();
     }
+  };
+};
+
+/**
+ * Picks up one load (by name) from a crowd: walks at it from the front (-z) until it's the one a grab would take,
+ * then grabs. Done once it's held (or after `limit` ticks).
+ */
+export const take = (name: string, limit = 600): Task => {
+  let left = limit;
+  return (w) => {
+    if (left-- <= 0 || w.elf.holding?.name === name) return null;
+    const p = w.elf.mesh.position;
+    const loads = w.room.loads.filter((l) => !l.gone);
+    const i = nearestLiftable(p, loads.map((l) => ({ x: l.node.position.x, y: l.node.position.y, z: l.node.position.z, mass: l.mass })));
+    if (loads[i]?.name === name && !w.elf.holding) return { ...IDLE, grab: left % 2 === 0 };
+    const b = loads.find((l) => l.name === name)!.node.position;
+    const [tx, tz] = [b.x - p.x, b.z - 0.45 - p.z];
+    const d = Math.hypot(tx, tz) || 1;
+    const speed = Math.min(0.8, d * 1.5);
+    return { x: (tx / d) * speed, z: (tz / d) * speed, jump: false, grab: false };
   };
 };
