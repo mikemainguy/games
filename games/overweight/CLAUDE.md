@@ -15,6 +15,7 @@ Built from SPEC.md. Scaffolded from templates/game: until it's replaced, the cod
 | `SPEC.md` | What the game is: the spec it was built from | Keep it current; scope cuts go here |
 | `game.json` | The portal card: slug, title, status, release date… | See docs/framework/portal.md. Set `status: "live"` and `released` when it ships. |
 | `thumbnail.png` | Optional card image | ≤100 KB; otherwise a title card is generated |
+| `ELF_MODEL.md`, `scripts/elf_*.py` | The elf's rigged Blender model (source `media/overweight/elf.blend`, not in git) and its GLB export | `ELF_MODEL.md` is the contract: bone, socket and clip names the game reads, sizes from the sim. Export with `scripts/elf_export.py`, which checks it first. |
 | `assets.manifest.json` | Assets in R2 | Empty until the game uses assets: put files in `assets/` (gitignored) and run `pnpm assets:sync <slug>` ([docs/framework/assets.md](../../docs/framework/assets.md)) |
 
 ## How a tick works
