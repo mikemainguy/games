@@ -5,7 +5,7 @@ two rests are alike (Tripo rigs the elf in the A-pose it was uploaded in). Bones
 ears and scarf) follow their parents. Hips keep only their rise and fall: the physics moves the elf.
 Writes the clips into a copy of elf.blend, named "<prefix><clip>"; the source .blend is never saved.
 
-  Blender -b <elf.blend> --python games/overweight/scripts/elf_retarget.py -- <source.glb> <out.blend> [prefix]
+  Blender -b games/overweight/art/elf.blend --python games/overweight/scripts/elf_retarget.py -- <source.glb> <out.blend> [prefix]
 """
 import re, sys
 import bpy

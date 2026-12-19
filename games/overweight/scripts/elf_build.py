@@ -3,7 +3,7 @@
 Run once to make the file; after that the .blend is the source and a designer edits it by hand.
 It refuses to overwrite a file that exists unless you pass --force. ELF_MODEL.md explains the rig.
 
-  Blender -b --factory-startup --python games/overweight/scripts/elf_build.py -- <out/elf.blend> [--force]
+  Blender -b --factory-startup --python games/overweight/scripts/elf_build.py -- games/overweight/art/elf.blend [--force]
 """
 import os, sys
 import bpy

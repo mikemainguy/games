@@ -1,6 +1,20 @@
 # Assets: binary files in R2
 
-Meshes, textures, audio and video don't go in git: they live in the Cloudflare R2 bucket `games-assets`, under content-hashed keys, and each game commits only its `assets.manifest.json` (dec-d1w07s3, dec-z2j927f, iss-aqq2ez1). Primitives and procedural materials need none of this.
+Meshes, textures, audio and video that the game loads don't go in git: they live in the Cloudflare R2 bucket `games-assets`, under content-hashed keys, and each game commits only its `assets.manifest.json` (dec-d1w07s3, dec-z2j927f, iss-aqq2ez1). Primitives and procedural materials need none of this.
+
+## Source art is in git, not R2
+
+What the game *loads* goes to R2. What it's *made from* is source code and is committed (pri-qvkqcvq, dec-7r8srs4):
+
+| Folder | Holds | In git? |
+|---|---|---|
+| `games/<slug>/art/` | Original source art: `.blend` files, the textures and images they use (with relative paths, File › External Data › Make Paths Relative), reference sheets | Yes |
+| `games/<slug>/assets/` | Exported runtime files (GLB, audio, video), synced to R2 | No (gitignored; the manifest is committed) |
+| `media/` (repo root) | Licensed third-party sources, such as CGTrader packs | No: the repo is public, and they may not be redistributed |
+
+Source art is kept in plain git, without LFS. `pnpm check` (`tools/assets/test/art.test.ts`) fails on any file under `games/*/art/` over 25 MB, and on Blender backups (`.blend1`…, which are also gitignored). If a source really must be bigger, that reopens Git LFS as a question for the user.
+
+Once a `.blend` is committed it's the source. A script that generated its first version can stay as a record, but it isn't kept in step with hand edits.
 
 ## Adding an asset
 

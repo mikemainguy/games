@@ -18,6 +18,10 @@ games/*/assets/
 templates/*/assets/
 .asset-cache/
 
+# Blender's backups and save-in-progress files: source .blend files are committed (pri-qvkqcvq), these never are
+*.blend[0-9]*
+*.blend@
+
 # local tool state
 .claude/settings.local.json
 .vrek/*

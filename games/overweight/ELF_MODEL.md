@@ -8,7 +8,7 @@ The game doesn't load the model yet. It still draws the elf from primitives (`sr
 
 | File | What it is | Where it lives |
 |---|---|---|
-| `elf.blend` | The source: mesh, rig, sockets, guides and clips. Edit this one. | `media/overweight/elf.blend` in the checkout. Not in git: the repo keeps binaries in R2 (dec-d1w07s3). |
+| `art/elf.blend` | The source: mesh, rig, sockets, guides and clips. Edit this one. | In git (`games/overweight/art/`): source art is source code (pri-qvkqcvq). Put any textures it uses next to it, with relative paths. |
 | `elf.glb` | What the game loads, exported from the .blend | `games/overweight/assets/elf.glb` (gitignored), then `pnpm assets:sync overweight` puts it in R2 |
 | `scripts/elf_build.py` | Built the first `elf.blend` from code (`elf_rig.py` has the bones, sizes and colours, `elf_clips.py` the poses, `elf_mesh.py` the shapes and weights) | In git |
 | `scripts/elf_export.py` | Checks the .blend against this contract, then writes the GLB | In git |
@@ -18,9 +18,9 @@ The game doesn't load the model yet. It still draws the elf from primitives (`sr
 ```sh
 B=/Applications/Blender.app/Contents/MacOS/Blender
 # start over (replaces the file):
-$B -b --factory-startup --python games/overweight/scripts/elf_build.py -- media/overweight/elf.blend --force
+$B -b --factory-startup --python games/overweight/scripts/elf_build.py -- games/overweight/art/elf.blend --force
 # export after editing (checks first; never saves the .blend):
-$B -b media/overweight/elf.blend --python games/overweight/scripts/elf_export.py -- games/overweight/assets/elf.glb
+$B -b games/overweight/art/elf.blend --python games/overweight/scripts/elf_export.py -- games/overweight/assets/elf.glb
 pnpm assets:sync overweight   # the first time, fill in the manifest entry's source and license
 ```
 
@@ -114,10 +114,10 @@ Blender actions, exported as glTF animations at 24 fps. **The game will look cli
 `scripts/elf_retarget.py` copies clips from any humanoid GLB with Mixamo bone names onto `Elf_Rig`, keeping our skeleton, sockets and names. It maps 21 bones; the hat, ears and scarf follow their parents. Tested 2026-12-19 (fnd-vxrma5g): upload an unrigged export of the elf, have Tripo rig it as a biped with the `mixamo` spec, apply presets, and download each clip.
 
 ```sh
-$B -b media/overweight/elf.blend --python games/overweight/scripts/elf_retarget.py -- <clip.glb> <out.blend> [prefix]
+$B -b games/overweight/art/elf.blend --python games/overweight/scripts/elf_retarget.py -- <clip.glb> <out.blend> [prefix]
 ```
 
-The clips arrive as `Tripo_<name>` actions next to ours. Rename one to a game clip name (`Walk`, say) when it's good enough, and trim it to the frames you want. `media/overweight/elf_tripo.blend` holds the first try: walk and idle work, while lift_heavy squats through the floor and pitch_baseball turns sideways.
+The clips arrive as `Tripo_<name>` actions next to ours. Rename one to a game clip name (`Walk`, say) when it's good enough, and trim it to the frames you want. `media/overweight/elf_tripo.blend` (an untracked experiment) holds the first try: walk and idle work, while lift_heavy squats through the floor and pitch_baseball turns sideways.
 
 ## Checks the export makes
 

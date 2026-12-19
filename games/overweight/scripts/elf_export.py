@@ -2,7 +2,7 @@
 
 Only the "Elf" collection is exported (never "Guides"). The .blend is never saved.
 
-  Blender -b <elf.blend> --python games/overweight/scripts/elf_export.py -- <out/elf.glb>
+  Blender -b games/overweight/art/elf.blend --python games/overweight/scripts/elf_export.py -- <out/elf.glb>
 """
 import os, sys
 import bpy

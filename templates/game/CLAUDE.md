@@ -15,6 +15,7 @@ This folder is a complete small game and the starting point for every new one. R
 | `SPEC.md` | What the game is: the spec it was built from | Keep it current; scope cuts go here |
 | `game.json` | The portal card: slug, title, status, release date… | See docs/framework/portal.md. Set `status: "live"` and `released` when it ships. |
 | `thumbnail.png` | Optional card image | ≤100 KB; otherwise a title card is generated |
+| `art/` | Source art: .blend files and the textures they use | Committed: source art is source code (pri-qvkqcvq). Originals only, since the repo is public; licensed packs stay untracked in the root `media/`. No file over 25 MB, no `.blend1` backups (`pnpm check` checks). |
 | `assets.manifest.json` | Assets in R2 | Empty until the game uses assets: put files in `assets/` (gitignored) and run `pnpm assets:sync <slug>` ([docs/framework/assets.md](../../docs/framework/assets.md)) |
 
 ## How a tick works
