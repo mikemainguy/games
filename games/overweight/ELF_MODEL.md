@@ -109,6 +109,16 @@ Blender actions, exported as glTF animations at 24 fps. **The game will look cli
 - **Adding a clip:** make a new action with a fake user (the shield icon) so it's saved and exported. Clips the game doesn't know about are harmless.
 - **Being wrapped up or splashed** isn't a clip: the game swaps the elf for a parcel, or hides it.
 
+## Borrowing motions from Tripo
+
+`scripts/elf_retarget.py` copies clips from any humanoid GLB with Mixamo bone names onto `Elf_Rig`, keeping our skeleton, sockets and names. It maps 21 bones; the hat, ears and scarf follow their parents. Tested 2026-12-19 (fnd-vxrma5g): upload an unrigged export of the elf, have Tripo rig it as a biped with the `mixamo` spec, apply presets, and download each clip.
+
+```sh
+$B -b media/overweight/elf.blend --python games/overweight/scripts/elf_retarget.py -- <clip.glb> <out.blend> [prefix]
+```
+
+The clips arrive as `Tripo_<name>` actions next to ours. Rename one to a game clip name (`Walk`, say) when it's good enough, and trim it to the frames you want. `media/overweight/elf_tripo.blend` holds the first try: walk and idle work, while lift_heavy squats through the floor and pitch_baseball turns sideways.
+
 ## Checks the export makes
 
 `elf_export.py` stops with a list of problems if any of these fail:
