@@ -2,7 +2,7 @@
 
 - **Slug:** `hen-about-town`
 - **Spec written:** 2026-12-14
-- **Target ship date:** draft; it grows week by week (dec-9p1a1zy). This spec is **slice 1** (iss-r49y1st).
+- **Released:** 2026-12-22, as slice 1 (iss-r49y1st, dec-98gmdcs). Later slices grow the live game; unfinished ones ship dark behind a switch.
 - **Platforms:** desktop first (keyboard); touch later
 - **Multiplayer:** none
 

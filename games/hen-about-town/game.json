@@ -2,8 +2,8 @@
   "slug": "hen-about-town",
   "title": "Hen About Town",
   "description": "Mabel the hen runs the day's errands around a little town, which means crossing its roads.",
-  "status": "draft",
-  "released": null,
+  "status": "live",
+  "released": "2026-12-22",
   "platforms": [
     "desktop"
   ],
