@@ -1,3 +1,4 @@
+import { createHoldButton, createThumbStick } from "@g/shell";
 import type { Input } from "../sim/input";
 
 export interface TouchElements {
@@ -17,65 +18,23 @@ export interface TouchInput {
   dispose(): void;
 }
 
-interface PointerLike {
-  pointerId: number;
-  clientX: number;
-  clientY: number;
-  preventDefault(): void;
-}
-
 /**
- * A thumb-stick and two hold buttons for phones. A full push (`radius` pixels from where the
+ * A thumb-stick and two hold buttons for phones (@g/shell's). A full push (`radius` pixels from where the
  * finger landed) is full speed; nothing punishes hurrying, so there's no fine control to need.
  */
 export function createTouchInput({ stick, jump, groom }: TouchElements, radius = 48): TouchInput {
-  let finger: { id: number; x: number; y: number } | undefined;
-  const knob = { x: 0, y: 0 };
-  const held = { jump: false, groom: false };
-  const listeners: [EventTarget, string, (event: Event) => void][] = [];
-  const on = (target: EventTarget, name: string, handler: (p: PointerLike) => void) => {
-    const wrapped = (event: Event) => {
-      const p = event as unknown as PointerLike;
-      p.preventDefault(); // no scrolling, zooming or long-press menus
-      handler(p);
-    };
-    target.addEventListener(name, wrapped);
-    listeners.push([target, name, wrapped]);
-  };
-
-  on(stick, "pointerdown", (p) => {
-    finger = { id: p.pointerId, x: p.clientX, y: p.clientY };
-    // Keep the thumb's moves coming even when it slides off the circle.
-    (stick as { setPointerCapture?: (id: number) => void }).setPointerCapture?.(p.pointerId);
-  });
-  on(stick, "pointermove", (p) => {
-    if (!finger || p.pointerId !== finger.id) return;
-    const dx = p.clientX - finger.x;
-    const dy = p.clientY - finger.y;
-    const scale = Math.min(1, radius / Math.max(1e-9, Math.hypot(dx, dy)));
-    knob.x = dx * scale;
-    knob.y = dy * scale;
-  });
-  const lift = (p: PointerLike) => {
-    if (finger && p.pointerId !== finger.id) return;
-    finger = undefined;
-    knob.x = 0;
-    knob.y = 0;
-  };
-  for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) on(stick, name, lift);
-  for (const [target, key] of [
-    [jump, "jump"],
-    [groom, "groom"],
-  ] as const) {
-    on(target, "pointerdown", () => (held[key] = true));
-    for (const name of ["pointerup", "pointercancel", "pointerleave"]) on(target, name, () => (held[key] = false));
-  }
-
+  const thumb = createThumbStick(stick, radius);
+  const held = { jump: createHoldButton(jump), groom: createHoldButton(groom) };
   return {
-    read: () => ({ x: knob.x / radius, z: (0 - knob.y) / radius, jump: held.jump, groom: held.groom }),
-    knob,
+    read: () => {
+      const { x, y } = thumb.read();
+      return { x, z: y, jump: held.jump.held, groom: held.groom.held };
+    },
+    knob: thumb.knob,
     dispose() {
-      for (const [target, name, handler] of listeners) target.removeEventListener(name, handler);
+      thumb.dispose();
+      held.jump.dispose();
+      held.groom.dispose();
     },
   };
 }

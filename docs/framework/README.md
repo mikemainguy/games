@@ -29,7 +29,7 @@ Work goes to `main` in small steps, not on long-lived branches (pri-7d33t1c, dec
 | `@g/physics` | sim | `initPhysics()`, `enablePhysics(scene, rapier, { stepMs })` → `physics.step()` | [physics.md](physics.md) |
 | `@g/render` | view | `createGameLoop({ scene, stepper, step })`: real time → ticks → render | [render.md](render.md) |
 | `@g/materials` | view | `makeMaterial(scene, "polishedGold", { tint, seed, scale })`: 20 procedural PBR/toon presets; `createSkyEnvironment(scene)` for reflections | [materials.md](materials.md) |
-| `@g/shell` | view | The browser shell games share: `screenToWorld`, `createHeldKeys`, `isPauseKey`, `createOverlays`, `pauseWhenHidden`, `createBest`, `numberParam`/`seedParam` switches, and `shell.css` | [shell.md](shell.md) |
+| `@g/shell` | view | The browser shell games share: `screenToWorld`, `createHeldKeys`, `isPauseKey`, touch controls (`createThumbStick`, `createHoldButton`), `createOverlays`, `pauseWhenHidden`, `createBest`, `numberParam`/`seedParam` switches, and `shell.css` | [shell.md](shell.md) |
 | `@g/assets` | view | `createAssets(manifest)` → `.url(name)`, `.preload()`; `loadMesh` / `tryLoadMesh(scene, assets, name)`: binary assets from R2 by name; `pnpm assets:sync <slug>` uploads | [assets.md](assets.md) |
 | `@g/audio` | view | `createGameSound()` → `.unlock()` from the start button, `.setRunning(running)` each frame; `createMusic(engine, url)`: a looped track with no gap at the loop | [audio.md](audio.md) |
 | `@g/testing` | tests | `createHeadlessScene`, `runTicks`, `scriptInputs`, `poseOf`, `assertDeterministic`, `keyEvent`, `pointerEvent` | [testing.md](testing.md) |
@@ -45,4 +45,4 @@ The working rules, the principles behind them and the decisions in force live in
 
 ## Not built yet
 
-Touch and tilt input (each lives in one game so far), XR, multiplayer (`@g/net`), leaderboards and cloud saves (saved bests on the device are in `@g/shell`). Each is added when the first game needs it (dec-fyxzczm). Until then, a game does it locally in its own `src/view`.
+Tilt input and Teeter's drag-to-move (each lives in one game so far), XR, multiplayer (`@g/net`), leaderboards and cloud saves (saved bests on the device are in `@g/shell`). Each is added when the first game needs it (dec-fyxzczm). Until then, a game does it locally in its own `src/view`.

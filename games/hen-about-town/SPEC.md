@@ -3,7 +3,7 @@
 - **Slug:** `hen-about-town`
 - **Spec written:** 2026-12-14
 - **Released:** 2026-12-22, as slice 1 (iss-r49y1st, dec-98gmdcs). Later slices grow the live game; unfinished ones ship dark behind a switch.
-- **Platforms:** desktop first (keyboard); touch later
+- **Platforms:** desktop first (keyboard); touch behind `?touch` (an on-screen stick and Flap button) until the user makes it the default on touch screens
 - **Multiplayer:** none
 
 ## Pitch
@@ -21,14 +21,14 @@ Mabel the hen runs the day's errands around the little town of Puddleford, which
 
 | Action | Keyboard | Controller (PS5 DualSense, or any standard pad) | Touch | XR |
 |---|---|---|---|---|
-| Turn left/right | ←/→ or A/D | left stick or D-pad ←/→ (the stick by how far it's pushed) | – (later) | – |
-| Walk forward/back | ↑/↓ or W/S | left stick or D-pad ↑/↓ | – | – |
-| Flap (hold to glide) | Space | × | – | – |
-| Look around | drag | right stick (the turn stays); R3 back behind her | – | – |
-| Pause | Esc or P | Options | – | – |
-| Start, another day | Enter or click | × or Options | – | – |
+| Turn left/right | ←/→ or A/D | left stick or D-pad ←/→ (the stick by how far it's pushed) | on-screen stick ←/→ (`?touch`) | – |
+| Walk forward/back | ↑/↓ or W/S | left stick or D-pad ↑/↓ | on-screen stick ↑/↓ | – |
+| Flap (hold to glide) | Space | × | hold Flap | – |
+| Look around | drag | right stick (the turn stays); R3 back behind her | drag the town; pinch to zoom | – |
+| Pause | Esc or P | Options | ❚❚ | – |
+| Start, another day | Enter or click | × or Options | tap the card's button | – |
 
-A bump rumbles the controller. The keys and the pad work together. In Chrome a controller button doesn't count as a user gesture, so sound starts only after the first click or key press.
+A bump rumbles the controller. The keys, the pad and the on-screen controls work together. The on-screen stick is the pad's left stick, so the camera stays behind her; a small dead zone on each axis keeps a straight walk from drifting into a turn (`controls.touch` in src/settings.ts). In Chrome a controller button doesn't count as a user gesture, so sound starts only after the first click or key press.
 
 **Dev only:** in `pnpm dev`, M opens the town map: a plan of the town with every placement's x, z and where everything is now, for planning levels. The day waits while it's open.
 
@@ -134,7 +134,7 @@ The map is fixed. The seed decides the traffic: gaps, trucks and tractors, paint
 
 ### Later (backlog)
 
-- The day clock and rush hour; more districts; rivers, rails, the market and the highway; neighbour requests and collectibles; flap upgrades; the coop's chicks and decorations; touch controls; sound.
+- The day clock and rush hour; more districts; rivers, rails, the market and the highway; neighbour requests and collectibles; flap upgrades; the coop's chicks and decorations; touch controls on by default on touch screens (with `"mobile"` in game.json); sound.
 
 ## Assets
 

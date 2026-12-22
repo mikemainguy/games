@@ -18,6 +18,23 @@
       #overlay-title h2 { font-size: 36px; }
       #overlay-title p { max-width: 32em; margin-left: auto; margin-right: auto; line-height: 1.5; }
       #overlay-title .controls { font-size: 14px; color: #e4dccd; }
+      /* The on-screen stick and Flap button (touch.ts): only with ?touch, until they're the default on touch screens. */
+      #touch, .touch-only { display: none; }
+      body.touch #touch, body.touch .touch-only { display: block; }
+      body.touch .keys-only { display: none; }
+      body.touch #chicks { bottom: 176px; }
+      body.touch #flaps { bottom: 200px; }
+      body.touch #hint { bottom: 236px; padding: 0 16px; }
+      body.touch #errand { padding: 0 84px; }
+      body.touch #toast { bottom: 30vh; }
+      #touch > * { position: fixed; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+      #stick { left: max(16px, 4vw); bottom: max(20px, 5vh); width: 132px; height: 132px; border-radius: 50%;
+        background: rgba(255, 250, 240, 0.16); border: 2px solid rgba(255, 250, 240, 0.5); }
+      #knob { position: absolute; left: 41px; top: 41px; width: 50px; height: 50px; border-radius: 50%;
+        background: rgba(255, 250, 240, 0.7); pointer-events: none; }
+      #flap-btn { right: max(16px, 5vw); bottom: max(28px, 6vh); width: 92px; height: 92px; border-radius: 50%;
+        font: 600 17px system-ui, sans-serif; color: #fffaf0; background: rgba(217, 130, 43, 0.6); border: 2px solid rgba(255, 250, 240, 0.55); }
+      #flap-btn:active { background: rgba(217, 130, 43, 0.9); }
     </style>
   </head>
   <body>
@@ -31,13 +48,18 @@
     <div id="buttons">
       <button id="pause" type="button" aria-label="Pause">❚❚</button>
     </div>
+    <div id="touch">
+      <div id="stick" aria-label="Turn and walk"><div id="knob"></div></div>
+      <button id="flap-btn" type="button">Flap</button>
+    </div>
 
     <div id="overlay-title" class="overlay">
       <div>
         <h2 id="intro-title">Hen About Town</h2>
         <p id="intro-text">It's a busy morning in Puddleford. Mabel the hen has errands to run, three lost chicks to bring home, and roads to cross.</p>
-        <p class="controls">Left and Right to turn · Up and Down to walk · Space to flap (hold to glide) · drag to look around</p>
-        <p class="controls">Or on a PS5 controller: left stick to turn and walk · × to flap · right stick to look round · Options to pause. Press × to start (click once for sound).</p>
+        <p class="controls keys-only">Left and Right to turn · Up and Down to walk · Space to flap (hold to glide) · drag to look around</p>
+        <p class="controls touch-only">Push the stick up to walk, left or right to turn · hold Flap to flap and glide · drag the town to look round</p>
+        <p class="controls keys-only">Or on a PS5 controller: left stick to turn and walk · × to flap · right stick to look round · Options to pause. Press × to start (click once for sound).</p>
         <div class="row"><button id="begin" type="button" class="primary">Off we go</button></div>
       </div>
     </div>

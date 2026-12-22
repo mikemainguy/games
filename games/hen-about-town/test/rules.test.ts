@@ -90,10 +90,11 @@ describe("small rules", () => {
 
 describe("the start-up switches", () => {
   it("come from the settings file, the URL winning for one run", () => {
-    const base = { debug: false };
+    const base = { debug: false, touch: false };
     expect(readSwitches("", base)).toEqual(base);
-    expect(readSwitches("?seed=3&debug", base)).toEqual({ debug: true });
-    expect(readSwitches("", { debug: true })).toEqual({ debug: true });
+    expect(readSwitches("?seed=3&debug", base)).toEqual({ debug: true, touch: false });
+    expect(readSwitches("?touch", base)).toEqual({ debug: false, touch: true });
+    expect(readSwitches("", { debug: true, touch: true })).toEqual({ debug: true, touch: true });
     expect(readSwitches("?seed=3")).toEqual(SETTINGS.switches);
   });
 });

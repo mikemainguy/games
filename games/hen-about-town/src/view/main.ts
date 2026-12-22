@@ -10,11 +10,13 @@ import { createClucks } from "../audio/clucks";
 import { createDualSense } from "../input/dualsense";
 import { createEngineSounds } from "../audio/engineSounds";
 import { type World, createWorld } from "../sim/world";
-import { BUMP_LINES, CHICK_LINES, FEATHER_LINES, joinLines, CONTROLS_HINT, PAD_HINT, chicksText, createToasts, crossingText, doneLines, errandText, flapsText } from "./hud";
+import { BUMP_LINES, CHICK_LINES, FEATHER_LINES, joinLines, controlsHint, chicksText, createToasts, crossingText, doneLines, errandText, flapsText } from "./hud";
 import { createKeyboardInput } from "./keyboard";
 import { BUMP_RUMBLE, mergeKeys, padAction, padKeys, padLook, padUsed } from "./padControls";
 import { assets, loadModels } from "./loadModels";
 import { createSteering } from "./steering";
+import { createTouchKeys } from "./touch";
+import { IDLE } from "../sim/input";
 import { createVehicleShapes } from "./vehicleModels";
 import { createView } from "./view";
 import { readSwitches } from "../switches";
@@ -44,6 +46,9 @@ const steering = createSteering(START_FACING); // as the day's level has her
 const toasts = createToasts();
 window.addEventListener("resize", () => engine.resize());
 const switches = readSwitches(location.search); // src/settings.ts, or the URL for one run
+// The on-screen stick and Flap button (`?touch`): the stick turns and walks her like the pad's left stick.
+const touch = switches.touch ? createTouchKeys({ stick: $("stick"), flap: $("flap-btn") }) : undefined;
+document.body.classList.toggle("touch", !!touch);
 if (switches.debug) Object.assign(window, { scene, audio, world: () => world }); // for poking at the scene from the console
 
 let seed = seedParam(location.search, Math.random); // `?seed=123` replays one day's traffic (docs/framework/shell.md)
@@ -125,7 +130,7 @@ const again = () => {
 };
 $("again").addEventListener("click", again);
 
-const overlays = createOverlays({ title: $("overlay-title"), paused: $("overlay-paused"), done: $("overlay-done") }, [$("buttons")]);
+const overlays = createOverlays({ title: $("overlay-title"), paused: $("overlay-paused"), done: $("overlay-done") }, [$("buttons"), $("touch")]);
 const [errand, crossing, toast, flaps, chicks, hint] = [$("errand"), $("crossing"), $("toast"), $("flaps"), $("chicks"), $("hint")];
 // Dev only (pnpm dev): M opens the town map (view/devMap.ts), and the day waits while it's open.
 const devMap = { open: false };
@@ -136,7 +141,8 @@ createGameLoop({
   scene,
   stepper: createFixedStepper({ stepMs: STEP_MS }),
   step: (tick) => {
-    if (running() && !view.glancing) world.step(tick, steering.step(mergeKeys(keyboard.read(), padKeys(pad.state, !menuCross)), STEP_MS));
+    const keys = mergeKeys(mergeKeys(keyboard.read(), padKeys(pad.state, !menuCross)), touch?.read() ?? IDLE);
+    if (running() && !view.glancing) world.step(tick, steering.step(keys, STEP_MS));
   },
   onFrame: () => {
     const state = pad.poll();
@@ -156,6 +162,7 @@ createGameLoop({
     engineSounds?.update(world.vehicles, { x: feet.x, y: feet.y + 0.4, z: feet.z }, view.camera.absoluteRotation, ms / 1000);
     clucks?.update(!!world.hen.tumble, ms / 1000); // angry while she rolls
     toasts.update(ms);
+    if (touch) $("knob").style.transform = `translate(${touch.knob.x}px, ${touch.knob.y}px)`;
     hintMs = Math.max(0, hintMs - ms);
     const overlay = !session.started ? "title" : world.phase === "done" ? "done" : session.paused ? "paused" : "none";
     if (overlays.show(overlay) && overlay === "done") fillCard(document, $("done-title"), $("done-lines"), { title: LEVEL.end.title, lines: doneLines(world.bumps) });
@@ -166,6 +173,6 @@ createGameLoop({
     chicks.textContent = playing ? chicksText(world.chicks) : "";
     toast.textContent = playing ? toasts.text : "";
     toast.style.opacity = String(toasts.opacity);
-    hint.textContent = playing && hintMs > 0 ? (onPad ? PAD_HINT : CONTROLS_HINT) : "";
+    hint.textContent = playing && hintMs > 0 ? controlsHint(onPad, !!touch) : "";
   },
 }).start();

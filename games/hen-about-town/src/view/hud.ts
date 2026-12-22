@@ -71,6 +71,11 @@ export const doneLines = (bumps: number) => [
 export const CONTROLS_HINT = "Left and Right to turn · Up and Down to walk · Space to flap (hold to glide)";
 /** The same, once she's being played on a controller. */
 export const PAD_HINT = "Left stick to turn and walk · × to flap (hold to glide) · right stick to look round, R3 to recentre";
+/** The same, with the on-screen controls (touch.ts). */
+export const TOUCH_HINT = "Push the stick up to walk, left or right to turn · hold Flap to glide · drag the town to look round";
+
+/** Which controls the hint names: the pad's once it's been used, else the on-screen ones when they show, else the keys. */
+export const controlsHint = (onPad: boolean, touch: boolean) => (onPad ? PAD_HINT : touch ? TOUCH_HINT : CONTROLS_HINT);
 
 /** A line that shows for a while, then fades: the newest wins. */
 export function createToasts() {

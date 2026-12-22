@@ -7,10 +7,12 @@
 import { LEVEL, withOverrides } from "./levels";
 
 const DEFAULTS = {
-  /** Start-up switches. The URL wins for one run: `?debug`. */
+  /** Start-up switches. The URL wins for one run: `?debug`, `?touch`. */
   switches: {
     /** Exposes `scene`, `audio` and `world()` on `window`, for poking at the game from the console. */
     debug: false,
+    /** The on-screen stick and Flap button, on any screen (src/view/touch.ts), until they're the default on touch screens. */
+    touch: false,
   },
 
   /** Mabel's body: a sphere the view draws her over. */
@@ -224,6 +226,11 @@ const DEFAULTS = {
     lookRate: { yaw: 2.6, pitch: 1.6 },
     /** A bump's rumble: strong and weak motors (0–1), and how long (ms). */
     bumpRumble: { strong: 0.9, weak: 0.5, ms: 260 },
+    /**
+     * The on-screen stick (`?touch`): pixels of thumb travel to a full push, and the share of it ignored round the
+     * centre on each axis, so pushing up walks straight without drifting into a turn.
+     */
+    touch: { radius: 48, deadZone: 0.15 },
   },
 
   audio: {
