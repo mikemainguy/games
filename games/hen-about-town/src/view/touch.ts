@@ -21,7 +21,7 @@ export interface TouchKeys {
 }
 
 /**
- * Hen About Town on a phone (`?touch`, @g/shell's stick and button): the stick is the controller's left stick,
+ * Hen About Town on a phone or tablet (@g/shell's stick and button): the stick is the controller's left stick,
  * so up walks her forward, left and right turn her, and the camera stays behind her; Flap is held like Space.
  * Dragging the town itself turns the camera (the camera's own pointer input).
  */

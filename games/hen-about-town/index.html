@@ -18,7 +18,7 @@
       #overlay-title h2 { font-size: 36px; }
       #overlay-title p { max-width: 32em; margin-left: auto; margin-right: auto; line-height: 1.5; }
       #overlay-title .controls { font-size: 14px; color: #e4dccd; }
-      /* The on-screen stick and Flap button (touch.ts): only with ?touch, until they're the default on touch screens. */
+      /* The on-screen stick and Flap button (touch.ts): main.ts sets body.touch on touch screens, (pointer: coarse). */
       #touch, .touch-only { display: none; }
       body.touch #touch, body.touch .touch-only { display: block; }
       body.touch .keys-only { display: none; }

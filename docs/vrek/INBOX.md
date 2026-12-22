@@ -22,3 +22,7 @@ The user asked to see phone controls for Hen About Town and For Punch. Hen is th
 ## 2026-12-22 question: Make Hen About Town's phone controls the default on touch screens?
 Relates to: iss-r49y1st
 After trying `?touch` on a phone: (a) yes: show them on `(pointer: coarse)` screens, add "mobile" to game.json, remove the switch; (b) not yet: change the stick (for example screen-relative, as For Punch's) first; (c) keep it dark.
+
+## 2026-12-22 decision: Hen About Town's phone controls are the default on touch screens; `?touch` is gone
+Relates to: iss-r49y1st, the 2026-12-22 question above (answered (a))
+The user tried them and said "these seem good, how do we promote?" The stick and Flap button now show on `(pointer: coarse)` screens, game.json lists "mobile" (the portal's badge and "Plays on a computer, a phone"), and the `touch` switch is removed in this change (dec-j3y1m43).

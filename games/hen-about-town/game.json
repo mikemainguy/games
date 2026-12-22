@@ -5,9 +5,10 @@
   "status": "live",
   "released": "2026-12-22",
   "platforms": [
-    "desktop"
+    "desktop",
+    "mobile"
   ],
-  "controls": "Left and Right to turn, Up and Down to walk, Space to flap",
+  "controls": "Left and Right to turn, Up and Down to walk, Space to flap; on a phone, the on-screen stick and Flap",
   "color": "#d9822b",
   "vrekIssue": "iss-r49y1st"
 }

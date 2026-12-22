@@ -46,8 +46,8 @@ const steering = createSteering(START_FACING); // as the day's level has her
 const toasts = createToasts();
 window.addEventListener("resize", () => engine.resize());
 const switches = readSwitches(location.search); // src/settings.ts, or the URL for one run
-// The on-screen stick and Flap button (`?touch`): the stick turns and walks her like the pad's left stick.
-const touch = switches.touch ? createTouchKeys({ stick: $("stick"), flap: $("flap-btn") }) : undefined;
+// On touch screens, an on-screen stick and Flap button: the stick turns and walks her like the pad's left stick.
+const touch = matchMedia("(pointer: coarse)").matches ? createTouchKeys({ stick: $("stick"), flap: $("flap-btn") }) : undefined;
 document.body.classList.toggle("touch", !!touch);
 if (switches.debug) Object.assign(window, { scene, audio, world: () => world }); // for poking at the scene from the console
 

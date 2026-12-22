@@ -3,7 +3,7 @@
 - **Slug:** `hen-about-town`
 - **Spec written:** 2026-12-14
 - **Released:** 2026-12-22, as slice 1 (iss-r49y1st, dec-98gmdcs). Later slices grow the live game; unfinished ones ship dark behind a switch.
-- **Platforms:** desktop first (keyboard); touch behind `?touch` (an on-screen stick and Flap button) until the user makes it the default on touch screens
+- **Platforms:** desktop (keyboard or a controller) and mobile (an on-screen stick and Flap button on touch screens, since 2026-12-22)
 - **Multiplayer:** none
 
 ## Pitch
@@ -21,7 +21,7 @@ Mabel the hen runs the day's errands around the little town of Puddleford, which
 
 | Action | Keyboard | Controller (PS5 DualSense, or any standard pad) | Touch | XR |
 |---|---|---|---|---|
-| Turn left/right | ←/→ or A/D | left stick or D-pad ←/→ (the stick by how far it's pushed) | on-screen stick ←/→ (`?touch`) | – |
+| Turn left/right | ←/→ or A/D | left stick or D-pad ←/→ (the stick by how far it's pushed) | on-screen stick ←/→ | – |
 | Walk forward/back | ↑/↓ or W/S | left stick or D-pad ↑/↓ | on-screen stick ↑/↓ | – |
 | Flap (hold to glide) | Space | × | hold Flap | – |
 | Look around | drag | right stick (the turn stays); R3 back behind her | drag the town; pinch to zoom | – |
@@ -134,7 +134,7 @@ The map is fixed. The seed decides the traffic: gaps, trucks and tractors, paint
 
 ### Later (backlog)
 
-- The day clock and rush hour; more districts; rivers, rails, the market and the highway; neighbour requests and collectibles; flap upgrades; the coop's chicks and decorations; touch controls on by default on touch screens (with `"mobile"` in game.json); sound.
+- The day clock and rush hour; more districts; rivers, rails, the market and the highway; neighbour requests and collectibles; flap upgrades; the coop's chicks and decorations; sound.
 
 ## Assets
 
