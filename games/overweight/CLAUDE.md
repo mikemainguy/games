@@ -16,7 +16,8 @@ Built from SPEC.md. Scaffolded from templates/game: until it's replaced, the cod
 | `game.json` | The portal card: slug, title, status, release date… | See docs/framework/portal.md. Set `status: "live"` and `released` when it ships. |
 | `thumbnail.png` | Optional card image | ≤100 KB; otherwise a title card is generated |
 | `ELF_MODEL.md`, `scripts/elf_*.py` | The elf's rigged Blender model (`art/elf.blend`, the source, in git) and its GLB export | `ELF_MODEL.md` is the contract: bone, socket and clip names the game reads, sizes from the sim. Export with `scripts/elf_export.py`, which checks it first. |
-| `assets.manifest.json` | Assets in R2 | Empty until the game uses assets: put files in `assets/` (gitignored) and run `pnpm assets:sync <slug>` ([docs/framework/assets.md](../../docs/framework/assets.md)) |
+| `assets.manifest.json` | Assets in R2: `elf.glb` so far | Put files in `assets/` (gitignored) and run `pnpm assets:sync <slug>` ([docs/framework/assets.md](../../docs/framework/assets.md)). After editing `art/elf.blend`, export it again and sync. |
+| `src/view/glbElf.ts`, `elfClips.ts` | The rigged elf, behind `?elf=glb` | `elfClips.ts` picks the clip from what the elf is doing (pure, tested); `glbElf.ts` cross-fades them with `@g/render`. Without the switch or the file, `elf.ts` draws the primitive elf. |
 
 ## How a tick works
 

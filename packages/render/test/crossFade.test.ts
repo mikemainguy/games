@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fadeTowards, startFade, weightOf } from "../src/view/crossFade";
+import { fadeTowards, startFade, weightOf } from "../src/crossFade";
 
 const weights = (f: ReturnType<typeof startFade<string>>) => ["idle", "flap", "glide", "walk"].map((c) => weightOf(f, c));
 

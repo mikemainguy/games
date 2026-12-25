@@ -197,6 +197,12 @@ importers:
       '@babylonjs/core':
         specifier: ^9.40.0
         version: 9.40.0
+      '@babylonjs/loaders':
+        specifier: ^9.40.0
+        version: 9.40.0(@babylonjs/core@9.40.0)(babylonjs-gltf2interface@9.39.0)
+      '@g/assets':
+        specifier: workspace:*
+        version: link:../../packages/assets
       '@g/core':
         specifier: workspace:*
         version: link:../../packages/core

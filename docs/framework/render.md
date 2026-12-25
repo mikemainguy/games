@@ -55,6 +55,10 @@ To follow a moving object, use Babylon's `FollowCamera`, or set `camera.lockedTa
 
 The loop guarantees physics speed follows elapsed time, not frame rate: 30 fps and 60 fps give identical results (tested). After a stall, such as a background tab, at most 5 ticks catch up, and the rest is reported as `droppedMs`.
 
+## Cross-fading clips
+
+`startFade(clip)`, `fadeTowards(fade, want, k)` and `weightOf(fade, clip)` blend a rigged model's animation groups with at most two weighted at a time, their weights summing to exactly 1. Babylon slerps a bone's rotation correctly only then: with three or more clips weighted (even at 1e-100, as an exponential fade leaves them), or two short of 1, it takes another path that collapses the pose. Each frame, call `fadeTowards` with the clip you want and how far to go (0–1), then set every group's `weight` to `weightOf(fade, group)`. A fade within 1% of done snaps, so the clip going out stops at exactly 0. Hen About Town's animals and Overweight's elf use it.
+
 ## Not built (yet)
 
 - **Interpolation between ticks.** Bodies move in whole ticks. At 60 ticks/s on a 60 Hz display that's smooth. On 120 Hz+ displays it may look slightly steppy. If a game shows that, use `alpha` from `onFrame`, and extract a helper once a second game needs it (pri-hdnyt8t).

@@ -2,7 +2,7 @@
 
 How the elf's Blender file is put together, what the game will read from its GLB, and what you can change freely. It's written for whoever iterates on the model: you, or a designer who has never seen the code.
 
-The game doesn't load the model yet. It still draws the elf from primitives (`src/view/elf.ts`). This file is the contract the GLB has to meet so that wiring it in is a small change.
+The game draws it behind `?elf=glb` (`src/view/glbElf.ts`), loading `elf.glb` from R2. Without the switch, or when the file doesn't load, it draws the primitive elf (`src/view/elf.ts`). This file is the contract the GLB has to meet.
 
 ## Files
 
@@ -28,14 +28,14 @@ pnpm assets:sync overweight   # the first time, fill in the manifest entry's sou
 
 - **Metres, scale 1.** The rig object `Elf_Rig` sits at the origin with no rotation and scale 1. Apply transforms before exporting: the export script refuses a rig that has moved or been scaled.
 - **Blender axes:** +Z is up and the elf faces **-Y** (Blender's Front view looks at its face). Its left side is **+X**, so `.L` bones are on +X. The glTF exporter turns this into glTF's +Y up and +Z forward, which is the way the game's elf faces when its heading is 0.
-- **Feet on the floor:** the soles are at Z = 0, and the origin is between the feet. The game will place the model at the sim elf's position minus 0.37 m, the height of the collider's centre.
+- **Feet on the floor:** the soles are at Z = 0, and the origin is between the feet. The game places the model at the sim elf's centre minus 0.35 m, the ball's radius: the height its centre rests at on a floor. (It spawns 2 cm higher, at 0.37 m, and drops.)
 - **Height:** about 0.91 m to the top of the head and 1.22 m to the hat's bobble at rest.
 
 Two numbers come from the game's physics (`src/sim/elf.ts`). Changing them means changing the game, so keep the model to them:
 
 | Number | Value | Why it matters |
 |---|---|---|
-| Collider | A 0.35 m ball centred 0.37 m up | What actually bumps into things. Keep the body roughly inside it, or the elf will look like it passes through walls. The `Guide_Collider` wireframe shows it. |
+| Collider | A 0.35 m ball, its centre resting 0.35 m up (the guide shows it at its 0.37 m spawn height) | What actually bumps into things. Keep the body roughly inside it, or the elf will look like it passes through walls. The `Guide_Collider` wireframe shows it. |
 | Carry line | 0.92 m up | The bottom of anything held overhead. The top of the head is there, so a present rests on the hat's brim. The `Guide_HeldPresent` wireframe is a 0.45 m present on it. |
 
 ## Collections
@@ -82,7 +82,7 @@ Root                      (not a deform bone; on the floor, between the feet)
 
 ## Sockets
 
-Empties parented to bones, exported as glTF nodes. The game will attach things to them, so keep the names. Moving them is fine.
+Empties parented to bones, exported as glTF nodes. The game may attach things to them, so keep the names. It attaches nothing yet: the sim holds loads up itself, at 0.90 m to their bottom, close to `Socket_Carry`. Moving them is fine.
 
 | Empty | On | What attaches there |
 |---|---|---|
@@ -92,17 +92,17 @@ Empties parented to bones, exported as glTF nodes. The game will attach things t
 
 ## Clips
 
-Blender actions, exported as glTF animations at 24 fps. **The game will look clips up by these names.** Their poses are first-pass placeholders, made to be reanimated:
+Blender actions, exported as glTF animations at 24 fps. **The game looks clips up by these names** (`src/view/elfClips.ts` chooses them). Their poses are first-pass placeholders, made to be reanimated:
 
 | Clip | Loops | Frames | When the game plays it |
 |---|---|---|---|
 | `Idle` | yes | 0–48 | Standing, hands empty: breathing, hat sway |
-| `Walk` | yes | 0–12 | Moving at 3.2 m/s (the sim's walking speed). The game will scale its speed with the elf's. |
+| `Walk` | yes | 0–12 | Moving at 3.2 m/s (the sim's walking speed). The game plays it faster or slower with the elf's speed, from half to 1.6 times. |
 | `Carry` | yes | 0–48 | Standing with something overhead: arms up to the carry line, hat flopped |
 | `CarryWalk` | yes | 0–12 | Moving with something overhead |
-| `Jump` | no | 0–12 | Crouch, spring, tuck; holds its last frame until landing |
-| `Grab` | no | 0–10 | Reach down and forward, then lift overhead (ends in Carry's pose) |
-| `Toss` | no | 0–14 | Wind up, throw forward, arms down (ends near Idle) |
+| `Jump` | no | 0–12 | Leaving the ground empty-handed: crouch, spring, tuck; holds its last frame until landing. With a load the elf keeps playing Carry. |
+| `Grab` | no | 0–10 | Picking something up: reach down and forward, then lift overhead (ends in Carry's pose) |
+| `Toss` | no | 0–14 | Letting go, whether thrown or set down: wind up, throw forward, arms down (ends near Idle) |
 
 - **Looping clips** end on the same pose they start with.
 - **Don't move `Root` in a clip** (no root motion): the physics moves the elf, and the clip only poses it.
@@ -134,6 +134,7 @@ It also prints the lowest and highest points at rest, so you can see the feet ar
 
 ## Still to do
 
-- **Wire the GLB into the game:** load it, play clips by state, attach held loads at `Socket_Carry`, and fall back to the primitive elf without the file. This needs the GLB synced to R2 first.
+- **Make the GLB elf the default:** once you've played it with `?elf=glb`, remove the switch (and draw the primitive elf only when the file doesn't load).
+- **The Hat chain's secondary motion** (a spring on Hat_1–3), and the hands following `Socket_Carry` exactly.
 - **Real animation** over the placeholder poses.
 - **Co-op tints** per player (a material per elf).

@@ -1,7 +1,8 @@
-import { ArcRotateCamera, DirectionalLight, HemisphericLight, type Scene, Vector3 } from "@babylonjs/core";
+import { ArcRotateCamera, type AssetContainer, DirectionalLight, HemisphericLight, type Scene, Vector3 } from "@babylonjs/core";
 import type { World } from "../sim/world";
 import { type Dressing, dressRoom } from "./dress";
 import { type ElfLook, createElfLook } from "./elf";
+import { glbElfLook } from "./glbElf";
 
 export interface View {
   readonly camera: ArcRotateCamera;
@@ -12,17 +13,23 @@ export interface View {
   frame(world: World, seconds: number): void;
 }
 
+export interface ViewOptions {
+  /** The elf's loaded GLB (elf.glb, ELF_MODEL.md): drawn rigged and animated. Without it, the primitive elf. */
+  readonly elf?: AssetContainer;
+}
+
 /** A dollhouse view: the camera looks in through the room's open front, easing along after the elf. */
-export function createView(scene: Scene): View {
+export function createView(scene: Scene, { elf: elfFile }: ViewOptions = {}): View {
   scene.clearColor.set(0.1, 0.08, 0.12, 1);
   const camera = new ArcRotateCamera("camera", -Math.PI / 2, 1.18, 14, new Vector3(0, 2, 0), scene);
   const sky = new HemisphericLight("light", new Vector3(0.2, 1, -0.5), scene);
   sky.intensity = 0.75;
   const lamp = new DirectionalLight("lamp", new Vector3(0.3, -1, 0.6), scene);
   lamp.intensity = 0.55;
-  const elf = createElfLook(scene);
+  const elf = elfFile ? glbElfLook(scene, elfFile) : createElfLook(scene);
   let dressing: Dressing | undefined;
   let lastX = 0;
+  let last: { x: number; z: number; seconds: number } | undefined;
 
   return {
     camera,
@@ -42,7 +49,10 @@ export function createView(scene: Scene): View {
       const at = world.elf.mesh.position;
       const moving = Math.abs(at.x - lastX) > 0.002;
       lastX = at.x;
-      elf.place(at, world.elf.facing, moving, seconds);
+      const dt = last ? seconds - last.seconds : 0;
+      const speed = last && dt > 0 ? Math.hypot(at.x - last.x, at.z - last.z) / dt : 0;
+      last = { x: at.x, z: at.z, seconds };
+      elf.place(at, world.elf.facing, { moving, speed, holding: world.elf.holding !== undefined, grounded: world.elf.grounded }, seconds);
       elf.show(world.phase === "wrapped" ? "wrapped" : world.phase === "splashed" ? "gone" : "elf");
       dressing?.update(world.secondsLeft / world.room.seconds);
       // Ease the camera along with the elf, a third of the way, so the whole room stays in view.

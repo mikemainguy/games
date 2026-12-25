@@ -1,16 +1,18 @@
 import { type Mesh, MeshBuilder, type Scene, TransformNode } from "@babylonjs/core";
+import type { ElfPose } from "./elfClips";
 import { COLOURS, paint } from "./palette";
+import { createParcel } from "./parcel";
 
 export interface ElfLook {
   readonly root: TransformNode;
-  /** Puts the look where the sim's elf is, facing its way; `t` (s) drives the bob as it walks. */
-  place(at: { x: number; y: number; z: number }, facing: number, moving: boolean, t: number): void;
+  /** Puts the look where the sim's elf is (its centre), facing its way, posed for what it's doing; `t` (s) is the clock it animates by. */
+  place(at: { x: number; y: number; z: number }, facing: number, pose: ElfPose, t: number): void;
   /** Shows the elf boxed up as a present (wrapped), or gone (splashed into the cocoa). */
   show(state: "elf" | "wrapped" | "gone"): void;
   dispose(): void;
 }
 
-/** An elf made of primitives: tunic, head, ears, a pointed hat with a bobble, a scarf. About a metre tall. */
+/** An elf made of primitives, for when its GLB isn't loaded (glbElf.ts draws that): tunic, head, ears, a pointed hat with a bobble, a scarf. About a metre tall. */
 export function createElfLook(scene: Scene): ElfLook {
   const root = new TransformNode("elf look", scene);
   const body = new TransformNode("elf body", scene);
@@ -37,20 +39,11 @@ export function createElfLook(scene: Scene): ElfLook {
   part(MeshBuilder.CreateTorus("hat brim", { diameter: 0.36, thickness: 0.07, tessellation: 14 }, scene), "white", 0, 0.47, 0);
   part(MeshBuilder.CreateSphere("bobble", { diameter: 0.12, segments: 6 }, scene), "white", 0, 0.9, -0.14);
 
-  const parcel = MeshBuilder.CreateBox("wrapped elf", { width: 0.8, height: 1.1, depth: 0.8 }, scene);
-  parcel.parent = root;
-  parcel.position.y = 0.2;
-  parcel.material = paint(scene, "wrap 0", COLOURS.wraps[0]);
-  for (const [w, d] of [[0.82, 0.14], [0.14, 0.82]] as const) {
-    const ribbon = MeshBuilder.CreateBox("ribbon", { width: w, height: 1.12, depth: d }, scene);
-    ribbon.parent = parcel;
-    ribbon.material = paint(scene, "ribbon", COLOURS.brass);
-  }
-  parcel.setEnabled(false);
+  const parcel = createParcel(scene, root);
 
   return {
     root,
-    place(at, facing, moving, t) {
+    place(at, facing, { moving }, t) {
       root.position.set(at.x, at.y, at.z);
       root.rotation.y = facing;
       body.position.y = moving ? Math.abs(Math.sin(t * 12)) * 0.06 : 0;

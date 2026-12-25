@@ -1,1 +1,12 @@
-{ "assets": [] }
+{
+  "assets": [
+    {
+      "name": "elf.glb",
+      "key": "sha256/ec463f75fd5ffab926e40359c2f619faed3e53497768b0c2b21d9d4266e99b03.glb",
+      "bytes": 265920,
+      "type": "model/gltf-binary",
+      "source": "The rigged elf, exported from games/overweight/art/elf.blend by scripts/elf_export.py; the .blend was first built in code by scripts/elf_build.py (dec-d7fvk21, ELF_MODEL.md)",
+      "license": "Original work made for this project; all rights reserved by its owner"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import { type AnimationGroup, type AssetContainer, Material, Mesh, MeshBuilder, type Scene, TransformNode, Vector3 } from "@babylonjs/core";
-import { fadeTowards, startFade, weightOf } from "./crossFade";
+import { fadeTowards, startFade, weightOf } from "@g/render";
 import type { Looks } from "./looks";
 import { follow } from "./pose";
 
