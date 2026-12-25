@@ -63,7 +63,7 @@ describe("a shift", () => {
   });
 
   it("is won at the weigh station, with the time played", async () => {
-    const r = await play(1, "weigh", weighSolver([11, 9, 6]), 3000);
+    const r = await play(1, "weigh", weighSolver([22, 18, 12]), 3000);
     expect(r.phase).toBe("won");
     expect(r.seconds).toBeGreaterThan(10);
     expect(r.wraps).toBe(0);

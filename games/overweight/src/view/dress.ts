@@ -1,5 +1,7 @@
 import { type AbstractMesh, Color3, type LinesMesh, type Mesh, MeshBuilder, type Scene, Vector3 } from "@babylonjs/core";
+import type { LoadKind } from "../sim/loads";
 import type { Room } from "../sim/room";
+import { weightText } from "../sim/units";
 import { canDrawText, stencil } from "./label";
 import { COLOURS, paint } from "./palette";
 
@@ -45,12 +47,15 @@ export interface Dressing {
 
 const flat = (p: { x: number; y: number; z: number }) => new Vector3(p.x, p.y, p.z);
 
+/** The loads that are boxes, and so wear their weight. Sticks, the match and the key are too thin to, and a snowball is round. */
+export const BOXES: ReadonlySet<LoadKind> = new Set(["crate", "present", "ice", "sack"]);
+
 /** The things the sim doesn't draw: snow, the cocoa, ropes and rods, the cuckoo clock, the exit sign, the scale's needle and the bell. */
 export function dressRoom(scene: Scene, room: Room): Dressing {
   paintAll(scene);
   const made: (Mesh | LinesMesh)[] = [];
-  // Crates wear their weight, so which to pick is a choice you can see.
-  const labels = canDrawText() ? room.loads.filter((l) => l.kind === "crate").map((l) => stencil(scene, l.look, `${Math.round(l.mass)} kg`)) : [];
+  // Every box wears its weight in pounds, so which to pick is a choice you can see; the ice block's counts down as it melts.
+  const labels = canDrawText() ? room.loads.filter((l) => BOXES.has(l.kind)).map((load) => ({ load, label: stencil(scene, load.look, weightText(load.mass)) })) : [];
   const box = (name: string, colour: Color3, at: Vector3, w: number, h: number, d: number, material = name) => {
     const m = MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, scene);
     m.position.copyFrom(at);
@@ -124,10 +129,11 @@ export function dressRoom(scene: Scene, room: Room): Dressing {
       hand.rotation.z = -(1 - left) * Math.PI * 2;
       for (const f of flames) f.setEnabled(room.fireplace!.lit);
       face.material = left < 0.2 ? late : paint(scene, "clock face", COLOURS.white);
+      for (const { load, label } of labels) if (!load.gone) label.set(weightText(load.mass));
     },
     dispose() {
       for (const m of made) m.dispose();
-      for (const l of labels) l.dispose();
+      for (const { label } of labels) label.dispose();
     },
   };
 }

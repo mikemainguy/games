@@ -1,9 +1,11 @@
 import type { Scene } from "@babylonjs/core";
 import { createRng } from "@g/core";
+import { ELF } from "../elf";
 import { block, shell } from "../kit";
 import { createLoad } from "../loads";
 import { createRamp, onRamp } from "../ramp";
 import { type Box3, type Fireplace, type Room, disposeAll } from "../room";
+import { weightText } from "../units";
 
 export const WRAPPING = {
   ice: 42,
@@ -104,7 +106,7 @@ export function wrappingRoom(scene: Scene, seed: number): Room {
     id: "wrapping",
     title: "The Wrapping Room",
     seconds: 150,
-    hint: "The ice holds the ramp down at the wrong end, and it's freezing: light the fire. You weigh 30 kg: mind the ramp doesn't tip as you climb.",
+    hint: `The ice holds the ramp down at the wrong end, and it's freezing: light the fire. You weigh ${weightText(ELF.mass)}: mind the ramp doesn't tip as you climb.`,
     spawn: { x: -2.2, y: 0, z: -1.2 },
     exit: { x0: 4.6, x1: 5.4, y0: WRAPPING.loft - 0.5, y1: 6, z0: 3.6, z1: 6 },
     beams: [ramp],

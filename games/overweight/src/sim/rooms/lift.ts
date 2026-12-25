@@ -1,11 +1,13 @@
 import type { Scene } from "@babylonjs/core";
 import { createRng } from "@g/core";
 import { createBeam } from "../beam";
+import { ELF } from "../elf";
 import { block, shell } from "../kit";
 import { createSlider } from "../linkage";
 import { crateEdge, createLoad } from "../loads";
 import { type Lock, type Room, disposeAll } from "../room";
 import { shuffled } from "../rules";
+import { weightText } from "../units";
 import { createKeyBalance } from "./keyBalance";
 
 const LIMIT = 0.45;
@@ -105,7 +107,7 @@ export function liftRoom(scene: Scene, seed: number): Room {
     id: "lift",
     title: "The Chimney Lift",
     seconds: 150,
-    hint: "The hatch is locked, and its key is up on the balance by the wall. You weigh 30 kg: the lift's bucket has to outweigh you.",
+    hint: `The hatch is locked, and its key is up on the balance by the wall. You weigh ${weightText(ELF.mass)}: the lift's bucket has to outweigh you.`,
     spawn: { x: -2.4, y: 0, z: -1.6 },
     exit: { x0: 3.0, x1: 4.2, y0: LIFT.loft - 0.5, y1: 6, z0: 3.2, z1: 5.5 },
     beams: [beam, balance.beam],

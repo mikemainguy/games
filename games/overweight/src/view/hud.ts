@@ -1,6 +1,7 @@
 import { LIFT_LIMIT, REACH, REACH_UP, nearestLiftable } from "../sim/carry";
 import { sticksIn } from "../sim/fixtures";
 import { clockText } from "../sim/rules";
+import { weightText } from "../sim/units";
 import type { Phase, World } from "../sim/world";
 
 /** The status line for each phase. */
@@ -21,10 +22,10 @@ export function statusText(phase: Phase): string {
 
 const NAMES: Record<string, string> = { sack: "mail sack", present: "present", crate: "crate", stick: "stick", match: "match", ice: "ice block", snowball: "snowball", key: "hatch key" };
 
-/** A load's name for the HUD, with its weight: "9 kg present" (or just "hatch key": keys and matches weigh next to nothing). */
-export const describe = (kind: string, mass: number) => (mass < 1 ? NAMES[kind] ?? kind : `${Math.round(mass)} kg ${NAMES[kind] ?? kind}`);
+/** A load's name for the HUD, with its weight in pounds: "19 lbs present" (or just "hatch key": keys and matches weigh next to nothing). `mass` in kg. */
+export const describe = (kind: string, mass: number) => (mass < 1 ? NAMES[kind] ?? kind : `${weightText(mass)} ${NAMES[kind] ?? kind}`);
 
-/** What E would do now: "E: put down …", "E: pick up …", "… is too heavy (over 20 kg)", or nothing. */
+/** What E would do now: "E: put down …", "E: pick up …", "… is too heavy (over 44 lbs)", or nothing. */
 export function carryText(world: World): string {
   const { elf, room } = world;
   if (elf.holding) return `Carrying the ${describe(elf.holding.kind, elf.holding.mass)}. E: put it down (walk + E to throw)`;
@@ -36,7 +37,7 @@ export function carryText(world: World): string {
   );
   if (i >= 0) return `E: pick up the ${describe(free[i]!.kind, free[i]!.mass)}`;
   const heavy = free.find((l) => l.mass > LIFT_LIMIT && Math.hypot(l.node.position.x - at.x, l.node.position.z - at.z) <= REACH && Math.abs(l.node.position.y - at.y) <= REACH_UP);
-  if (heavy) return `The ${describe(heavy.kind, heavy.mass)} is too heavy to lift (over ${LIFT_LIMIT} kg)`;
+  if (heavy) return `The ${describe(heavy.kind, heavy.mass)} is too heavy to lift (over ${weightText(LIFT_LIMIT)})`;
   if (world.pocket.has("key") && room.lock?.locked) return "You've got the hatch key: take it to the hatch.";
   const fire = room.fireplace;
   if (world.pocket.has("match") && fire && !fire.lit) return `You've got a match: light the fire (${sticksIn(room)} of ${fire.sticks} sticks in the hearth).`;

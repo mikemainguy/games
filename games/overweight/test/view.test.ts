@@ -46,8 +46,9 @@ describe("hud", () => {
 
   it("names loads by weight, and sums up a shift", () => {
     expect(statusText("playing")).toBe("");
-    expect(name("present", 8.6)).toBe("9 kg present");
-    expect(name("thing", 1)).toBe("1 kg thing");
+    expect(name("present", 8.6)).toBe("19 lbs present"); // the sim weighs in kg; players read pounds
+    expect(name("thing", 1)).toBe("2 lbs thing");
+    expect(name("key", 0.3)).toBe("hatch key");
     expect(name("key", 0.3)).toBe("hatch key");
     expect(name("match", 0.05)).toBe("match");
     expect(wonLines(95, 0, undefined, true)).toEqual(["Time: 1:35", "Never wrapped!", "A new best!"]);
@@ -66,8 +67,8 @@ describe("hud", () => {
       world.step(t, player(world));
       if (!text && carryText(world).startsWith("E: pick up")) text = carryText(world);
     }
-    expect(text).toMatch(/E: pick up the \d+ kg/);
-    expect(carryText(world)).toMatch(/^Carrying the 2 kg stick/);
+    expect(text).toMatch(/E: pick up the \d+ lbs/);
+    expect(carryText(world)).toMatch(/^Carrying the 4 lbs stick/);
     world.dispose();
     dispose();
   });
@@ -98,7 +99,7 @@ describe("hud", () => {
       world.step(t, player(world));
       if (carryText(world).includes("too heavy")) text = carryText(world);
     }
-    expect(text).toMatch(/kg ice block is too heavy/);
+    expect(text).toMatch(/\d+ lbs ice block is too heavy to lift \(over 44 lbs\)/);
     world.dispose();
     dispose();
   });

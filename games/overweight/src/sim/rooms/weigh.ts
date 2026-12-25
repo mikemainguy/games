@@ -5,13 +5,21 @@ import { createBeam } from "../beam";
 import { block, shell } from "../kit";
 import { createLoad } from "../loads";
 import { type Room, disposeAll } from "../room";
+import { kgOf } from "../units";
 
+/**
+ * Weights here are whole pounds, as the labels show them (the sim weighs in kg). They're all even, so any load but
+ * the allowance is at least 2 lbs (0.9 kg) off, outside the ±0.6 kg band: only the allowance exactly is green.
+ * 52 lbs is 22 + 18 + 12, or 18 + 16 + 12 + 6 (the old 26 kg puzzle, doubled).
+ */
 export const WEIGH = {
-  /** The sleigh's allowance (kg): the pallet has to carry this, give or take the band. */
-  target: 26,
-  /** How far the needle may sit from level (radians): about ±0.6 kg, so only the allowance exactly is green. */
+  /** The sleigh's allowance (lbs): the pallet has to carry this, give or take the band. */
+  targetLbs: 52,
+  /** How far the needle may sit from level (radians): about ±0.6 kg (±1.3 lbs). */
   band: 0.03,
-  presents: [3, 5, 6, 8, 9, 11],
+  /** The presents (lbs). */
+  presentLbs: [6, 10, 12, 16, 18, 22],
+  /** Each tray (kg). */
   pan: 4,
 } as const;
 
@@ -44,11 +52,11 @@ export function weighRoom(scene: Scene, seed: number): Room {
   });
   parts.push(beam);
   const basket = beam.trays[0]!.mesh.position;
-  const order = shuffled(WEIGH.presents, rng);
+  const order = shuffled(WEIGH.presentLbs, rng);
   const loads = [
-    createLoad(scene, { name: "allowance", kind: "crate", at: { x: basket.x, y: basket.y + 0.35, z: basket.z }, mass: WEIGH.target, size: 0.6 }),
-    ...order.map((kg, i) =>
-      createLoad(scene, { name: `present ${kg} kg`, kind: "present", at: { x: -4.4 + i * 1.1, y: 0.25, z: -2.6 }, mass: kg, size: 0.3 + kg * 0.012 }),
+    createLoad(scene, { name: "allowance", kind: "crate", at: { x: basket.x, y: basket.y + 0.35, z: basket.z }, mass: kgOf(WEIGH.targetLbs), size: 0.6 }),
+    ...order.map((lbs, i) =>
+      createLoad(scene, { name: `present ${lbs} lbs`, kind: "present", at: { x: -4.4 + i * 1.1, y: 0.25, z: -2.6 }, mass: kgOf(lbs), size: 0.3 + kgOf(lbs) * 0.012 }),
     ),
   ];
   parts.push(...loads);
