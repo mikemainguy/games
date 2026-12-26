@@ -7,6 +7,14 @@
       "type": "model/gltf-binary",
       "source": "The rigged elf, exported from games/overweight/art/elf.blend by scripts/elf_export.py; the .blend was first built in code by scripts/elf_build.py (dec-d7fvk21, ELF_MODEL.md)",
       "license": "Original work made for this project; all rights reserved by its owner"
+    },
+    {
+      "name": "props.glb",
+      "key": "sha256/7cebf21ab9aed6acc1c2328e626cf13c6fcdf2b051b996af01b6be77e3ead2bd.glb",
+      "bytes": 303540,
+      "type": "model/gltf-binary",
+      "source": "The workshop's fixed props (lantern, bell, cuckoo clock case), exported from games/overweight/art/props.blend by scripts/props_export.py; the .blend was first built in code by scripts/props_build.py (dec-9s71jy8, PROPS_MODEL.md)",
+      "license": "Original work made for this project; all rights reserved by its owner"
     }
   ]
 }

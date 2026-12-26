@@ -65,6 +65,7 @@ export const LOOKS: Record<string, Made | Flat> = {
   "ribbon red": { hex: "#c8202e", roughness: 0.4 },
   twine: { hex: "#8a6a44", roughness: 0.95 },
   cream: { hex: "#efe3c6", roughness: 0.7 },
+  leaf: { hex: "#3d6b3a", roughness: 0.8 }, // the carved leaves on the cuckoo clock (props.glb)
   felt: { hex: "#2c3a2c", roughness: 1 },
   match: { hex: "#d03028", roughness: 0.7 },
   "exit sign": { hex: "#3fe06a", glow: true },

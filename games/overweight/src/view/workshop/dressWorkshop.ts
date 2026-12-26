@@ -4,6 +4,7 @@ import type { Room } from "../../sim/room";
 import { type Dressing, type Painter, dressRoom } from "../dress";
 import { decorKit, dressWalls } from "./decor";
 import { type Lantern, dressLift } from "./liftDecor";
+import type { PlaceProp, Prop } from "./props";
 import { createRopes } from "./ropes";
 import { shapeLoad } from "./shapes";
 import { metreUvs } from "./uv";
@@ -16,9 +17,22 @@ const BY_NAME: Record<string, string> = { "hearth cheek": "brick", "chimney brea
 
 type Kinded = AbstractMesh & { metadata: { kind?: string } | null };
 
-/** The cuckoo clock as a chalet: a pitched roof over its case, a pendulum, and two pine-cone weights on chains. */
-function dressClock(scene: Scene, paint: Painter, made: Mesh[]): void {
-  const house = scene.getMeshByName("clock house");
+/**
+ * Props from props.glb in place of dress.ts's boxes: the cuckoo clock's case behind its dial, and the dispatch bell.
+ * Without the file, the clock gets a code-built roof, pendulum and weights.
+ */
+function dressProps(scene: Scene, paint: Painter, made: Mesh[], place: PlaceProp | undefined, placed: Prop[]): void {
+  const swap = (mesh: string, prop: "Clock" | "Bell") => {
+    const box = scene.getMeshByName(mesh);
+    const it = box && place?.(prop, box.position);
+    if (it) {
+      box.isVisible = false;
+      placed.push(it);
+    }
+    return box && !it ? box : undefined;
+  };
+  swap("bell", "Bell");
+  const house = swap("clock house", "Clock");
   if (!house) return;
   const box = decorKit(scene, paint, made);
   const at = house.position;
@@ -39,7 +53,7 @@ function dressClock(scene: Scene, paint: Painter, made: Mesh[]): void {
  * given their shapes, twine ropes, panelled walls cut like a dollhouse's, the clock as a chalet, and each room's own
  * set dressing (the Chimney Lift's so far).
  */
-export function dressWorkshop(scene: Scene, room: Room, paint: Painter): Dressing {
+export function dressWorkshop(scene: Scene, room: Room, paint: Painter, place?: PlaceProp): Dressing {
   const base = dressRoom(scene, room, { paint, lines: false });
   for (const mesh of scene.meshes as Kinded[]) {
     if (TERRAIN.has(mesh.metadata?.kind ?? "")) metreUvs(mesh as Mesh);
@@ -50,8 +64,9 @@ export function dressWorkshop(scene: Scene, room: Room, paint: Painter): Dressin
   const ropes = createRopes(scene, room, paint);
   const made: Mesh[] = [];
   dressWalls(scene, room, paint, made);
-  dressClock(scene, paint, made);
-  const lanterns: Lantern[] = room.id === "lift" ? dressLift(scene, room, paint, made) : [];
+  const placed: Prop[] = [];
+  dressProps(scene, paint, made, place, placed);
+  const lanterns: Lantern[] = room.id === "lift" ? dressLift(scene, room, paint, made, place) : [];
   // Everything takes the lamp's shadows (light.ts decides what casts them).
   for (const m of scene.meshes) m.receiveShadows = true;
   return {
@@ -63,6 +78,7 @@ export function dressWorkshop(scene: Scene, room: Room, paint: Painter): Dressin
       base.dispose();
       ropes.dispose();
       for (const l of lanterns) l.dispose();
+      for (const p of placed) p.dispose();
       for (const m of made) if (!m.isDisposed()) m.dispose(); // a door's knob may have gone with its door
     },
   };

@@ -24,7 +24,8 @@ const physics = enablePhysics(scene, await initPhysics(), { stepMs: STEP_MS });
 const elfFile = new URLSearchParams(location.search).get("elf") === "glb" ? await tryLoadMesh(scene, createAssets(manifest), "elf.glb") : undefined;
 // `?look=new` dresses the rooms as the toy workshop (dec-9s71jy8); without it, flat colours.
 const look = new URLSearchParams(location.search).get("look") === "new" ? "workshop" : undefined;
-const view = createView(scene, { elf: elfFile, look });
+const props = look ? await tryLoadMesh(scene, createAssets(manifest), "props.glb") : undefined;
+const view = createView(scene, { elf: elfFile, look, props });
 const keyboard = createKeyboardInput(window);
 window.addEventListener("resize", () => engine.resize());
 const best = createBest(createSafeStore(globalThis.localStorage, "overweight"), "best", "lower");

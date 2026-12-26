@@ -6,6 +6,7 @@ import { glbElfLook } from "./glbElf";
 import { dressWorkshop } from "./workshop/dressWorkshop";
 import { lightWorkshop } from "./workshop/light";
 import { createWorkshopLooks } from "./workshop/looks";
+import { propPlacer } from "./workshop/props";
 
 export interface View {
   readonly camera: ArcRotateCamera;
@@ -24,6 +25,8 @@ export interface ViewOptions {
    * dressing, lamplight and shadows. Without it, flat colours.
    */
   readonly look?: "workshop";
+  /** The workshop look's props (props.glb, PROPS_MODEL.md): the clock's case, the bell and lanterns. Without it, code-built stand-ins. */
+  readonly props?: AssetContainer;
   /** The workshop look's biggest texture (px); tests pass a tiny one. */
   readonly textureSize?: number;
   /** The workshop look's shadows and post-processing; tests turn them off. Default on. */
@@ -32,9 +35,10 @@ export interface ViewOptions {
 }
 
 /** A dollhouse view: the camera looks in through the room's open front, easing along after the elf. */
-export function createView(scene: Scene, { elf: elfFile, look, textureSize, shadows, post }: ViewOptions = {}): View {
+export function createView(scene: Scene, { elf: elfFile, look, props, textureSize, shadows, post }: ViewOptions = {}): View {
   const camera = new ArcRotateCamera("camera", -Math.PI / 2, 1.18, 14, new Vector3(0, 2, 0), scene);
   const workshop = look === "workshop" ? createWorkshopLooks(scene, { textureSize }) : undefined;
+  const place = workshop && propPlacer(scene, props, workshop);
   if (workshop) lightWorkshop(scene, camera, { shadows, post });
   else {
     scene.clearColor.set(0.1, 0.08, 0.12, 1);
@@ -54,7 +58,7 @@ export function createView(scene: Scene, { elf: elfFile, look, textureSize, shad
     watch(world) {
       const dress = () => {
         dressing?.dispose();
-        dressing = workshop ? dressWorkshop(scene, world.room, workshop) : dressRoom(scene, world.room);
+        dressing = workshop ? dressWorkshop(scene, world.room, workshop, place || undefined) : dressRoom(scene, world.room);
         const { width, height } = world.room.size;
         camera.radius = width * 1.15 + 2;
         camera.target.set(0, height * 0.38, 0);

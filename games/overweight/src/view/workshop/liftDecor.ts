@@ -2,6 +2,7 @@ import { Color3, type Mesh, MeshBuilder, PointLight, type Scene, Vector3 } from 
 import type { Room } from "../../sim/room";
 import type { Painter } from "../dress";
 import { decorKit } from "./decor";
+import type { PlaceProp } from "./props";
 
 const GREY = new Color3(0.5, 0.5, 0.5);
 
@@ -10,8 +11,23 @@ export interface Lantern {
   dispose(): void;
 }
 
-/** A wall lantern: an iron bracket, a glowing glass box under a pyramid cap, and the warm point light it gives. */
-export function createLantern(scene: Scene, paint: Painter, at: Vector3, made: Mesh[]): Lantern {
+/** A wall lantern and the warm point light it gives: props.glb's if it's loaded, else an iron bracket, a glowing glass box and a pyramid cap. */
+export function createLantern(scene: Scene, paint: Painter, at: Vector3, made: Mesh[], place?: PlaceProp): Lantern {
+  const light = new PointLight("lantern light", at.add(new Vector3(0, 0, -0.3)), scene);
+  light.diffuse = new Color3(1, 0.7, 0.4);
+  light.intensity = 6;
+  light.range = 7;
+  const prop = place?.("Lantern", at);
+  if (prop) {
+    return {
+      light,
+      dispose() {
+        prop.dispose();
+        light.dispose();
+      },
+    };
+  }
+  // Without props.glb: a lantern of boxes.
   const box = decorKit(scene, paint, made);
   box("lantern bracket", "iron", at.add(new Vector3(0, 0.36, 0.14)), new Vector3(0.05, 0.05, 0.3));
   box("lantern glass", "lamp glass", at, new Vector3(0.2, 0.28, 0.2));
@@ -22,10 +38,6 @@ export function createLantern(scene: Scene, paint: Painter, at: Vector3, made: M
   cap.material = paint("iron", GREY);
   cap.isPickable = false;
   made.push(cap);
-  const light = new PointLight("lantern light", at.add(new Vector3(0, 0, -0.3)), scene);
-  light.diffuse = new Color3(1, 0.7, 0.4);
-  light.intensity = 6;
-  light.range = 7;
   return { light, dispose: () => light.dispose() };
 }
 
@@ -33,7 +45,7 @@ export function createLantern(scene: Scene, paint: Painter, at: Vector3, made: M
  * The Chimney Lift's own dressing: the brick chimney breast the lift's beam hangs in, a window onto the snowy night
  * under the cuckoo clock, and a lantern either side of the chimney.
  */
-export function dressLift(scene: Scene, room: Room, paint: Painter, made: Mesh[]): Lantern[] {
+export function dressLift(scene: Scene, room: Room, paint: Painter, made: Mesh[], place?: PlaceProp): Lantern[] {
   const box = decorKit(scene, paint, made);
   const { depth, height } = room.size;
   const back = depth / 2; // the back wall's inner face
@@ -45,5 +57,5 @@ export function dressLift(scene: Scene, room: Room, paint: Painter, made: Mesh[]
   for (const y of [-0.75, 0, 0.75]) box("window frame", "wainscot", at.add(new Vector3(0, y, -0.03)), new Vector3(1.3, y === 0 ? 0.05 : 0.1, 0.05));
   box("window sill", "wainscot", at.add(new Vector3(0, -0.82, -0.08)), new Vector3(1.45, 0.07, 0.18));
   box("sill snow", "snow", at.add(new Vector3(0, -0.77, -0.07)), new Vector3(1.3, 0.04, 0.14));
-  return [new Vector3(-2.6, 4.3, back - 0.2), new Vector3(2.85, 5.3, back - 0.2)].map((p) => createLantern(scene, paint, p, made));
+  return [new Vector3(-2.6, 4.3, back - 0.2), new Vector3(2.85, 5.3, back - 0.2)].map((p) => createLantern(scene, paint, p, made, place));
 }
