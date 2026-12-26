@@ -1,5 +1,5 @@
 import { FreeCamera, NullEngine, PBRMaterial, Scene, Vector3 } from "@babylonjs/core";
-import { PRESET_NAMES } from "@g/materials";
+import { PRESETS, PRESET_NAMES } from "@g/materials";
 import { allowRawCubeTextures } from "@g/materials/testing";
 import { describe, expect, it } from "vitest";
 import { createGallery } from "../src/gallery";
@@ -11,7 +11,7 @@ describe("layout", () => {
     expect(slots.map((s) => s.name).sort()).toEqual([...PRESET_NAMES].sort());
     const rows = new Map<number, string[]>();
     for (const s of slots) rows.set(s.z, [...(rows.get(s.z) ?? []), s.family]);
-    expect(rows.size).toBe(7);
+    expect(rows.size).toBe(new Set(PRESET_NAMES.map((n) => PRESETS[n].family)).size); // one row for each family, however many there are
     for (const families of rows.values()) expect(new Set(families).size).toBe(1);
     const metals = slots.filter((s) => s.family === "metallic").map((s) => s.x);
     expect(metals).toEqual([-1.5, -0.5, 0.5, 1.5].map((k) => k * SPACING));
