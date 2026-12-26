@@ -106,3 +106,49 @@ export const bark: PbrPreset = {
     };
   },
 };
+
+const BOARDS = 4;
+const SEAM = 0.008;
+
+/**
+ * Floorboards: four boards per repeat, running along U, each its own shade with its own long, gentle grain, a butt
+ * joint somewhere along it, and dark seams between.
+ */
+export const planks: PbrPreset = {
+  kind: "pbr",
+  family: "organic",
+  description: "Planks: boards along U with soft grain, each its own shade, with seams and butt joints.",
+  color: [0.62, 0.42, 0.25],
+  maps: ({ noise, rng, color, size }) => {
+    // Boards are long: only some have a butt joint in a repeat.
+    const boards = Array.from({ length: BOARDS }, () => ({ shade: 0.86 + 0.24 * rng.next(), joint: rng.next(), jointed: rng.next() < 0.5, grain: rng.next() * 10 }));
+    const at = (u: number, v: number) => {
+      const i = Math.min(BOARDS - 1, Math.floor(v * BOARDS));
+      const b = boards[i]!;
+      const across = v * BOARDS - i; // 0..1 across the board
+      const along = (((u - b.joint) % 1) + 1) % 1; // 0 at its butt joint
+      const seam = Math.min(across, 1 - across) / BOARDS;
+      const joint = b.jointed ? Math.min(along, 1 - along) * 0.5 : 1;
+      return { b, across, gap: Math.min(seam, joint) };
+    };
+    const height = sampleHeight(size, (u, v) => smoothstep(0, SEAM, at(u, v).gap));
+    const grain = sampleHeight(size, (u, v) => {
+      const { b, across } = at(u, v);
+      // Rings: a few soft bands across each board, warped along it; and fine streaks.
+      const warp = noise.fbm(u, v, { freq: 2, stretch: 0.25, octaves: 3 });
+      const rings = 0.5 + 0.5 * Math.sin((across * 3 + warp * 1.5 + b.grain) * Math.PI * 2);
+      const streaks = noise.fbm(u, v, { freq: 6, stretch: 24, octaves: 2 });
+      return 0.35 * Math.pow(rings, 3) + 0.4 * (0.5 + 0.5 * streaks);
+    });
+    const dark = scaleRgb(color, 0.7);
+    return {
+      albedo: paint(size, (u, v) => {
+        const { b, gap } = at(u, v);
+        if (gap < SEAM * 0.5) return [...scaleRgb(color, 0.4), 1];
+        return [...scaleRgb(mixRgb(color, dark, valueAt(grain, u, v)), b.shade), 1];
+      }),
+      orm: ormMap(size, (u, v) => [at(u, v).gap < SEAM ? 0.5 : 1, 0.62 + 0.12 * valueAt(grain, u, v), 0]),
+      normal: normalMap(height, 0.01),
+    };
+  },
+};

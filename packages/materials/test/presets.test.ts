@@ -32,10 +32,10 @@ const newScene = () => {
 afterEach(() => engine?.dispose());
 
 describe("presets", () => {
-  it("has the 20 agreed presets across seven families", () => {
-    expect(PRESET_NAMES).toHaveLength(20);
+  it("has the 25 presets across eight families", () => {
+    expect(PRESET_NAMES).toHaveLength(25);
     const families = new Set(PRESET_NAMES.map((n) => PRESETS[n].family));
-    expect([...families].sort()).toEqual(["emissive", "glass", "liquid", "metallic", "organic", "stone", "toon"]);
+    expect([...families].sort()).toEqual(["emissive", "glass", "liquid", "metallic", "organic", "stone", "textile", "toon"]);
     for (const n of PRESET_NAMES) expect(PRESETS[n].description).toMatch(/\w/);
   });
 

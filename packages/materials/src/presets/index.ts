@@ -3,8 +3,9 @@ import { circuitry, neonTube } from "./emissive";
 import { clearGlass, frostedGlass, soapBubble, tintedCrystal } from "./glass";
 import { ice, water } from "./liquid";
 import { brushedSteel, hammeredCopper, polishedGold, rustedIron } from "./metallic";
-import { bark, leather, moss, woodGrain } from "./organic";
-import { glazedTile, marble } from "./stone";
+import { bark, leather, moss, planks, woodGrain } from "./organic";
+import { brick, glazedTile, marble } from "./stone";
+import { burlap, wallpaper, wrappingPaper } from "./textile";
 import { celShaded, flatGradient } from "./toon";
 
 /** Every preset, by name, in gallery order (grouped by family). */
@@ -18,6 +19,7 @@ export const PRESETS = {
   tintedCrystal,
   soapBubble,
   woodGrain,
+  planks,
   moss,
   leather,
   bark,
@@ -25,10 +27,14 @@ export const PRESETS = {
   circuitry,
   marble,
   glazedTile,
+  brick,
   water,
   ice,
   celShaded,
   flatGradient,
+  wallpaper,
+  wrappingPaper,
+  burlap,
 } as const satisfies Record<string, Preset>;
 
 export type PresetName = keyof typeof PRESETS;

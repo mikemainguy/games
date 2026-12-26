@@ -3,7 +3,7 @@ import type { Rng } from "@g/core";
 import type { PixelMap, Rgb } from "./maps";
 import type { Noise } from "./noise";
 
-export type Family = "metallic" | "glass" | "organic" | "emissive" | "stone" | "liquid" | "toon";
+export type Family = "metallic" | "glass" | "organic" | "emissive" | "stone" | "liquid" | "toon" | "textile";
 
 /** What a preset's generators get: seeded noise, the base colour (tint or default) and map size. */
 export interface MapContext {

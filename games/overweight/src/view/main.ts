@@ -22,7 +22,9 @@ const scene = new Scene(engine);
 const physics = enablePhysics(scene, await initPhysics(), { stepMs: STEP_MS });
 // `?elf=glb` draws the rigged elf (art/elf.blend, exported to elf.glb and served from R2); without the file it's the primitive elf.
 const elfFile = new URLSearchParams(location.search).get("elf") === "glb" ? await tryLoadMesh(scene, createAssets(manifest), "elf.glb") : undefined;
-const view = createView(scene, { elf: elfFile });
+// `?look=new` dresses the rooms as the toy workshop (dec-9s71jy8); without it, flat colours.
+const look = new URLSearchParams(location.search).get("look") === "new" ? "workshop" : undefined;
+const view = createView(scene, { elf: elfFile, look });
 const keyboard = createKeyboardInput(window);
 window.addEventListener("resize", () => engine.resize());
 const best = createBest(createSafeStore(globalThis.localStorage, "overweight"), "best", "lower");

@@ -1,6 +1,6 @@
 # @g/materials
 
-Twenty procedural materials for the view side: metal, glass, organic, glowing, stone, liquid and toon. Textures are generated on the CPU when you make the material, from seeded noise that tiles. No assets are downloaded. The same options always give the same pixels. You get a **standard Babylon material** back (`PBRMaterial`, or `CellMaterial`/`GradientMaterial` for toon), so change it with Babylon's own API (pri-1frjy3q). Decision: dec-wxxdkng.
+Twenty-five procedural materials for the view side: metal, glass, organic, glowing, stone, liquid, toon and textile. Textures are generated on the CPU when you make the material, from seeded noise that tiles. No assets are downloaded. The same options always give the same pixels. You get a **standard Babylon material** back (`PBRMaterial`, or `CellMaterial`/`GradientMaterial` for toon), so change it with Babylon's own API (pri-1frjy3q). Decision: dec-wxxdkng.
 
 Only use it in `src/view`. Materials are rendering, so lint keeps them out of `src/sim` (dec-92zry1n).
 
@@ -39,11 +39,12 @@ Leave out what the camera can never see: each feature costs start-up time. Rolly
 |---|---|---|
 | metallic | `brushedSteel`, `polishedGold`, `hammeredCopper`, `rustedIron` | `brushedSteel` streaks along U, with anisotropy |
 | glass | `clearGlass`, `frostedGlass`, `tintedCrystal`, `soapBubble` | Clear, frosted and bubble are alpha-blended, so you see what's behind. Crystal refracts the sky. The bubble's colours drift. |
-| organic | `woodGrain`, `moss`, `leather`, `bark` | Wood rings run across V; bark furrows run along V (up a cylinder) |
+| organic | `woodGrain`, `planks`, `moss`, `leather`, `bark` | Wood rings run across V; `planks` are 4 boards per repeat along U, with seams and butt joints (floors, crates, panelling); bark furrows run along V (up a cylinder) |
 | emissive | `neonTube`, `circuitry` | Glow colour = tint. Neon bands flow and the glow flickers; circuitry pulses. Add a `GlowLayer`. |
-| stone | `marble`, `glazedTile` | Both have a clear coat. Tiles are 4 × 4 per repeat. |
+| stone | `marble`, `glazedTile`, `brick` | Marble and tile have a clear coat. Tiles are 4 × 4 per repeat; brick is 4 courses of 2 per repeat, in running bond. |
 | liquid | `water`, `ice` | Both see-through. Water's ripples drift. |
 | toon | `celShaded`, `flatGradient` | `CellMaterial` / `GradientMaterial` from `@babylonjs/materials`. The gradient runs over the mesh's own Y. |
+| textile | `wallpaper`, `wrappingPaper`, `burlap` | Wallpaper stripes run along V (up a wall). Wrapping paper's seed picks its print (stripes, dots or stars) and its ink (cream, or gold foil). Burlap is a coarse plain weave. Added for Overweight's workshop (dec-9s71jy8). |
 
 `PRESETS[name]` gives each preset's `family`, `description` and default `color`. `PRESET_NAMES` lists them in gallery order.
 
